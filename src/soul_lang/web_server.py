@@ -21,7 +21,9 @@ from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import Route
 
 from soul_lang.errors import SoulError, SoulErrorCode
+from soul_lang.models_engine.registry import ModelRegistry
 from soul_lang.runtime.entity_runtime import SoulEntityRuntime
+from soul_lang.security.secrets import DetectedApiKey, auto_discover_and_bind_api_keys
 
 
 def resolve_package_dir(target: str | Path) -> Path:
@@ -545,10 +547,21 @@ def create_soul_web_app(
     *,
     probe_local_models: bool = True,
     default_use_model: bool = True,
-) -> tuple[Starlette, SoulEntityRuntime]:
-    """建立可執行的 Starlette Web App 與對應的 SoulEntityRuntime 實例。"""
+    auto_discover_api: bool = True,
+) -> tuple[Starlette, SoulEntityRuntime, list[DetectedApiKey]]:
+    """建立可執行的 Starlette Web App、SoulEntityRuntime 與自動偵測的遮蔽版金鑰摘要。"""
     pkg_dir = resolve_package_dir(target)
-    runtime = SoulEntityRuntime.from_package(pkg_dir, probe_local_models=probe_local_models)
+    detected_keys: list[DetectedApiKey] = []
+    model_registry: ModelRegistry | None = None
+    if auto_discover_api:
+        sm, detected_keys = auto_discover_and_bind_api_keys(pkg_dir)
+        model_registry = ModelRegistry(secret_manager=sm)
+
+    runtime = SoulEntityRuntime.from_package(
+        pkg_dir,
+        model_registry=model_registry,
+        probe_local_models=probe_local_models,
+    )
 
     async def index(_request: Request) -> HTMLResponse:
         return HTMLResponse(_WEB_UI_HTML)
@@ -579,6 +592,15 @@ def create_soul_web_app(
                     {"provider": p.provider, "available": p.available, "detail": p.detail}
                     for p in providers
                 ],
+                "auto_detected_keys": [
+                    {
+                        "provider": k.provider,
+                        "env_var": k.env_var,
+                        "source_file": Path(k.source_file).name,
+                        "masked_preview": k.masked_preview,
+                    }
+                    for k in detected_keys
+                ],
             }
         )
 
@@ -608,4 +630,4 @@ def create_soul_web_app(
             Route("/api/chat", api_chat, methods=["POST"]),
         ]
     )
-    return app, runtime
+    return app, runtime, detected_keys

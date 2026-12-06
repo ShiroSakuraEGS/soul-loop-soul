@@ -43,7 +43,9 @@ def test_soul_web_endpoints_and_package_resolution(tmp_path: Path) -> None:
     assert resolve_package_dir(pkg_dir) == pkg_dir.resolve()
     assert resolve_package_dir(parent_dir) == pkg_dir.resolve()
 
-    web_app, _rt = create_soul_web_app(parent_dir, probe_local_models=False, default_use_model=False)
+    web_app, _rt, _keys = create_soul_web_app(
+        parent_dir, probe_local_models=False, default_use_model=False, auto_discover_api=False
+    )
     client = TestClient(web_app)
 
     # 1. GET / 回傳網頁介面
@@ -95,3 +97,38 @@ def test_cmd_chat_select_adapter_kwarg_fixed(tmp_path: Path, monkeypatch) -> Non
     res_no_key = runner.invoke(cli_app, ["chat", str(pkg_dir)])
     assert res_no_key.exception is None or isinstance(res_no_key.exception, SystemExit)
     assert "TypeError" not in res_no_key.output
+
+
+def test_auto_discover_folder_google_api_key_in_memory_only(tmp_path: Path, monkeypatch) -> None:
+    """驗證能自動從資料夾內文字檔偵測 Google AI (AQ. / AIza) 金鑰並僅安全綁定於記憶體。"""
+    from soul_lang.security.secrets import auto_discover_and_bind_api_keys
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+    pkg_dir = _build_test_package(tmp_path)
+    fake_vertex_key = "AQ." + "Ab8RN6JlwX2mBPVgcUQvxu2rCkwKYdHbyXoM88Z-TestKey999"
+    (pkg_dir.parent / "新增 文本文档.txt").write_text(fake_vertex_key + "\n", encoding="utf-8")
+
+    # 1. 直接呼叫函式掃描 .soul_package（自動往上層資料夾尋找）
+    sm, detected = auto_discover_and_bind_api_keys(pkg_dir)
+    assert len(detected) == 1
+    assert detected[0].provider == "google_gemini"
+    assert detected[0].env_var == "GEMINI_API_KEY"
+    assert fake_vertex_key not in detected[0].masked_preview
+    assert sm.get_secret("GEMINI_API_KEY") == fake_vertex_key
+
+    # 2. 串接至 soul web 後，/api/status 應顯示 google_gemini 已就緒且絕不回傳明文金鑰
+    web_app, _rt, web_keys = create_soul_web_app(
+        pkg_dir, probe_local_models=False, default_use_model=True, auto_discover_api=True
+    )
+    assert len(web_keys) == 1
+    client = TestClient(web_app)
+    r_status = client.get("/api/status")
+    assert r_status.status_code == 200
+    assert fake_vertex_key not in r_status.text
+    status_data = r_status.json()
+    assert status_data["active_provider"] == "google_gemini"
+    assert len(status_data["auto_detected_keys"]) == 1
+

@@ -100,7 +100,12 @@ class GeminiGemmaAdapter(BaseModelAdapter):
         from google import genai
         from google.genai import types
 
-        client = genai.Client(api_key=api_key)
+        # AQ. 開頭為 Google Vertex AI Express API Key，自動啟用 vertexai=True
+        client = (
+            genai.Client(api_key=api_key, vertexai=True)
+            if api_key.startswith("AQ.")
+            else genai.Client(api_key=api_key)
+        )
         # Gemma 系列部分模型不接受獨立 system_instruction，安全合併至 contents
         if model_name.startswith("gemma-") and system_prompt:
             combined_prompt = f"[System Instructions]\n{system_prompt}\n\n[User Request]\n{prompt}"

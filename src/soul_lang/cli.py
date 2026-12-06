@@ -383,6 +383,9 @@ def cmd_chat(
     offline_preview: bool = typer.Option(False, "--offline-preview", help="無模型連線時，改用離線知識檢索與記憶模式互動"),
     ask: Optional[str] = typer.Option(None, "--ask", "-q", help="直接送出單次提問並印出回應後結束（免進入互動迴圈）"),
     session_id: str = typer.Option("cli_session", "--session", help="對話工作階段 ID（寫入 SQLite 持久化記憶）"),
+    auto_api: bool = typer.Option(
+        True, "--auto-api/--no-auto-api", help="自動掃描資料夾內類似 API Key 的檔案並安全載入記憶體"
+    ),
 ) -> None:
     """啟動內建終端互動聊天介面（支援 v0.2 Entity Package 與 v0.1 角色名稱）。"""
     # 優先判斷是否為 v0.2 Portable Soul Entity Package（含 entity.json 或其下有 .soul_package）
@@ -394,8 +397,19 @@ def cmd_chat(
         pkg_dir = (candidate / ".soul_package").resolve()
 
     if pkg_dir is not None:
+        from soul_lang.security.secrets import auto_discover_and_bind_api_keys
+
+        reg: Optional[ModelRegistry] = None
+        if auto_api and not offline_preview:
+            sm, detected_keys = auto_discover_and_bind_api_keys(pkg_dir)
+            reg = ModelRegistry(secret_manager=sm)
+            for k in detected_keys:
+                console.print(
+                    f"[green]已自動從 `{Path(k.source_file).name}` 載入 {k.env_var}（{k.masked_preview}，僅存於記憶體執行期）[/green]"
+                )
+
         try:
-            rt = SoulEntityRuntime.from_package(pkg_dir, probe_local_models=not offline_preview)
+            rt = SoulEntityRuntime.from_package(pkg_dir, model_registry=reg, probe_local_models=not offline_preview)
         except SoulError as exc:
             _handle_soul_error(exc)
             return
@@ -996,8 +1010,11 @@ def cmd_web(
     port: int = typer.Option(8000, "--port", "-p", help="監聽埠號（預設 8000）"),
     offline: bool = typer.Option(False, "--offline", help="預設以離線知識檢索模式啟動，不探測本地模型"),
     open_browser: bool = typer.Option(True, "--open/--no-open", help="啟動後是否自動開啟系統預設瀏覽器"),
+    auto_api: bool = typer.Option(
+        True, "--auto-api/--no-auto-api", help="自動掃描資料夾內類似 API Key 的檔案並安全載入記憶體"
+    ),
 ) -> None:
-    """[v0.2 Web Studio] 將 `.soul_package` 啟動為本機網頁對話介面與 REST API（安全從環境變數讀取 API Key）。"""
+    """[v0.2 Web Studio] 將 `.soul_package` 啟動為本機網頁對話介面與 REST API（安全從環境變數或資料夾自動載入 API Key）。"""
     import threading
     import webbrowser
 
@@ -1006,10 +1023,11 @@ def cmd_web(
     from soul_lang.web_server import create_soul_web_app
 
     try:
-        web_app, rt = create_soul_web_app(
+        web_app, rt, detected_keys = create_soul_web_app(
             target,
             probe_local_models=not offline,
             default_use_model=not offline,
+            auto_discover_api=auto_api and not offline,
         )
     except SoulError as exc:
         _handle_soul_error(exc)
@@ -1024,6 +1042,12 @@ def cmd_web(
         )
     )
     url = f"http://{host}:{port}"
+    auto_key_lines = (
+        "\n自動綁定金鑰："
+        + "；".join(f"{k.env_var} ← `{Path(k.source_file).name}` ({k.masked_preview})" for k in detected_keys)
+        if detected_keys
+        else ""
+    )
     model_info = (
         f"[green]{adapter.provider_name}[/green]（已連線）"
         if adapter
@@ -1034,7 +1058,7 @@ def cmd_web(
             f"網址：[bold cyan]{url}[/bold cyan]\n"
             f"AI 實體：[bold]{rt.entity.name}[/bold]（{rt.entity.identity.role}）\n"
             f"知識來源：{len(rt.entity.knowledge.sources)} 份（{len(rt.knowledge.chunks)} 個檢索片段）\n"
-            f"模型狀態：{model_info}\n"
+            f"模型狀態：{model_info}{auto_key_lines}\n"
             f"API 端點：`GET /api/status` ｜ `POST /api/chat`\n"
             f"按 `Ctrl+C` 可安全停止伺服器。",
             title="Soul Loop Soul — Web Studio 啟動中",
