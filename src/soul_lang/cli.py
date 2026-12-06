@@ -71,7 +71,7 @@ from soul_lang.workspace_manager import (
 
 app = typer.Typer(
     name="soul",
-    help="✦ Soul Loop Soul（自循環降靈）— Give a Folder a Soul · 科幻×奇幻 AI 角色與 Agent 降靈核心 CLI",
+    help="✦ Soul Loop Soul（自循環降靈）— Give a Folder a Soul · 自適應 AI 角色與 Agent 召喚核心 CLI",
     no_args_is_help=True,
 )
 console = soul_console
@@ -693,7 +693,7 @@ def cmd_create(
             f"• 離線檢索體驗：`soul chat \"{pkg_dir}\" --offline-preview`\n"
             f"• 部署或檢查相容環境：`soul deploy \"{pkg_dir}\" --target local|cloud|device`",
             title="Soul Loop Soul — 降靈建角完成",
-            subtitle="星穹封裝就緒",
+            subtitle="降臨就緒",
             tone="emerald" if res.validation.valid else "gold",
         )
     )
@@ -900,18 +900,18 @@ def cmd_open(
             arcane_panel(
                 f"目標資料夾：`{ws}`\n"
                 f"建立類型：[soul.gold]{'AI 角色（自動生成風格性格與外貌）' if chosen_type != 'agent' else 'AI Agent（任務導向）'}[/soul.gold]\n"
-                "尚未偵測到 `.souls` 檔案，正在啟動降靈矩陣：\n"
+                "尚未偵測到 `.souls` 檔案，正在啟動自適應降靈流程：\n"
                 "[soul.cyan]▸ 1.[/soul.cyan] 探索資料夾資源、自動偵測語言與風格原型\n"
                 "[soul.cyan]▸ 2.[/soul.cyan] 自動轉換支援文件為 Markdown 並建立知識索引（保留原始檔）\n"
                 "[soul.cyan]▸ 3.[/soul.cyan] Safe-by-Default 自動分類整理並產出資源報告\n"
                 "[soul.cyan]▸ 4.[/soul.cyan] 生成 `main.souls`、System Prompt 並組裝 `.soul_package`",
                 title="Soul 自適應建立啟動",
-                subtitle="CYBER-ARCANE SUMMONING",
+                subtitle="ADAPTIVE SUMMONING",
                 tone="arcane",
             )
         )
         try:
-            with arcane_status("正在掃描星穹資源、轉檔分類並凝聚靈魂核心..."):
+            with arcane_status("自適應掃描、轉檔分類與自循環降靈中..."):
                 created = adaptive_create_soul(
                     ws,
                     syntax_mode=syntax,
@@ -1114,7 +1114,7 @@ def cmd_web(
             f"API 端點：`GET /api/status` ｜ `POST /api/chat`\n"
             f"按 `Ctrl+C` 可安全停止伺服器。",
             title="Soul Loop Soul — Web Studio 啟動中",
-            subtitle="STARLIGHT INTERFACE ONLINE",
+            subtitle="SOUL INTERFACE ONLINE",
             tone="arcane",
         )
     )

@@ -47,7 +47,7 @@ _WEB_UI_HTML = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>✦ Soul Loop Soul — Cyber-Arcane Web Studio</title>
+  <title>✦ Soul Loop Soul — 自循環降靈 Web Studio</title>
   <style>
     :root {
       --bg-deep: #050816;
@@ -677,24 +677,24 @@ _WEB_UI_HTML = """<!DOCTYPE html>
           </svg>
         </div>
         <div class="brand-title">✦ SOUL LOOP SOUL ✦</div>
-        <div class="entity-name" id="entityName">星穹核心喚醒中...</div>
+        <div class="entity-name" id="entityName">自適應降靈中...</div>
         <div class="entity-role" id="entityRole"></div>
         <div class="tags" id="traitTags"></div>
       </div>
 
       <div class="appearance-box" id="appearanceBox">
-        <div class="appearance-label" id="archetypeLabel">⟡ 降靈風格與視覺印象</div>
+        <div class="appearance-label" id="archetypeLabel">⟡ 降臨風格與外貌設定</div>
         <div id="appearanceText"></div>
       </div>
 
       <div class="hud-card">
         <div class="hud-card-title">
-          <span>◈ 神經星鏈狀態</span>
-          <span style="color:var(--purple)">CYBER-ARCANE</span>
+          <span>◈ 自循環系統狀態</span>
+          <span style="color:var(--purple)">SELF-LOOP</span>
         </div>
         <div class="status-row">
-          <span>模型連線引擎</span>
-          <span class="badge badge-warn" id="providerBadge">掃描中</span>
+          <span>模型連線狀態</span>
+          <span class="badge badge-warn" id="providerBadge">偵測中</span>
         </div>
         <div class="auto-key-pill" id="autoKeyPill"></div>
         <div class="status-row">
@@ -706,14 +706,14 @@ _WEB_UI_HTML = """<!DOCTYPE html>
           <input type="checkbox" id="useModelToggle" checked />
         </label>
         <label style="display:block; font-size:11px; color:var(--muted); margin-top:10px;">
-          記憶星軌 Session ID
+          自循環記憶 Session ID
           <input class="session-input" id="sessionInput" value="web_default" />
         </label>
       </div>
 
       <div class="hud-card" style="flex:1; min-height:130px;">
         <div class="hud-card-title">
-          <span>✦ 知識魔導書 (<span id="sourceCount">0</span>)</span>
+          <span>✦ 知識索引來源 (<span id="sourceCount">0</span>)</span>
           <span style="font-weight:500; color:var(--muted); font-size:10px;">點擊即提問</span>
         </div>
         <ul class="source-list" id="sourceList"></ul>
@@ -725,24 +725,24 @@ _WEB_UI_HTML = """<!DOCTYPE html>
         <div class="topbar-left">
           <div class="topbar-title">
             <span style="color:var(--cyan)">✦</span>
-            <span id="topTitle">Soul Loop Soul — Cyber-Arcane Web Studio</span>
+            <span id="topTitle">Soul Loop Soul — 自循環降靈介面</span>
           </div>
-          <div class="topbar-meta" id="topMeta">正在建立星穹安全通道...</div>
+          <div class="topbar-meta" id="topMeta">正在建立自適應連線...</div>
         </div>
-        <button class="ghost-btn" id="clearViewBtn" type="button">✦ 清空星軌畫面</button>
+        <button class="ghost-btn" id="clearViewBtn" type="button">✦ 重設畫面</button>
       </header>
 
       <section class="messages" id="messages"></section>
 
       <div class="quick-prompts" id="quickPrompts">
-        <button class="chip" type="button" data-q="請先幫我總覽這個資料夾所有文件的重點與關聯。">✦ 總覽所有文件重點與關聯</button>
-        <button class="chip" type="button" data-q="請比較各份文件的主要目標、關鍵做法與差異。">◈ 跨文件深度比較</button>
-        <button class="chip" type="button" data-q="如果我是評審或決策者，最應該追問哪三個關鍵問題？">⟡ 模擬評審關鍵追問</button>
+        <button class="chip" type="button" data-q="請先幫我總覽這個資料夾所有文件的重點與關聯。">✦ 總覽所有文件重點</button>
+        <button class="chip" type="button" data-q="請比較各份文件的主要目標、關鍵做法與差異。">◈ 跨文件反轉對比</button>
+        <button class="chip" type="button" data-q="如果我是評審或決策者，最應該追問哪三個關鍵問題？">⟡ 模擬關鍵追問</button>
       </div>
 
       <div class="composer-wrap">
         <form class="composer" id="chatForm">
-          <textarea id="msgInput" placeholder="向星穹靈魂提問（Enter 送出，Shift+Enter 換行）..." rows="1"></textarea>
+          <textarea id="msgInput" placeholder="輸入提問或指令（Enter 送出，Shift+Enter 換行）..." rows="1"></textarea>
           <button class="send-btn" id="sendBtn" type="submit">✦ 召喚回應</button>
         </form>
       </div>
@@ -844,7 +844,7 @@ _WEB_UI_HTML = """<!DOCTYPE html>
 
       if (isThinking) {
         bubble.innerHTML =
-          '<span class="thinking-dots">正在星穹知識庫中檢索與詠唱推理 <span class="dot"></span><span class="dot"></span><span class="dot"></span></span>';
+          '<span class="thinking-dots">自循環檢索與推理降靈中 <span class="dot"></span><span class="dot"></span><span class="dot"></span></span>';
       } else {
         bubble.innerHTML = renderMarkdown(text);
       }
@@ -910,12 +910,12 @@ _WEB_UI_HTML = """<!DOCTYPE html>
           badge.textContent = data.active_provider;
           badge.className = 'badge badge-ok';
           document.getElementById('topMeta').textContent =
-            `神經星鏈已接通：${data.active_provider}（金鑰受後端記憶體結界保護）`;
+            `自適應模型已接通：${data.active_provider}（憑證受後端安全隔離保護）`;
         } else {
-          badge.textContent = '離線魔導檢索';
+          badge.textContent = '離線自適應檢索';
           badge.className = 'badge badge-warn';
           document.getElementById('topMeta').textContent =
-            '尚未偵測到可用外部 API / Ollama，已啟用本機知識片段即時檢索';
+            '尚未偵測到可用外部 API / Ollama，已反轉切換為本機知識即時檢索';
         }
 
         const autoKeyPill = document.getElementById('autoKeyPill');
@@ -945,10 +945,10 @@ _WEB_UI_HTML = """<!DOCTYPE html>
 
         appendMessage(
           'bot',
-          `✦ 降靈連線完成！我是 **${data.entity_name}**，已載入 **${sources.length} 份知識來源**（共 **${data.knowledge_chunks} 條檢索片段**）。\n\n你可以直接輸入問題、點擊左側任意檔案快速發問，或選擇下方星穹指令開始！`
+          `✦ 降靈就緒！**${data.entity_name}** 已降臨，同步載入 **${sources.length} 份知識來源**（共 **${data.knowledge_chunks} 條檢索片段**）。\n\n可直接輸入問題、點擊左側任意檔案快速召喚解析，或使用下方快捷指令開始。`
         );
       } catch (err) {
-        appendMessage('bot', '無法連線至後端星穹核心：' + err);
+        appendMessage('bot', '無法連線至後端降靈核心：' + err);
       }
     }
 
@@ -980,7 +980,7 @@ _WEB_UI_HTML = """<!DOCTYPE html>
         }
       } catch (err) {
         thinkingEl.remove();
-        appendMessage('bot', '星穹連線中斷：' + err);
+        appendMessage('bot', '連線中斷：' + err);
       } finally {
         sendBtn.disabled = false;
         heroCore.classList.remove('thinking');

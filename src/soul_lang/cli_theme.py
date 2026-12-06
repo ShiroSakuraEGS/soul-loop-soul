@@ -100,7 +100,7 @@ def render_soul_banner(version: str = "", *, compact: bool = False) -> None:
     art_lines = [
         "   ╔═══════════════════════════════════════════════════════════════╗",
         "   ║   ✦   ◈   S O U L   L O O P   S O U L   ◈   ✦                 ║",
-        "   ║          ── ⟡  自  循  環  降  靈  矩  陣  ⟡ ──               ║",
+        "   ║          ── ⟡  自  循  環  降  靈  核  心  ⟡ ──               ║",
         "   ╚═══════════════════════════════════════════════════════════════╝",
     ]
     body = Text(justify="center")
@@ -114,7 +114,7 @@ def render_soul_banner(version: str = "", *, compact: bool = False) -> None:
     sub = Text(justify="center")
     sub.append("  ◈ Give a Folder a Soul ", style="bold #38bdf8")
     sub.append("· ", style="#7c8db5")
-    sub.append("星穹矩陣 × 秘法降靈編譯核心", style="bold #fbbf24")
+    sub.append("自適應 × 自循環降靈編譯系統", style="bold #fbbf24")
     if version:
         sub.append(f" · v{version}", style="#94a3b8")
     sub.append(" ◈", style="bold #a78bfa")
@@ -125,7 +125,7 @@ def render_soul_banner(version: str = "", *, compact: bool = False) -> None:
         box=box.DOUBLE_EDGE,
         border_style="#818cf8",
         padding=(0, 2),
-        subtitle="[#7c8db5]✦ SAFE-BY-DEFAULT · LOCAL / CLOUD / WEB STUDIO ✦[/#7c8db5]",
+        subtitle="[#7c8db5]✦ SAFE-BY-DEFAULT · ADAPTIVE · SELF-LOOP RUNTIME ✦[/#7c8db5]",
     )
     soul_console.print(panel)
 
