@@ -1,0 +1,5 @@
+AI Character 與 AI Agent 設計筆記
+
+1. AI Character 重視人格一致性、長期記憶與互動體驗。
+2. AI Agent 重視目標導向、工具調用與可驗證的任務工作流。
+3. Soul Loop Soul 強調 Structure Before Intelligence 與 Safe by Default。

@@ -1,0 +1,5 @@
+Module,Layer,Priority
+Lexer & Parser,Language Layer,P0
+Resource Discovery,Runtime Layer,P0
+Data Transformation,Runtime Layer,P0
+Resource Orchestrator,Orchestration Layer,P1

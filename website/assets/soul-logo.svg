@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="Soul Loop Soul Logo">
+  <defs>
+    <linearGradient id="soulBg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#060A12"/>
+    </linearGradient>
+    <linearGradient id="loopGradA" x1="16" y1="64" x2="112" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="50%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+    <linearGradient id="coreGrad" x1="64" y1="36" x2="64" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="45%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="sparkGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 深邃圓角徽章基底 -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#soulBg)" stroke="#1E293B" stroke-width="2"/>
+
+  <!-- 外圈精細軌道線 -->
+  <circle cx="64" cy="64" r="46" stroke="#1E293B" stroke-width="1.2" stroke-dasharray="4 4"/>
+
+  <!-- 無限自循環莫比烏斯絲帶（Loop） -->
+  <path d="M26 64C26 49 38 40 50 48C56.5 52.3 61 59 64 64C67 69 71.5 75.7 78 80C90 88 102 79 102 64C102 49 90 40 78 48C71.5 52.3 67 59 64 64C61 69 56.5 75.7 50 80C38 88 26 79 26 64Z"
+        stroke="url(#loopGradA)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- 中央靈魂結晶核心（Soul Core） -->
+  <path d="M64 36L78 64L64 92L50 64L64 36Z" fill="url(#coreGrad)" fill-opacity="0.22" stroke="url(#coreGrad)" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M64 47L72 64L64 81L56 64L64 47Z" fill="url(#coreGrad)"/>
+
+  <!-- 軌道節點（代表 Prompt / Model / MCP / Memory 四向匯聚） -->
+  <circle cx="64" cy="18" r="3.5" fill="#22D3EE"/>
+  <circle cx="64" cy="110" r="3.5" fill="#818CF8"/>
+  <circle cx="18" cy="64" r="3" fill="url(#sparkGrad)"/>
+  <circle cx="110" cy="64" r="3" fill="url(#sparkGrad)"/>
+</svg>

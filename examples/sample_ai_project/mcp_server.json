@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "research_server": {
+      "command": "python",
+      "args": ["mcp_research_tool.py"],
+      "permissions": {
+        "tools": "APPROVAL_REQUIRED",
+        "resources": "READ_ONLY"
+      }
+    }
+  }
+}

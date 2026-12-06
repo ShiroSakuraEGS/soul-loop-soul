@@ -1,0 +1,488 @@
+"""Soul Loop Soul 0.1 命令列介面（`soul` CLI，規格書第 22.1 節）。
+
+支援命令：
+- `soul init`      建立標準專案目錄結構與範本
+- `soul parse`     解析 `.souls` 檔案並檢視 Canonical IR
+- `soul discover`  探索資料夾並識別 AI 資源與關聯
+- `soul convert`   轉換多格式知識文件為 AI-Readable Markdown 與索引
+- `soul assemble`  編譯並組裝 AI Character / Agent 規格包
+- `soul run`       完整執行 `.souls` 程式
+- `soul chat`      開啟內建互動終端聊天介面（若缺少必要設定則誠實回報缺件）
+- `soul status`    查看目前 Runtime 狀態與硬體資源
+- `soul stop`      安全停止 Runtime 狀態
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Optional
+
+import typer
+import yaml
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+
+from soul_lang import __version__
+from soul_lang.discovery.engine import DiscoveryEngine
+from soul_lang.errors import SoulError
+from soul_lang.language.parser import compile_file
+from soul_lang.language.semantic import validate_ir
+from soul_lang.models_engine.registry import ModelRegistry
+from soul_lang.organize.reporter import generate_resource_report
+from soul_lang.runtime.executor import SoulRuntime
+from soul_lang.runtime.orchestrator import ResourceOrchestrator
+from soul_lang.runtime.state_store import RuntimeStateStore
+from soul_lang.transform.converter import DataTransformationEngine
+
+app = typer.Typer(
+    name="soul",
+    help="Soul Loop Soul（自循環降靈）0.1 — AI Character & Agent Orchestration Language CLI",
+    no_args_is_help=True,
+)
+console = Console()
+
+
+def _handle_soul_error(exc: SoulError) -> None:
+    """以美觀且結構化的方式呈現標準 S001–S016 錯誤資訊並以非零結束碼離開。"""
+    console.print(Panel(exc.detail.format_human(), title=f"Soul 錯誤 {exc.code.value}", border_style="red"))
+    raise typer.Exit(code=1)
+
+
+@app.command("version")
+def cmd_version() -> None:
+    """顯示 Soul Loop Soul 目前版本資訊。"""
+    console.print(f"[bold cyan]Soul Loop Soul（自循環降靈）[/bold cyan] v{__version__}")
+    console.print("[italic]Give intelligence a structure. Give structure a life.[/italic]")
+
+
+@app.command("init")
+def cmd_init(
+    project_dir: Path = typer.Argument(Path("./My_Soul_Project"), help="要建立的專案資料夾路徑"),
+    name: Optional[str] = typer.Option(None, "--name", "-n", help="專案名稱（預設取資料夾名稱）"),
+) -> None:
+    """建立符合規格書第 5.3 節標準結構的 Soul Loop Soul 專案。"""
+    root = project_dir.resolve()
+    proj_name = name or root.name
+
+    subdirs = [
+        "characters/persona",
+        "characters/relationships",
+        "agents",
+        "models",
+        "tools/api",
+        "tools/mcp",
+        "memory/short_term",
+        "memory/long_term",
+        "knowledge/original",
+        "knowledge/converted",
+        "knowledge/index",
+        "workflows",
+        "runtime",
+        "logs",
+        "reports",
+        "unclassified",
+    ]
+    for sub in subdirs:
+        (root / sub).mkdir(parents=True, exist_ok=True)
+
+    # 建立預設 main.souls
+    main_souls = root / "main.souls"
+    if not main_souls.exists():
+        main_souls.write_text(
+            f'''PROJECT "{proj_name}"
+
+    # 1. 探索專案內既有資源
+    探索 "./"
+
+    識別：
+        所有語言模型
+        所有 API
+        所有 MCP Server
+        所有 System Prompt
+        所有角色設定
+        所有知識文件
+        所有記憶資料
+
+    # 2. 產生資源報告與安全整理
+    分析所有資源的用途及關係。
+    建立資源報告。
+
+    # 3. 召喚並驗證角色
+    召喚角色 "Aiko"
+
+    設定：
+        身份 = "AI Virtual Character"
+        性格 = "溫柔、好奇、偶爾毒舌"
+        語言 = "繁體中文"
+
+    驗證角色設定。
+    開啟角色 "Aiko" 的聊天介面。
+
+END
+''',
+            encoding="utf-8",
+        )
+
+    # 建立 project.soul.yaml 與基礎配置檔
+    proj_yaml = root / "project.soul.yaml"
+    if not proj_yaml.exists():
+        proj_yaml.write_text(
+            yaml.safe_dump(
+                {
+                    "project_name": proj_name,
+                    "soul_version": __version__,
+                    "default_language": "Traditional Chinese",
+                    "safety_policy": {"safe_copy_only": True, "sandbox_untrusted_code": True},
+                },
+                allow_unicode=True,
+                sort_keys=False,
+            ),
+            encoding="utf-8",
+        )
+
+    runtime_cfg = root / "runtime" / "runtime_config.yaml"
+    if not runtime_cfg.exists():
+        runtime_cfg.write_text(
+            yaml.safe_dump(
+                {
+                    "loop": {"max_cycles": 5, "max_errors": 3, "max_seconds": 300},
+                    "resource": {"cpu": "AUTO", "gpu": "AUTO", "strategy": "BALANCED"},
+                },
+                allow_unicode=True,
+                sort_keys=False,
+            ),
+            encoding="utf-8",
+        )
+
+    console.print(Panel(f"已成功初始化專案：`{root}`\n入口檔案：`{main_souls}`", title="soul init", border_style="green"))
+
+
+@app.command("parse")
+def cmd_parse(
+    file: Path = typer.Argument(..., help="要解析的 `.souls` 檔案路徑"),
+    as_json: bool = typer.Option(False, "--json", help="以 JSON 格式輸出 Canonical IR"),
+) -> None:
+    """解析 `.souls` 程式、執行靜態語義檢查並輸出 Canonical IR。"""
+    try:
+        ir = compile_file(file)
+        val = validate_ir(ir)
+    except SoulError as exc:
+        _handle_soul_error(exc)
+        return
+
+    if as_json:
+        console.print_json(json.dumps(ir.model_dump(), ensure_ascii=False))
+        return
+
+    table = Table(title=f"Canonical IR — {ir.project_name or file.name}")
+    table.add_column("#", justify="right", style="cyan")
+    table.add_column("原行號", justify="right")
+    table.add_column("Operation", style="bold green")
+    table.add_column("關鍵參數")
+
+    for idx, op in enumerate(ir.operations, start=1):
+        d = op.model_dump(exclude={"operation", "source_line"})
+        summary = ", ".join(f"{k}={v}" for k, v in d.items() if v not in (None, [], {}, ""))
+        table.add_row(str(idx), str(op.source_line), op.operation, summary[:120])
+
+    console.print(table)
+    if val.warnings:
+        for w in val.warnings:
+            console.print(f"[yellow]警告：[/yellow]{w}")
+
+
+@app.command("discover")
+def cmd_discover(
+    folder: Path = typer.Argument(..., help="要探索的目標資料夾"),
+    report: Optional[Path] = typer.Option(None, "--report", "-r", help="輸出資源報告 Markdown 路徑"),
+    enable_llm: bool = typer.Option(False, "--llm", help="啟用可選 LLM 語義分析（僅針對低可信度檔案）"),
+    as_json: bool = typer.Option(False, "--json", help="以 JSON 格式輸出探索清單"),
+) -> None:
+    """對指定資料夾執行唯讀四層混合資源探索與識別。"""
+    try:
+        adapter = ModelRegistry().select_adapter() if enable_llm else None
+        engine = DiscoveryEngine(model_adapter=adapter)
+        inv = engine.discover(folder, enable_llm=enable_llm)
+    except SoulError as exc:
+        _handle_soul_error(exc)
+        return
+
+    if report is not None:
+        generate_resource_report(inv, report)
+
+    if as_json:
+        console.print_json(json.dumps(inv.model_dump(), ensure_ascii=False))
+        return
+
+    table = Table(title=f"Soul 資源探索結果 — {inv.root_path}（共 {inv.total_files} 檔）")
+    table.add_column("ID", style="cyan")
+    table.add_column("相對路徑")
+    table.add_column("格式")
+    table.add_column("類別", style="bold green")
+    table.add_column("信心度", justify="right")
+    table.add_column("安全標記")
+
+    for item in inv.resources:
+        flags = []
+        if item.has_secrets:
+            flags.append("[red]SECRET[/red]")
+        if item.untrusted_executable:
+            flags.append("[yellow]UNTRUSTED_CODE[/yellow]")
+        if item.prompt_injection_risk:
+            flags.append("[red]INJECTION_RISK[/red]")
+        table.add_row(
+            item.resource_id,
+            item.relative_path,
+            item.detected_format,
+            item.category.value,
+            f"{item.confidence:.2f}",
+            ", ".join(flags) if flags else "[green]SAFE[/green]",
+        )
+
+    console.print(table)
+    console.print(f"推導跨資源關聯：[bold]{len(inv.relationships)}[/bold] 條｜重複檔案群組：[bold]{len(inv.duplicates)}[/bold] 組")
+    if report is not None:
+        console.print(f"[green]已輸出資源報告：[/green]`{report.resolve()}`")
+    for w in inv.warnings:
+        console.print(f"[yellow]提醒：[/yellow]{w}")
+
+
+@app.command("convert")
+def cmd_convert(
+    source_dir: Path = typer.Argument(..., help="來源文件資料夾或單一檔案"),
+    output_dir: Path = typer.Option(Path("./soul_knowledge_output"), "--output", "-o", help="轉換後輸出目錄"),
+) -> None:
+    """將支援格式文件轉換為 AI-Readable Markdown，保留原檔並產出索引與中繼資料。"""
+    try:
+        engine = DataTransformationEngine()
+        summary = engine.convert_directory(source_dir, output_dir, preserve_original=True, create_index=True)
+    except SoulError as exc:
+        _handle_soul_error(exc)
+        return
+
+    console.print(
+        Panel(
+            f"來源：`{summary.source_root}`\n"
+            f"輸出：`{summary.output_root}`\n"
+            f"處理總數：{summary.total_processed}（成功 {summary.succeeded}｜跳過 {summary.skipped}｜失敗 {summary.failed}）\n"
+            f"文件索引：`{summary.document_index_path}`\n"
+            f"知識總覽：`{summary.knowledge_index_path}`",
+            title="soul convert 完成",
+            border_style="green",
+        )
+    )
+
+
+@app.command("assemble")
+def cmd_assemble(
+    file: Path = typer.Argument(..., help="要組裝的 `.souls` 檔案"),
+    output_dir: Optional[Path] = typer.Option(None, "--output", "-o", help="輸出專案目錄"),
+    no_probe_local: bool = typer.Option(False, "--offline", help="純離線執行，不探測本地 Ollama 服務"),
+) -> None:
+    """解析、探索並組裝 `.souls` 中的 AI Character / Agent 規格包。"""
+    try:
+        ir = compile_file(file)
+        runtime = SoulRuntime(probe_local_models=not no_probe_local)
+        res = runtime.execute_ir(ir, output_dir=output_dir)
+    except SoulError as exc:
+        _handle_soul_error(exc)
+        return
+
+    console.print(
+        Panel(
+            f"專案：{res.project_name or file.stem}\n"
+            f"輸出目錄：`{res.output_dir}`\n"
+            f"已組裝角色：{list(res.characters.keys()) or '無'}\n"
+            f"已組裝代理：{list(res.agents.keys()) or '無'}\n"
+            f"最終狀態：{res.final_state}",
+            title="soul assemble 完成",
+            border_style="cyan",
+        )
+    )
+
+
+@app.command("run")
+def cmd_run(
+    file: Path = typer.Argument(..., help="要執行的 `.souls` 主程式檔案"),
+    output_dir: Optional[Path] = typer.Option(None, "--output", "-o", help="指定輸出目錄"),
+    enable_llm: bool = typer.Option(False, "--llm", help="啟用可選 LLM 輔助語義識別"),
+    no_probe_local: bool = typer.Option(False, "--offline", help="純離線執行，不探測本地 Ollama 服務"),
+    as_json: bool = typer.Option(False, "--json", help="以 JSON 格式輸出執行報告"),
+) -> None:
+    """完整執行 `.souls` 程式管線（探索 → 轉換 → 安全整理 → 組裝 → 連接檢查 → 驗證）。"""
+    try:
+        ir = compile_file(file)
+        runtime = SoulRuntime(enable_llm=enable_llm, probe_local_models=not no_probe_local)
+        res = runtime.execute_ir(ir, output_dir=output_dir)
+    except SoulError as exc:
+        _handle_soul_error(exc)
+        return
+
+    if as_json:
+        console.print_json(json.dumps(res.model_dump(), ensure_ascii=False))
+        return
+
+    console.print(Panel(f"專案：[bold]{res.project_name or file.name}[/bold]\n最終狀態：[cyan]{res.final_state}[/cyan]\n輸出目錄：`{res.output_dir}`", title="Soul Loop Soul Runtime", border_style="cyan"))
+
+    for idx, line in enumerate(res.logs, start=1):
+        console.print(f"  [dim]{idx:02d}.[/dim] {line}")
+
+    if res.verifications:
+        vtable = Table(title="驗證結果（VERIFY）")
+        vtable.add_column("項目", style="bold")
+        vtable.add_column("狀態")
+        vtable.add_column("說明")
+        for check in res.verifications:
+            badge = "[green]PASS[/green]" if check.passed else "[yellow]MISSING[/yellow]"
+            vtable.add_row(check.target, badge, check.detail)
+        console.print(vtable)
+
+    if res.chat_readiness and not res.chat_readiness["ready"]:
+        missing_text = "\n".join(f"- {m}" for m in res.chat_readiness["missing_resources"])
+        console.print(
+            Panel(
+                f"角色 `{res.chat_readiness['target']}` 尚未備妥即時對話所需的全部資源：\n{missing_text}\n\n"
+                "提示：備妥 API Key 或啟動本機 Ollama 後，可執行 `soul chat "
+                f"{res.chat_readiness['target']}` 開啟互動對話。",
+                title="聊天介面就緒檢查（規格書 13.6）",
+                border_style="yellow",
+            )
+        )
+
+
+@app.command("chat")
+def cmd_chat(
+    name: str = typer.Argument(..., help="要啟動對話的角色或代理名稱"),
+    offline_preview: bool = typer.Option(False, "--offline-preview", help="無模型連線時，以唯讀組裝資訊預覽對話介面"),
+) -> None:
+    """啟動內建終端互動聊天介面（若缺少模型或角色資源則誠實提示缺件）。"""
+    store = RuntimeStateStore()
+    snap = store.load()
+    if snap is None:
+        console.print(
+            Panel(
+                "尚未偵測到已組裝的執行期狀態。請先執行 `soul run <file.souls>` 或 `soul assemble <file.souls>`。",
+                title="S015 Chat Interface Failed",
+                border_style="red",
+            )
+        )
+        raise typer.Exit(code=1)
+
+    entity = snap.assembled_characters.get(name) or snap.assembled_agents.get(name)
+    if entity is None:
+        available = list(snap.assembled_characters.keys()) + list(snap.assembled_agents.keys())
+        console.print(
+            Panel(
+                f"找不到已組裝的角色或代理 `{name}`。\n目前可用個體：{available or '無'}",
+                title="S015 Chat Interface Failed",
+                border_style="red",
+            )
+        )
+        raise typer.Exit(code=1)
+
+    registry = ModelRegistry()
+    adapter = registry.select_adapter(probe_local=True)
+
+    if adapter is None and not offline_preview:
+        console.print(
+            Panel(
+                f"角色 `{name}` 已完成結構組裝，但目前缺少可用的語言模型連線：\n"
+                "- 未偵測到 `GEMINI_API_KEY` / `GOOGLE_API_KEY`\n"
+                "- 未偵測到 `OPENAI_API_KEY`\n"
+                "- 本機 Ollama 服務未啟動\n\n"
+                "依規格書第 13.6 節原則，系統不會假裝角色已啟動對話。\n"
+                "若僅想預覽角色設定與關聯資源，可加上 `--offline-preview`。",
+                title="缺少必要模型資源",
+                border_style="yellow",
+            )
+        )
+        raise typer.Exit(code=1)
+
+    model_label = adapter.provider_name if adapter else "OFFLINE_PREVIEW"
+    console.print(
+        Panel(
+            f"角色：[bold cyan]{name}[/bold cyan]\n"
+            f"語言：{entity.get('language', 'Traditional Chinese')}\n"
+            f"模型供應商：{model_label}\n"
+            f"輸入 `/exit` 或 `quit` 結束對話。",
+            title="Soul Chat — 內建互動介面",
+            border_style="green",
+        )
+    )
+
+    system_prompt = (
+        f"你是 AI 角色 {name}。身份：{entity.get('identity')}。性格：{entity.get('personality')}。"
+        f"請一律使用 {entity.get('language', '繁體中文')} 自然回應。"
+    )
+
+    while True:
+        try:
+            user_input = console.input("[bold cyan]你 > [/bold cyan]").strip()
+        except (EOFError, KeyboardInterrupt):
+            break
+        if not user_input:
+            continue
+        if user_input.lower() in {"/exit", "exit", "quit", "停止"}:
+            console.print("[dim]已結束 Soul Chat 互動。[/dim]")
+            break
+
+        if adapter is None:
+            console.print(
+                f"[bold magenta]{name} (預覽模式) > [/bold magenta]"
+                f"已收到訊息「{user_input}」。目前未連接 LLM，已載入關聯資源：{entity.get('linked_resources', {})}"
+            )
+        else:
+            try:
+                reply = adapter.generate_text(user_input, system_prompt=system_prompt)
+                console.print(f"[bold magenta]{name} ({reply.model}) > [/bold magenta]{reply.text}")
+            except SoulError as exc:
+                console.print(f"[red]{exc.detail.format_human()}[/red]")
+
+
+@app.command("status")
+def cmd_status() -> None:
+    """檢查目前 Soul Runtime 狀態、已組裝個體與硬體運算資源。"""
+    store = RuntimeStateStore()
+    snap = store.load()
+    orch = ResourceOrchestrator()
+
+    if snap is None:
+        console.print(
+            Panel(
+                f"狀態：IDLE（尚未執行過 `.souls` 專案）\n"
+                f"作業系統：{orch.hardware.os_name}｜CPU 核心：{orch.hardware.cpu_cores}｜加速器：{orch.hardware.gpu_backend}",
+                title="soul status",
+                border_style="blue",
+            )
+        )
+        return
+
+    console.print(
+        Panel(
+            f"目前狀態：[bold cyan]{snap.state}[/bold cyan]\n"
+            f"專案名稱：{snap.project_name or 'N/A'}\n"
+            f"最後執行檔案：`{snap.source_file}`\n"
+            f"輸出目錄：`{snap.output_dir}`\n"
+            f"已組裝角色：{list(snap.assembled_characters.keys()) or '無'}\n"
+            f"已組裝代理：{list(snap.assembled_agents.keys()) or '無'}\n"
+            f"缺件提醒：{snap.missing_resources or '無'}\n"
+            f"系統資源：{orch.hardware.os_name}｜CPU 核心：{orch.hardware.cpu_cores}｜加速器：{orch.hardware.gpu_backend}\n"
+            f"更新時間：{snap.updated_at}",
+            title="soul status",
+            border_style="cyan",
+        )
+    )
+
+
+@app.command("stop")
+def cmd_stop() -> None:
+    """安全送出停止指令並將執行期狀態標記為 STOPPED。"""
+    store = RuntimeStateStore()
+    snap = store.mark_stopped()
+    console.print(Panel(f"Runtime 已安全停止（狀態：`{snap.state}`）。", title="soul stop", border_style="yellow"))
+
+
+if __name__ == "__main__":
+    app()

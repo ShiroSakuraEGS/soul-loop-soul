@@ -1,0 +1,87 @@
+PROJECT "My_AI_Character"
+
+    # 1. Discover Resources
+
+    DISCOVER "./sample_ai_project"
+
+    IDENTIFY ALL:
+        LANGUAGE_MODELS
+        APIS
+        MCP_SERVERS
+        SYSTEM_PROMPTS
+        CHARACTER_PROFILES
+        KNOWLEDGE_FILES
+        MEMORY_DATA
+
+    # 2. Understand Resources
+
+    ANALYZE RESOURCE PURPOSES AND RELATIONSHIPS.
+
+    GENERATE RESOURCE REPORT.
+
+    # 3. Transform Data
+
+    CONVERT ALL SUPPORTED DOCUMENTS.
+
+    FORMAT:
+        MARKDOWN
+
+    CREATE:
+        DOCUMENT_INDEX
+        KNOWLEDGE_BASE
+        METADATA
+
+    PRESERVE ORIGINAL FILES.
+
+    # 4. Organize Resources
+
+    CLASSIFY:
+        SYSTEM_PROMPT
+        MODEL
+        API
+        MCP
+        CHARACTER
+        KNOWLEDGE
+        MEMORY
+        TOOLS
+
+    MOVE UNKNOWN RESOURCES TO:
+        "./unclassified"
+
+    # 5. Assemble Character
+
+    CREATE CHARACTER "Aiko"
+
+    IDENTITY:
+        type = "AI Virtual Character"
+
+    PERSONALITY:
+        traits = ["Gentle", "Curious", "Playful"]
+
+    LANGUAGE:
+        "Traditional Chinese"
+
+    USE DISCOVERED:
+        SYSTEM_PROMPT
+        MODEL
+        KNOWLEDGE
+        MEMORY
+
+    # 6. Connect Resources
+
+    CONNECT AVAILABLE MODELS.
+    CONNECT AUTHORIZED APIS.
+    CONNECT AUTHORIZED MCP SERVERS.
+
+    # 7. Verify
+
+    VERIFY CHARACTER.
+    VERIFY MODEL CONNECTION.
+    VERIFY KNOWLEDGE BASE.
+    VERIFY TOOL PERMISSIONS.
+
+    # 8. Open Chat Interface
+
+    OPEN CHAT "Aiko"
+
+END

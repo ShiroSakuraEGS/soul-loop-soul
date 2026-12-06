@@ -1,0 +1,7 @@
+{
+  "service": "Research_API",
+  "endpoint": "https://api.example.com/v1/research",
+  "method": "REST",
+  "auth_note": "以下為示範用假金鑰格式，用於驗證 Soul Loop Soul 自動遮蔽保護機制",
+  "api_key": "soul_demo_secret_token_9876543210abcdef"
+}

@@ -1,0 +1,55 @@
+// Soul Loop Soul 0.1 正式確定性 EBNF 文法（Lark LALR(1) + Indenter）
+//
+// 本語法透過左提取設計，在嚴格 LALR(1) 模式下保證：
+// 零 Shift/Reduce 衝突、零 Reduce/Reduce 衝突，確保 100% 確定性解析。
+
+start: _NL* stmt+
+
+?stmt: name_lead_stmt
+     | non_name_lead_stmt
+
+// 以 NAME 開頭的語句：往後看 1 個 token 即可決定為屬性賦值或指令/區塊
+name_lead_stmt: NAME "=" value _NL          -> assignment
+              | NAME atom* stmt_tail        -> header_stmt
+
+// 以字串/布林/數字開頭的語句（例如單值區段中的 "./unclassified" 或 true）
+non_name_lead_stmt: non_name_atom atom* stmt_tail -> header_stmt
+
+stmt_tail: ":" _NL _INDENT stmt+ _DEDENT opt_end  -> colon_tail
+         | _NL block_or_empty                     -> nl_tail
+
+block_or_empty: _INDENT stmt+ _DEDENT END_KW _NL  -> entity_tail
+              |                                   -> command_tail
+
+opt_end: END_KW _NL  -> has_end
+       |             -> no_end
+
+?atom: NAME          -> name_atom
+     | non_name_atom
+
+?non_name_atom: STRING -> string_atom
+              | BOOL   -> bool_atom
+              | NUMBER -> number_atom
+
+?value: STRING -> string_val
+      | BOOL   -> bool_val
+      | NUMBER -> number_val
+      | list_val
+      | NAME   -> name_val
+
+list_val: "[" [value ("," value)*] "]"
+
+// 詞法終結符定義（依優先權排列）
+END_KW.3: /(?i:END)(?![A-Za-z0-9_\-])/
+BOOL.2: /(?i:true|false)(?![A-Za-z0-9_\-])/
+NUMBER.2: /-?\d+(?:\.\d+)?/
+STRING: /"(?:[^"\\]|\\.)*"/
+// 支援英文識別詞、底線、連字號及常用中文語詞
+NAME.1: /[A-Za-z_\u4e00-\u9fff][A-Za-z0-9_\-\u4e00-\u9fff]*/
+
+// 忽略行內空白與 # 註解
+%ignore /[ \t]+/
+%ignore /#[^\n]*/
+
+_NL: /(\r?\n[ \t]*)+/
+%declare _INDENT _DEDENT

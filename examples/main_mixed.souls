@@ -1,0 +1,17 @@
+# Soul Loop Soul 0.1 中英混合語法範例（對應規格書第 4.2 節 Mode C）
+
+探索 "./sample_ai_project"
+
+IDENTIFY:
+    SYSTEM_PROMPT
+    MODEL
+    API
+    MCP
+
+建立角色 "Aiko"
+
+設定：
+    personality = "Curious and gentle"
+    language = "Traditional Chinese"
+
+開始互動。

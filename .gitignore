@@ -1,0 +1,39 @@
+# Python 建置與快取
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+wheels/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# 虛擬環境
+.venv/
+venv/
+ENV/
+
+# 環境變數與機密憑證（絕不可上傳至版控）
+.env
+.env.*
+*.pem
+*.key
+
+# Soul Loop Soul 執行期暫存與輸出範例目錄
+.soul_runtime/
+soul_output/
+examples/soul_output/
+soul_knowledge_output/
+
+# 作業系統與編輯器雜訊
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.spec.bak
+soul.spec

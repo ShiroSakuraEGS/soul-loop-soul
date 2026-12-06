@@ -1,0 +1,7 @@
+{
+  "character": "Aiko",
+  "messages": [
+    {"role": "user", "content": "嗨 Aiko，可以幫我整理這個專案的 AI 資源嗎？"},
+    {"role": "assistant", "content": "沒問題！我先幫你把 Prompt、模型設定與知識文件分門別類，不會動到你的原始檔喔。"}
+  ]
+}

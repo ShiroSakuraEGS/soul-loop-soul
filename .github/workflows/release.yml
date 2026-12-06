@@ -1,0 +1,96 @@
+name: Release — 發佈 PyPI 與 Windows 獨立執行檔
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  build-pypi:
+    name: 建置與發佈至 PyPI
+    runs-on: ubuntu-latest
+    steps:
+      - name: 簽出程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安裝建置工具並跑測試
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[all,dev]"
+          pytest -v
+
+      - name: 打包 sdist 與 wheel
+        run: |
+          python -m build
+          python -m twine check dist/*
+
+      - name: 上傳封裝檔案為 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-package-distributions
+          path: dist/
+
+      - name: 發佈至 PyPI（需於倉庫設定 PYPI_API_TOKEN 或 Trusted Publisher）
+        if: startsWith(github.ref, 'refs/tags/v') && secrets.PYPI_API_TOKEN != ''
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          password: ${{ secrets.PYPI_API_TOKEN }}
+
+  build-windows-exe:
+    name: 打包 Windows 免安裝 soul.exe
+    runs-on: windows-latest
+    steps:
+      - name: 簽出程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安裝相依與 PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[all,dev]"
+
+      - name: 建置單檔 soul.exe
+        shell: pwsh
+        run: |
+          ./scripts/build_exe.ps1
+          ./dist/soul.exe version
+          ./dist/soul.exe parse examples/main_zh.souls
+
+      - name: 上傳 soul.exe 至 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: soul-windows-x64
+          path: dist/soul.exe
+
+  publish-github-release:
+    name: 建立 GitHub Release 並附加安裝檔案
+    needs: [build-pypi, build-windows-exe]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: 下載所有建置產物
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+
+      - name: 發佈 GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-assets/python-package-distributions/*
+            release-assets/soul-windows-x64/soul.exe
