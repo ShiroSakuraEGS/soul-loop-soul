@@ -4,36 +4,37 @@
    ========================================================================== */
 
 :root {
-  /* 60% 基底 / 30% 靜謐表面 / 10% 精準強調色 */
-  --bg: #070a10;
-  --surface: #0c111c;
-  --surface-2: #111827;
-  --code-bg: #090d16;
+  /* 白色工程圖紙基底 × 純黑科幻線條系統（Swiss Sci-Fi Technical Drafting） */
+  --bg: #ffffff;
+  --surface: #f8fafc;
+  --surface-2: #f1f5f9;
+  --code-bg: #fcfdff;
 
-  --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(34, 211, 238, 0.38);
+  --line: #0a0d14;
+  --line-soft: rgba(10, 13, 20, 0.16);
+  --line-strong: #0a0d14;
 
-  --fg: #f4f7fb;
-  --fg-2: #b4c0d3;
-  --fg-muted: #8a99b0;
+  --fg: #0a0d14;
+  --fg-2: #273244;
+  --fg-muted: #55637a;
 
-  --accent: #22d3ee;
-  --accent-soft: rgba(34, 211, 238, 0.12);
-  --indigo: #818cf8;
-  --green: #34d399;
-  --amber: #fbbf24;
-  --rose: #fb7185;
+  --accent: #0a0d14;
+  --accent-soft: rgba(10, 13, 20, 0.06);
+  --indigo: #0a0d14;
+  --green: #047857;
+  --amber: #b45309;
+  --rose: #be123c;
 
-  --radius-lg: 14px;
-  --radius-sm: 8px;
-  --radius-full: 9999px;
+  --radius-lg: 4px;
+  --radius-sm: 2px;
+  --radius-full: 2px;
 
   --font-sans: "Inter", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
 
   --max-w: 1080px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur: 180ms;
+  --dur: 160ms;
 }
 
 *,
@@ -54,9 +55,11 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background:
-    radial-gradient(60% 38% at 72% 0%, rgba(34, 211, 238, 0.06), transparent 70%),
-    var(--bg);
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(to right, rgba(10, 13, 20, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(10, 13, 20, 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
   overflow-x: hidden;
 }
 
@@ -87,8 +90,9 @@ button {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(7, 10, 16, 0.88);
-  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1.5px solid var(--line);
 }
 
 .topbar-inner {
@@ -173,23 +177,31 @@ button {
 }
 
 .btn-primary {
-  background: var(--accent);
-  color: #05080f;
+  background: #0a0d14;
+  color: #ffffff;
+  border-color: #0a0d14;
+  box-shadow: 3px 3px 0 rgba(10, 13, 20, 0.22);
 }
 
 .btn-primary:hover {
-  background: #38e0f8;
+  background: #1e293b;
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #0a0d14;
 }
 
 .btn-outline {
-  background: transparent;
+  background: #ffffff;
   color: var(--fg);
   border-color: var(--line);
+  box-shadow: 2px 2px 0 rgba(10, 13, 20, 0.14);
 }
 
 .btn-outline:hover {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.22);
+  background: #0a0d14;
+  color: #ffffff;
+  border-color: #0a0d14;
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 rgba(10, 13, 20, 0.28);
 }
 
 .btn-sm {
@@ -429,7 +441,7 @@ button {
   font-family: var(--font-mono);
   font-size: 0.82rem;
   line-height: 1.65;
-  color: #dce4f0;
+  color: #0f172a;
   overflow: auto;
   max-height: 440px;
   white-space: pre;
@@ -443,16 +455,16 @@ button {
   color: var(--fg-muted);
 }
 
-/* 語法高亮色票（克制高對比） */
-.tok-kw { color: #38bdf8; font-weight: 600; }
-.tok-zh { color: #c084fc; font-weight: 600; }
-.tok-str { color: #4ade80; }
-.tok-comment { color: #64748b; }
-.tok-prop { color: #fbbf24; }
-.j-key { color: #7dd3fc; }
-.j-str { color: #86efac; }
-.j-num { color: #fda4af; }
-.j-bool { color: #fcd34d; }
+/* 語法高亮色票（白底高對比技術製圖色系） */
+.tok-kw { color: #0a0d14; font-weight: 700; }
+.tok-zh { color: #1d4ed8; font-weight: 700; }
+.tok-str { color: #047857; }
+.tok-comment { color: #64748b; font-style: italic; }
+.tok-prop { color: #9a3412; font-weight: 600; }
+.j-key { color: #0a0d14; font-weight: 700; }
+.j-str { color: #047857; }
+.j-num { color: #be123c; }
+.j-bool { color: #1d4ed8; font-weight: 600; }
 
 /* ---------- 4. 純 Coding SVG 架構圖 + 原始碼瀏覽 ---------- */
 .arch-svg-card {
@@ -669,7 +681,7 @@ button {
   font-size: 0.84rem;
   line-height: 1.65;
   overflow-x: auto;
-  color: #e2e8f0;
+  color: #0a0d14;
 }
 
 .cmd-copy {

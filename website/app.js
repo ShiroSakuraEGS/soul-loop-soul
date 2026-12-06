@@ -50,12 +50,12 @@ function initSoulLoopCanvas() {
     };
   }
 
-  // 四向資源節點標籤
+  // 四向資源節點標籤（白底純黑科幻線條配色）
   const NODES = [
-    { angle: -Math.PI / 2, label: "PROMPT", color: "#22D3EE" },
-    { angle: 0, label: "MODEL", color: "#818CF8" },
-    { angle: Math.PI / 2, label: "MCP", color: "#34D399" },
-    { angle: Math.PI, label: "MEMORY", color: "#FBBF24" },
+    { angle: -Math.PI / 2, label: "PROMPT", color: "#0A0D14" },
+    { angle: 0, label: "MODEL", color: "#0A0D14" },
+    { angle: Math.PI / 2, label: "MCP", color: "#0A0D14" },
+    { angle: Math.PI, label: "MEMORY", color: "#0A0D14" },
   ];
 
   function drawFrame() {
@@ -69,25 +69,25 @@ function initSoulLoopCanvas() {
     const cy = height * 0.5 + pointer.y * 8;
     const r = Math.min(width, height) * 0.36;
 
-    // 1. 極細同心星軌參考線（瑞士幾何秩序）
+    // 1. 極細同心幾何線條參考環（白底純黑科幻製圖）
     ctx.save();
     ctx.translate(cx, cy);
 
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.11)";
+    ctx.strokeStyle = "rgba(10, 13, 20, 0.22)";
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.arc(0, 0, r * 1.04, 0, Math.PI * 2);
     ctx.stroke();
 
     ctx.setLineDash([3, 5]);
-    ctx.strokeStyle = "rgba(34, 211, 238, 0.18)";
+    ctx.strokeStyle = "rgba(10, 13, 20, 0.38)";
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // 十字細準星
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.07)";
+    // 十字準星
+    ctx.strokeStyle = "rgba(10, 13, 20, 0.14)";
     ctx.beginPath();
     ctx.moveTo(-r * 1.12, 0);
     ctx.lineTo(r * 1.12, 0);
@@ -95,17 +95,12 @@ function initSoulLoopCanvas() {
     ctx.lineTo(0, r * 1.12);
     ctx.stroke();
 
-    // 2. 雙層無限自循環莫比烏斯絲帶（Soul Loop）
+    // 2. 無限自循環莫比烏斯黑色線條（Soul Loop）
     const rx = r * 0.96;
     const ry = r * 0.88;
 
-    const grad = ctx.createLinearGradient(-rx, 0, rx, 0);
-    grad.addColorStop(0, "#22D3EE");
-    grad.addColorStop(0.5, "#818CF8");
-    grad.addColorStop(1, "#22D3EE");
-
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = "#0A0D14";
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     for (let i = 0; i <= 140; i++) {
       const t = (i / 140) * Math.PI * 2;
@@ -116,39 +111,31 @@ function initSoulLoopCanvas() {
     ctx.closePath();
     ctx.stroke();
 
-    // 3. 沿軌道流動的三枚靈魂光點（僅 3 點，克制優雅）
+    // 3. 沿軌道流動的三枚純黑幾何脈衝節點
     for (let k = 0; k < 3; k++) {
       const t = (phase + (k * Math.PI * 2) / 3) % (Math.PI * 2);
       const pt = loopPoint(t, rx, ry);
 
-      // 微柔尾跡光暈
-      const glow = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, 14);
-      glow.addColorStop(0, k === 1 ? "rgba(129, 140, 248, 0.55)" : "rgba(34, 211, 238, 0.6)");
-      glow.addColorStop(1, "rgba(34, 211, 238, 0)");
-      ctx.fillStyle = glow;
+      ctx.strokeStyle = "rgba(10, 13, 20, 0.35)";
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.arc(pt.x, pt.y, 14, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(pt.x, pt.y, 7.5, 0, Math.PI * 2);
+      ctx.stroke();
 
-      ctx.fillStyle = "#F4F7FB";
+      ctx.fillStyle = "#0A0D14";
       ctx.beginPath();
-      ctx.arc(pt.x, pt.y, 2.6, 0, Math.PI * 2);
+      ctx.arc(pt.x, pt.y, 3.0, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 4. 中央八面結晶靈魂核心（Soul Core）
+    // 4. 中央八面結晶靈魂核心（純黑線稿＋白底高對比）
     const coreH = r * 0.34;
     const coreW = r * 0.21;
     const pulse = reducedMotion ? 0 : Math.sin(phase * 1.4) * 2;
 
-    const coreGrad = ctx.createLinearGradient(0, -coreH, 0, coreH);
-    coreGrad.addColorStop(0, "rgba(34, 211, 238, 0.28)");
-    coreGrad.addColorStop(0.5, "rgba(129, 140, 248, 0.22)");
-    coreGrad.addColorStop(1, "rgba(34, 211, 238, 0.08)");
-
-    ctx.fillStyle = coreGrad;
-    ctx.strokeStyle = "#22D3EE";
-    ctx.lineWidth = 1.6;
+    ctx.fillStyle = "rgba(10, 13, 20, 0.06)";
+    ctx.strokeStyle = "#0A0D14";
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.moveTo(0, -(coreH + pulse));
     ctx.lineTo(coreW, 0);
@@ -159,7 +146,7 @@ function initSoulLoopCanvas() {
     ctx.stroke();
 
     // 核心內部切面線
-    ctx.strokeStyle = "rgba(244, 247, 251, 0.45)";
+    ctx.strokeStyle = "rgba(10, 13, 20, 0.45)";
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(0, -(coreH + pulse));
@@ -169,7 +156,7 @@ function initSoulLoopCanvas() {
     ctx.stroke();
 
     // 5. 四向軌道資源節點（PROMPT / MODEL / MCP / MEMORY）
-    ctx.font = '600 9.5px "JetBrains Mono", monospace';
+    ctx.font = '700 9.5px "JetBrains Mono", monospace';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
@@ -185,7 +172,7 @@ function initSoulLoopCanvas() {
 
       const lx = Math.cos(a) * (r * 1.04 + 18);
       const ly = Math.sin(a) * (r * 1.04 + 14);
-      ctx.fillStyle = "#8A99B0";
+      ctx.fillStyle = "#0A0D14";
       ctx.fillText(node.label, lx, ly);
     }
 
