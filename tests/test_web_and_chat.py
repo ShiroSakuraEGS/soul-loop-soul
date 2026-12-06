@@ -1,0 +1,97 @@
+"""測試 `soul web` 內建網頁伺服器與 `soul chat` 參數修復。"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from starlette.testclient import TestClient
+from typer.testing import CliRunner
+
+from soul_lang.cli import app as cli_app
+from soul_lang.core_api import SoulCoreAPI
+from soul_lang.entities.schemas import CreationMode, CreationRequest, DeploymentTarget
+from soul_lang.web_server import create_soul_web_app, resolve_package_dir
+
+
+def _build_test_package(tmp_path: Path) -> Path:
+    """建立供 Web 與 Chat 測試使用的迷你 `.soul_package`。"""
+    ws = tmp_path / "web_demo_workspace"
+    ws.mkdir()
+    (ws / "world_cafe_notes.md").write_text(
+        "# World Cafe 測試筆記\n\nCurves 韻智組主打 Fitplan AI，目標 10 分鐘完成分店月曆規劃。",
+        encoding="utf-8",
+    )
+    api = SoulCoreAPI()
+    req = CreationRequest(
+        workspace=str(ws),
+        mode=CreationMode.AUTO,
+        preferred_name="WebTestSoul",
+        deployment_target=DeploymentTarget.LOCAL,
+        syntax_mode="zh",
+    )
+    res = api.create_soul(req, output_dir=ws / ".soul_package", auto_assemble=True)
+    assert res.assembly is not None
+    return Path(res.assembly.package_dir)
+
+
+def test_soul_web_endpoints_and_package_resolution(tmp_path: Path) -> None:
+    """驗證 `soul web` 的 GET /、GET /api/status、POST /api/chat 與上層資料夾自動解析。"""
+    pkg_dir = _build_test_package(tmp_path)
+    parent_dir = pkg_dir.parent
+
+    # 驗證傳入上層資料夾或 .soul_package 本身都能正確解析
+    assert resolve_package_dir(pkg_dir) == pkg_dir.resolve()
+    assert resolve_package_dir(parent_dir) == pkg_dir.resolve()
+
+    web_app, _rt = create_soul_web_app(parent_dir, probe_local_models=False, default_use_model=False)
+    client = TestClient(web_app)
+
+    # 1. GET / 回傳網頁介面
+    r_index = client.get("/")
+    assert r_index.status_code == 200
+    assert "Soul Loop Soul" in r_index.text
+
+    # 2. GET /api/status 回傳角色、知識與供應商狀態
+    r_status = client.get("/api/status")
+    assert r_status.status_code == 200
+    status_data = r_status.json()
+    assert status_data["entity_name"] == "WebTestSoul"
+    assert status_data["knowledge_chunks"] >= 1
+    assert "providers" in status_data
+
+    # 3. POST /api/chat 正常問答並附來源引用
+    r_chat = client.post(
+        "/api/chat",
+        json={"message": "Curves 韻智組的 Fitplan AI 目標是什麼？", "session_id": "web_test", "use_model": False},
+    )
+    assert r_chat.status_code == 200
+    chat_data = r_chat.json()
+    assert chat_data["entity_name"] == "WebTestSoul"
+    assert chat_data["turn_number"] == 1
+    assert len(chat_data["citations"]) >= 1
+
+    # 4. 空訊息應回傳 400
+    r_empty = client.post("/api/chat", json={"message": "   "})
+    assert r_empty.status_code == 400
+
+
+def test_cmd_chat_select_adapter_kwarg_fixed(tmp_path: Path, monkeypatch) -> None:
+    """驗證 `soul chat` 呼叫 `select_adapter(preferred_provider=...)` 不再拋出 TypeError。"""
+    pkg_dir = _build_test_package(tmp_path)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+    runner = CliRunner()
+    # 離線預覽模式單輪提問
+    res_offline = runner.invoke(
+        cli_app,
+        ["chat", str(pkg_dir), "--offline-preview", "--ask", "Fitplan AI 的目標是什麼？"],
+    )
+    assert res_offline.exit_code == 0, res_offline.output
+    assert "WebTestSoul" in res_offline.output
+
+    # 無 API Key 時應友善提示缺件（exit_code=1），絕不可拋出 TypeError
+    res_no_key = runner.invoke(cli_app, ["chat", str(pkg_dir)])
+    assert res_no_key.exception is None or isinstance(res_no_key.exception, SystemExit)
+    assert "TypeError" not in res_no_key.output

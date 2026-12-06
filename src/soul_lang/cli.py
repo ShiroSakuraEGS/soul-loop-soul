@@ -2,6 +2,7 @@
 
 支援命令：
 - `soul open`      指定資料夾自適應入口（無 `.souls` 自動建立＋轉檔＋分類；有則選運行／引導修改／安全刪除）
+- `soul web`       啟動內建網頁對話介面與 REST API（可直接使用 GEMINI_API_KEY / OPENAI_API_KEY）
 - `soul create`    Folder-to-Soul 建角管線
 - `soul init`      建立標準專案目錄結構與範本
 - `soul parse`     解析 `.souls` 檔案並檢視 Canonical IR
@@ -403,7 +404,7 @@ def cmd_chat(
             None
             if offline_preview
             else rt.model_registry.select_adapter(
-                preferred=rt.entity.model.provider if rt.entity.model.provider != "auto" else None,
+                preferred_provider=rt.entity.model.provider or "AUTO",
                 probe_local=True,
             )
         )
@@ -986,6 +987,65 @@ def cmd_open(
 
     console.print(f"[red]不支援的操作：`{chosen}`，請使用 run | edit | delete。[/red]")
     raise typer.Exit(code=1)
+
+
+@app.command("web")
+def cmd_web(
+    target: Path = typer.Argument(..., help="`.soul_package` 封裝目錄或含 `.soul_package` 的專案資料夾"),
+    host: str = typer.Option("127.0.0.1", "--host", help="監聽主機位址（預設本機 127.0.0.1）"),
+    port: int = typer.Option(8000, "--port", "-p", help="監聽埠號（預設 8000）"),
+    offline: bool = typer.Option(False, "--offline", help="預設以離線知識檢索模式啟動，不探測本地模型"),
+    open_browser: bool = typer.Option(True, "--open/--no-open", help="啟動後是否自動開啟系統預設瀏覽器"),
+) -> None:
+    """[v0.2 Web Studio] 將 `.soul_package` 啟動為本機網頁對話介面與 REST API（安全從環境變數讀取 API Key）。"""
+    import threading
+    import webbrowser
+
+    import uvicorn
+
+    from soul_lang.web_server import create_soul_web_app
+
+    try:
+        web_app, rt = create_soul_web_app(
+            target,
+            probe_local_models=not offline,
+            default_use_model=not offline,
+        )
+    except SoulError as exc:
+        _handle_soul_error(exc)
+        return
+
+    adapter = (
+        None
+        if offline
+        else rt.model_registry.select_adapter(
+            preferred_provider=rt.entity.model.provider or "AUTO",
+            probe_local=True,
+        )
+    )
+    url = f"http://{host}:{port}"
+    model_info = (
+        f"[green]{adapter.provider_name}[/green]（已連線）"
+        if adapter
+        else "[yellow]尚未偵測到 API Key / Ollama（將以離線知識檢索模式回應，可設定 GEMINI_API_KEY 或 OPENAI_API_KEY）[/yellow]"
+    )
+    console.print(
+        Panel(
+            f"網址：[bold cyan]{url}[/bold cyan]\n"
+            f"AI 實體：[bold]{rt.entity.name}[/bold]（{rt.entity.identity.role}）\n"
+            f"知識來源：{len(rt.entity.knowledge.sources)} 份（{len(rt.knowledge.chunks)} 個檢索片段）\n"
+            f"模型狀態：{model_info}\n"
+            f"API 端點：`GET /api/status` ｜ `POST /api/chat`\n"
+            f"按 `Ctrl+C` 可安全停止伺服器。",
+            title="Soul Loop Soul — Web Studio 啟動中",
+            border_style="cyan",
+        )
+    )
+
+    if open_browser:
+        threading.Timer(1.0, lambda: webbrowser.open(url)).start()
+
+    uvicorn.run(web_app, host=host, port=port, log_level="warning")
 
 
 @app.command("mcp")
