@@ -132,3 +132,57 @@ def test_auto_discover_folder_google_api_key_in_memory_only(tmp_path: Path, monk
     assert status_data["active_provider"] == "google_gemini"
     assert len(status_data["auto_detected_keys"]) == 1
 
+    # 3. 驗證 use_model=True 呼叫 /api/chat 不再因 select_adapter(preferred=...) 拋出 TypeError
+    r_chat_model = client.post(
+        "/api/chat",
+        json={"message": "測試線上模式呼叫", "session_id": "web_test_model", "use_model": True},
+    )
+    assert r_chat_model.status_code == 200
+
+
+def test_mainstream_api_prefix_detection(tmp_path: Path, monkeypatch) -> None:
+    """驗證主流 AI 供應商 API Key 前綴能精準區分且不互相誤判。"""
+    from soul_lang.security.secrets import auto_discover_and_bind_api_keys
+
+    for env in (
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "OPENROUTER_API_KEY",
+        "OPENAI_API_KEY",
+        "XAI_API_KEY",
+        "GROQ_API_KEY",
+        "PERPLEXITY_API_KEY",
+        "DEEPSEEK_API_KEY",
+    ):
+        monkeypatch.delenv(env, raising=False)
+
+    (tmp_path / "keys.txt").write_text(
+        "\n".join(
+            [
+                "sk-ant-" + "A" * 24,
+                "sk-or-v1-" + "B" * 24,
+                "sk-proj-" + "C" * 24,
+                "xai-" + "D" * 24,
+                "gsk_" + "E" * 24,
+                "pplx-" + "F" * 24,
+                "DEEPSEEK_API_KEY=sk-" + "G" * 24,
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    sm, detected = auto_discover_and_bind_api_keys(tmp_path)
+    by_env = {k.env_var: k.provider for k in detected}
+    assert by_env["ANTHROPIC_API_KEY"] == "anthropic"
+    assert by_env["OPENROUTER_API_KEY"] == "openrouter"
+    assert by_env["OPENAI_API_KEY"] == "openai"
+    assert by_env["XAI_API_KEY"] == "xai"
+    assert by_env["GROQ_API_KEY"] == "groq"
+    assert by_env["PERPLEXITY_API_KEY"] == "perplexity"
+    assert by_env["DEEPSEEK_API_KEY"] == "deepseek"
+    assert sm.has_secret("ANTHROPIC_API_KEY")
+    assert sm.has_secret("OPENROUTER_API_KEY")
+    assert sm.has_secret("OPENAI_API_KEY")
+
+

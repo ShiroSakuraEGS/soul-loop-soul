@@ -180,7 +180,7 @@ class SoulEntityRuntime:
 
         adapter = (
             self.model_registry.select_adapter(
-                preferred=self.entity.model.provider if self.entity.model.provider != "auto" else None,
+                preferred_provider=self.entity.model.provider or "AUTO",
                 probe_local=self.probe_local_models,
             )
             if use_model

@@ -33,13 +33,20 @@ class DetectedApiKey:
     masked_preview: str
 
 
-# 常見 AI 供應商與通用憑證的正規表達式規則
+# 常見 AI 供應商與通用憑證的正規表達式規則（由最具體的前綴到通用前綴依序比對）
 _SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("ANTHROPIC_API_KEY", re.compile(r"\bsk-ant-[A-Za-z0-9_\-]{16,}\b")),
-    ("OPENAI_API_KEY", re.compile(r"\bsk-(?:proj-)?[A-Za-z0-9_\-]{20,}\b")),
+    ("OPENROUTER_API_KEY", re.compile(r"\bsk-or-v1-[A-Za-z0-9]{20,}\b")),
+    ("OPENAI_API_KEY", re.compile(r"\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_\-]{20,}\b")),
     ("GOOGLE_API_KEY", re.compile(r"\b(?:AIza[0-9A-Za-z\-_]{30,}|AQ\.[A-Za-z0-9_\-]{30,})\b")),
+    ("XAI_API_KEY", re.compile(r"\bxai-[A-Za-z0-9_\-]{20,}\b")),
+    ("GROQ_API_KEY", re.compile(r"\bgsk_[A-Za-z0-9]{20,}\b")),
+    ("PERPLEXITY_API_KEY", re.compile(r"\bpplx-[A-Za-z0-9]{20,}\b")),
+    ("FIREWORKS_API_KEY", re.compile(r"\bfw_[A-Za-z0-9]{20,}\b")),
+    ("REPLICATE_API_TOKEN", re.compile(r"\br8_[A-Za-z0-9]{20,}\b")),
+    ("CEREBRAS_API_KEY", re.compile(r"\bcsk-[A-Za-z0-9]{20,}\b")),
     ("HUGGINGFACE_TOKEN", re.compile(r"\bhf_[A-Za-z0-9]{20,}\b")),
-    ("GITHUB_TOKEN", re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b")),
+    ("GITHUB_TOKEN", re.compile(r"\b(?:github_pat_|ghp_|gho_|ghu_|ghs_|ghr_)[A-Za-z0-9_]{20,}\b")),
     ("AWS_ACCESS_KEY", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
     (
         "GENERIC_SECRET_ASSIGNMENT",
@@ -159,10 +166,78 @@ class SecretManager:
 _AUTO_API_TEXT_EXTS: set[str] = {".txt", ".env", ".json", ".yaml", ".yml", ".ini", ".cfg", ".key", ".md"}
 _AUTO_API_SKIP_DIRS: set[str] = {".soul_package", ".git", "soul_output", ".soul_runtime", "node_modules", "__pycache__"}
 
-_GOOGLE_KEY_RE = re.compile(r"\b(?:AIza[0-9A-Za-z\-_]{30,}|AQ\.[A-Za-z0-9_\-]{30,})\b")
-_OPENAI_KEY_RE = re.compile(r"\bsk-(?:proj-)?[A-Za-z0-9_\-]{20,}\b")
+# 主流 AI 供應商裸金鑰前綴自動識別表：(provider, primary_env_var, alias_env_vars, pattern, exclude_prefixes)
+# 依最具體前綴優先排列，確保 sk-ant- / sk-or-v1- 不會誤判為 OpenAI sk-
+_PROVIDER_PREFIX_SPECS: list[tuple[str, str, tuple[str, ...], re.Pattern[str], tuple[str, ...]]] = [
+    (
+        "google_gemini",
+        "GEMINI_API_KEY",
+        ("GOOGLE_API_KEY",),
+        re.compile(r"\b(?:AIza[0-9A-Za-z\-_]{30,}|AQ\.[A-Za-z0-9_\-]{30,})\b"),
+        (),
+    ),
+    (
+        "anthropic",
+        "ANTHROPIC_API_KEY",
+        (),
+        re.compile(r"\bsk-ant-[A-Za-z0-9_\-]{16,}\b"),
+        (),
+    ),
+    (
+        "openrouter",
+        "OPENROUTER_API_KEY",
+        (),
+        re.compile(r"\bsk-or-v1-[A-Za-z0-9]{20,}\b"),
+        (),
+    ),
+    (
+        "openai",
+        "OPENAI_API_KEY",
+        (),
+        re.compile(r"\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_\-]{20,}\b"),
+        ("sk-ant-", "sk-or-"),
+    ),
+    ("xai", "XAI_API_KEY", (), re.compile(r"\bxai-[A-Za-z0-9_\-]{20,}\b"), ()),
+    ("groq", "GROQ_API_KEY", (), re.compile(r"\bgsk_[A-Za-z0-9]{20,}\b"), ()),
+    ("perplexity", "PERPLEXITY_API_KEY", (), re.compile(r"\bpplx-[A-Za-z0-9]{20,}\b"), ()),
+    ("fireworks", "FIREWORKS_API_KEY", (), re.compile(r"\bfw_[A-Za-z0-9]{20,}\b"), ()),
+    ("replicate", "REPLICATE_API_TOKEN", (), re.compile(r"\br8_[A-Za-z0-9]{20,}\b"), ()),
+    ("cerebras", "CEREBRAS_API_KEY", (), re.compile(r"\bcsk-[A-Za-z0-9]{20,}\b"), ()),
+    ("huggingface", "HF_TOKEN", ("HUGGINGFACE_TOKEN",), re.compile(r"\bhf_[A-Za-z0-9]{20,}\b"), ()),
+    (
+        "github_models",
+        "GITHUB_TOKEN",
+        (),
+        re.compile(r"\b(?:github_pat_|ghp_|gho_|ghu_|ghs_)[A-Za-z0-9_]{20,}\b"),
+        (),
+    ),
+]
+
+_ENV_PROVIDER_MAP: dict[str, str] = {
+    "GEMINI_API_KEY": "google_gemini",
+    "GOOGLE_API_KEY": "google_gemini",
+    "OPENAI_API_KEY": "openai",
+    "ANTHROPIC_API_KEY": "anthropic",
+    "OPENROUTER_API_KEY": "openrouter",
+    "XAI_API_KEY": "xai",
+    "GROQ_API_KEY": "groq",
+    "PERPLEXITY_API_KEY": "perplexity",
+    "DEEPSEEK_API_KEY": "deepseek",
+    "MISTRAL_API_KEY": "mistral",
+    "COHERE_API_KEY": "cohere",
+    "TOGETHER_API_KEY": "together",
+    "FIREWORKS_API_KEY": "fireworks",
+    "REPLICATE_API_TOKEN": "replicate",
+    "CEREBRAS_API_KEY": "cerebras",
+    "DASHSCOPE_API_KEY": "dashscope",
+    "HF_TOKEN": "huggingface",
+    "GITHUB_TOKEN": "github_models",
+}
+
 _ENV_ASSIGN_RE = re.compile(
-    r"(?m)^\s*(GEMINI_API_KEY|GOOGLE_API_KEY|OPENAI_API_KEY)\s*=\s*['\"]?([^\s'\"#]+)['\"]?"
+    r"(?m)^\s*("
+    + "|".join(_ENV_PROVIDER_MAP.keys())
+    + r")\s*=\s*['\"]?([^\s'\"#]+)['\"]?"
 )
 
 
@@ -172,11 +247,13 @@ def auto_discover_and_bind_api_keys(
     secret_manager: SecretManager | None = None,
     set_env: bool = False,
 ) -> tuple[SecretManager, list[DetectedApiKey]]:
-    """一鍵掃描資料夾內含類似 API Key 的文字檔，安全綁定至記憶體中的 SecretManager。
+    """一鍵掃描資料夾內含類似 API Key 的文字檔，依主流前綴安全綁定至記憶體中的 SecretManager。
 
     - 若傳入的是 `.soul_package` 目錄，會自動一併檢查其上層資料夾。
-    - 支援 Google AI Studio（`AIza...`）、Google Vertex Express（`AQ....`）、
-      OpenAI（`sk-...`）及 `.env` 賦值格式。
+    - 支援 Google AI (`AIza...` / `AQ....`)、Anthropic (`sk-ant-...`)、OpenRouter (`sk-or-v1-...`)、
+      OpenAI (`sk-...`)、xAI (`xai-...`)、Groq (`gsk_...`)、Perplexity (`pplx-...`)、
+      Fireworks (`fw_...`)、Replicate (`r8_...`)、Cerebras (`csk-...`)、Hugging Face (`hf_...`)、
+      GitHub Models (`github_pat_...` / `ghp_...`) 以及 `.env` 明確賦值格式。
     - 僅載入至記憶體（預設不覆蓋已存在的環境變數，且絕不寫入 `.souls`、報告或前端）。
     """
     sm = secret_manager or SecretManager()
@@ -204,14 +281,14 @@ def auto_discover_and_bind_api_keys(
             except OSError:
                 continue
 
-            # 1. 優先比對明確的 ENV 賦值（如 GEMINI_API_KEY=...）
+            # 1. 優先比對明確的 ENV 賦值（如 DEEPSEEK_API_KEY=...、GEMINI_API_KEY=...）
             for m in _ENV_ASSIGN_RE.finditer(content):
                 env_name, raw_val = m.group(1), m.group(2).strip()
                 if raw_val.upper().startswith(("YOUR_", "REPLACE_", "EXAMPLE", "DUMMY")):
                     continue
                 if env_name in bound_envs or sm.has_secret(env_name):
                     continue
-                provider = "google_gemini" if env_name in ("GEMINI_API_KEY", "GOOGLE_API_KEY") else "openai"
+                provider = _ENV_PROVIDER_MAP.get(env_name, "generic")
                 sm.set_runtime_secret(env_name, raw_val, source=f"auto_api:{item.name}")
                 if set_env:
                     os.environ[env_name] = raw_val
@@ -225,39 +302,27 @@ def auto_discover_and_bind_api_keys(
                     )
                 )
 
-            # 2. 自動偵測裸放的 Google AI / Vertex Express Key（AIza... 或 AQ....）
-            if "GEMINI_API_KEY" not in bound_envs and not sm.has_secret("GEMINI_API_KEY") and not sm.has_secret("GOOGLE_API_KEY"):
-                g_match = _GOOGLE_KEY_RE.search(content)
-                if g_match:
-                    raw_val = g_match.group(0)
-                    sm.set_runtime_secret("GEMINI_API_KEY", raw_val, source=f"auto_api:{item.name}")
-                    sm.set_runtime_secret("GOOGLE_API_KEY", raw_val, source=f"auto_api:{item.name}")
-                    if set_env:
-                        os.environ["GEMINI_API_KEY"] = raw_val
-                    bound_envs.update({"GEMINI_API_KEY", "GOOGLE_API_KEY"})
-                    detected.append(
-                        DetectedApiKey(
-                            provider="google_gemini",
-                            env_var="GEMINI_API_KEY",
-                            source_file=str(item),
-                            masked_preview=_mask_token(raw_val),
-                        )
-                    )
-
-            # 3. 自動偵測裸放的 OpenAI Key（排除 sk-ant-）
-            if "OPENAI_API_KEY" not in bound_envs and not sm.has_secret("OPENAI_API_KEY"):
-                for o_match in _OPENAI_KEY_RE.finditer(content):
-                    raw_val = o_match.group(0)
-                    if raw_val.startswith("sk-ant-"):
+            # 2. 依主流供應商前綴表自動識別裸金鑰
+            for provider, primary_env, aliases, pattern, exclude_prefixes in _PROVIDER_PREFIX_SPECS:
+                if primary_env in bound_envs or sm.has_secret(primary_env):
+                    continue
+                if any(sm.has_secret(a) for a in aliases):
+                    continue
+                for match in pattern.finditer(content):
+                    raw_val = match.group(0)
+                    if exclude_prefixes and raw_val.startswith(exclude_prefixes):
                         continue
-                    sm.set_runtime_secret("OPENAI_API_KEY", raw_val, source=f"auto_api:{item.name}")
+                    sm.set_runtime_secret(primary_env, raw_val, source=f"auto_api:{item.name}")
+                    for alias in aliases:
+                        sm.set_runtime_secret(alias, raw_val, source=f"auto_api:{item.name}")
                     if set_env:
-                        os.environ["OPENAI_API_KEY"] = raw_val
-                    bound_envs.add("OPENAI_API_KEY")
+                        os.environ[primary_env] = raw_val
+                    bound_envs.add(primary_env)
+                    bound_envs.update(aliases)
                     detected.append(
                         DetectedApiKey(
-                            provider="openai",
-                            env_var="OPENAI_API_KEY",
+                            provider=provider,
+                            env_var=primary_env,
                             source_file=str(item),
                             masked_preview=_mask_token(raw_val),
                         )
