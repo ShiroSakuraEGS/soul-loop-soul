@@ -100,6 +100,13 @@ class SoulEntityRuntime:
 
         chunks_path = pkg / entity.knowledge.index
         knowledge_index = KnowledgeIndex.load(chunks_path)
+        # 自癒機制：若 chunks.json 為空但 knowledge/converted 已有轉檔後的 Markdown，自動重建索引
+        converted_dir = pkg / "knowledge" / "converted"
+        if not knowledge_index.chunks and converted_dir.is_dir():
+            rebuilt = KnowledgeIndex.from_markdown_files(converted_dir)
+            if rebuilt.chunks:
+                rebuilt.save(chunks_path)
+                knowledge_index = rebuilt
 
         memory_db = pkg / entity.memory.storage_path
         memory_manager = MemoryManager(
