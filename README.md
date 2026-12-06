@@ -23,7 +23,7 @@
 **Soul Loop Soul（`.souls`）** 是一款以 **AI Character（AI 虛擬角色）** 與 **AI Agent（人工智能代理）** 為核心的領域專用程式語言與執行架構。它讓開發者、AI 角色設計師與 AI Agent 能將既有資料夾中分散的 System Prompt、角色設定、模型設定、API、MCP Server、知識文件與對話紀錄，透過確定性語法探索、識別、轉換、安全整理並組裝為可運行的 AI 個體。
 
 - **官方互動展示網頁**：[ShiroSakuraEGS.github.io/soul-loop-soul](https://shirosakuraegs.github.io/soul-loop-soul/)（或本機直接開啟 `website/index.html`）即可體驗中英雙語語法 × 即時 Canonical IR 編譯對照、自循環引擎視覺化與原始碼導覽。
-- **官方星界魔導 MCP Server（`soul-mcp`）**：讓 Antigravity、Claude Desktop、Cursor 等所有 AI 以中英雙語科幻奇幻儀式體驗依框架設計、驗證與安全降靈 `.souls`，詳見 [docs/MCP_GUIDE.md](docs/MCP_GUIDE.md)。
+- **官方 MCP Server（`soul-mcp`）**：讓 Antigravity、Claude Desktop、Cursor 等所有 AI 以中英雙語依「自循環降靈」框架設計、校驗並安全執行 `.souls`，詳見 [docs/MCP_GUIDE.md](docs/MCP_GUIDE.md)。
 - **Windows 免安裝下載**：前往 [GitHub Releases](https://github.com/ShiroSakuraEGS/soul-loop-soul/releases/latest) 直接下載 `soul.exe`。
 - **正式文法與語言規格**：詳見 [docs/SPEC_0.1.md](docs/SPEC_0.1.md)。
 
@@ -117,7 +117,7 @@ soul stop
 | `soul chat <name>` | 開啟內建互動終端聊天介面（缺件時誠實列出缺少資源） |
 | `soul status` | 檢查目前 Runtime 狀態、已組裝個體與硬體運算資源 |
 | `soul stop` | 安全送出停止指令並更新 Runtime 狀態為 `STOPPED` |
-| `soul mcp` / `soul-mcp` | 啟動官方星界魔導 MCP Server（支援 `--workspace`、`--lang both\|zh\|en`） |
+| `soul mcp` / `soul-mcp` | 啟動自循環降靈官方 MCP Server（支援 `--workspace`、`--lang both\|zh\|en`） |
 
 ---
 
@@ -141,7 +141,7 @@ soul stop
     ├── transform/           # 多格式文件轉 AI-Readable Markdown、Metadata 與索引引擎
     ├── organize/            # Safe Copy & SHA-256 驗證分類器、soul.manifest.yaml 與 resource_report.md
     ├── models_engine/       # Gemini/Gemma 4（五層備援 + 防彈解析）、OpenAI、Ollama 適配器
-    ├── mcp_server/          # 官方星界魔導 MCP Server（8 Resources、7 Tools、4 雙語 Prompts）
+    ├── mcp_server/          # 官方 MCP Server（8 Resources、7 Tools、4 雙語 Prompts）
     ├── runtime/             # Layer 2 & 3：15 狀態 Loop 引擎、資源調度器、IR 執行器與狀態持久化
     └── cli.py               # Typer + Rich 命令列介面
 ```

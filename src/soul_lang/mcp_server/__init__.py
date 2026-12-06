@@ -1,4 +1,4 @@
-"""Soul Loop Soul 官方 MCP Server 套件（星界迴路魔導中樞 / Astral Circuit Grimoire）。"""
+"""Soul Loop Soul（自循環降靈）官方 MCP Server 套件。"""
 
 from soul_lang.mcp_server.handlers import SoulMCPService
 from soul_lang.mcp_server.lore import LangMode, SERVER_INSTRUCTIONS, normalize_lang

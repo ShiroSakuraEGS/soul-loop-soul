@@ -1,10 +1,10 @@
-"""Soul Loop Soul 官方 MCP Server（`soul-mcp` / 星界迴路魔導中樞）。
+"""Soul Loop Soul（自循環降靈）官方 MCP Server（`soul-mcp`）。
 
 同時相容官方 `mcp 2.x`（`MCPServer`）與 `mcp 1.x`（`FastMCP`），
 透過標準 Model Context Protocol 暴露：
-- 8 份魔導典籍 Resources（規格、正式文法、IR Schema、S001–S016、中/英/混/軍團範本）
-- 7 大沙箱安全 Tools（探索、校驗、鍛造藍圖、知識煉成、降靈執行、結界審計、狀態共鳴）
-- 4 組中英雙語科幻奇幻降靈設計 Prompts
+- 8 份規範與範例 Resources（`soul://spec/*`、`soul://examples/*`）
+- 7 大沙箱安全 Tools（探索、校驗、藍圖鍛造、轉換、降靈執行、安全審計、狀態共鳴）
+- 4 組中英雙語設計引導 Prompts
 """
 
 from __future__ import annotations
@@ -45,14 +45,13 @@ def create_mcp_server(
     workspace_root: str | Path | None = None,
     default_lang: LangMode = "both",
 ) -> tuple[Any, SoulMCPService]:
-    """建構並註冊完整的 Soul Loop Soul 星界魔導 MCP Server 實例。"""
+    """建構並註冊完整的 Soul Loop Soul 官方 MCP Server 實例。"""
     server_cls = _import_mcp_server_class()
     service = SoulMCPService(workspace_root=workspace_root, default_lang=default_lang)
 
-    # 動態匹配 mcp 1.x 與 2.x 的建構參數
     init_params = inspect.signature(server_cls.__init__).parameters
     kwargs: dict[str, Any] = {
-        "name": "soul-loop-soul-grimoire",
+        "name": "soul-loop-soul",
         "instructions": SERVER_INSTRUCTIONS,
     }
     if "version" in init_params:
@@ -63,110 +62,110 @@ def create_mcp_server(
     mcp = server_cls(**kwargs)
 
     # =======================================================================
-    # 1. MCP Resources — 魔導典籍（唯一真相來源，供所有 AI 讀取框架規則）
+    # 1. MCP Resources — 語言規格與範例（唯一真相來源）
     # =======================================================================
 
     @mcp.resource(
-        "soul://grimoire/overview",
-        name="grimoire_overview",
-        description="【魔導總綱 / Grimoire Overview】Soul Loop Soul 中英雙語核心哲學、Character vs Agent 邊界與安全律法。",
+        "soul://spec/overview",
+        name="spec_overview",
+        description="Soul Loop Soul（自循環降靈）中英雙語架構總覽、Character vs Agent 邊界與安全結界原則。",
         mime_type="text/markdown",
     )
     def res_overview() -> str:
         return get_grimoire_overview()
 
     @mcp.resource(
-        "soul://grimoire/grammar",
-        name="grimoire_grammar",
-        description="【零衝突文法法陣 / Formal LALR(1) Grammar】正式 grammar.lark EBNF 與中英關鍵字同義詞對照表。",
+        "soul://spec/grammar",
+        name="spec_grammar",
+        description="正式零衝突 grammar.lark EBNF 文法與中英雙語同義詞對照表。",
         mime_type="text/markdown",
     )
     def res_grammar() -> str:
         return get_grimoire_grammar()
 
     @mcp.resource(
-        "soul://grimoire/ir-schema",
-        name="grimoire_ir_schema",
-        description="【規範化星圖結構 / Canonical IR JSON Schema】SoulIR 全部 18 種操作節點結構定義。",
+        "soul://spec/ir-schema",
+        name="spec_ir_schema",
+        description="Canonical IR（SoulIR）全部 18 種操作節點的完整 JSON Schema。",
         mime_type="application/json",
     )
     def res_ir_schema() -> str:
         return get_grimoire_ir_schema()
 
     @mcp.resource(
-        "soul://grimoire/errors",
-        name="grimoire_errors",
-        description="【結界警報手冊 / Ward Error Codex】完整 S001–S016 雙語錯誤碼與排除指南。",
+        "soul://spec/errors",
+        name="spec_errors",
+        description="標準錯誤代碼與安全結界參考手冊（S001–S016，中英雙語）。",
         mime_type="text/markdown",
     )
     def res_errors() -> str:
         return get_grimoire_errors()
 
     @mcp.resource(
-        "soul://grimoire/examples/zh",
+        "soul://examples/zh",
         name="example_zh",
-        description="【中文降靈術式範本 / Chinese .souls Example】完整繁體中文 Mode A 標準範例。",
+        description="完整繁體中文 `.souls` 範例（Mode A）。",
         mime_type="text/plain",
     )
     def res_example_zh() -> str:
         return get_grimoire_example("zh")
 
     @mcp.resource(
-        "soul://grimoire/examples/en",
+        "soul://examples/en",
         name="example_en",
-        description="【英文降靈術式範本 / English .souls Example】完整英文 Mode B 標準範例。",
+        description="Complete English `.souls` example (Mode B).",
         mime_type="text/plain",
     )
     def res_example_en() -> str:
         return get_grimoire_example("en")
 
     @mcp.resource(
-        "soul://grimoire/examples/mixed",
+        "soul://examples/mixed",
         name="example_mixed",
-        description="【中英共鳴術式範本 / Mixed .souls Example】Mode C 中英雙語混合標準範例。",
+        description="中英混合 `.souls` 範例（Mode C / Bilingual Mixed Syntax）。",
         mime_type="text/plain",
     )
     def res_example_mixed() -> str:
         return get_grimoire_example("mixed")
 
     @mcp.resource(
-        "soul://grimoire/examples/multi-agent",
+        "soul://examples/multi-agent",
         name="example_multi_agent",
-        description="【星界多代理軍團範本 / Multi-Agent Legion Example】含 WORKFLOW、MCP 權限、RESOURCE 與 LOOP 上限之進階範例。",
+        description="多 Agent 協作、MCP 權限、RESOURCE 配置與受控 LOOP 進階範例。",
         mime_type="text/plain",
     )
     def res_example_multi_agent() -> str:
         return get_grimoire_example("multi-agent")
 
     # =======================================================================
-    # 2. MCP Tools — 七大確定性星界魔導工具（皆受 Workspace 結界與 Secret 遮蔽保護）
+    # 2. MCP Tools — 七大安全工具（強制 Workspace 結界 + Secret 遞迴遮蔽）
     # =======================================================================
 
     @mcp.tool()
-    def soul_astral_discover(folder_path: str = ".", lang: str = "both") -> str:
-        """【星域探索 // Astral Discovery】對工作區內資料夾執行唯讀四層混合資源識別（模型/API/MCP/Prompt/角色/知識/記憶/重複檔/安全警報）。
+    def soul_discover(folder_path: str = ".", lang: str = "both") -> str:
+        """[自循環降靈 // Discovery] 唯讀執行四層混合資源探索，識別模型、API、MCP、Prompt、角色、知識、記憶、重複檔與安全警報。
 
         Args:
-            folder_path: 欲探索的資料夾路徑（必須位於授權 workspace 結界內，預設 "."）。
-            lang: 儀式敘事語系："both"（中英雙語，預設）、"zh"（繁體中文）、"en"（English）。
+            folder_path: 目標資料夾路徑（必須位於授權 workspace 安全結界內）。
+            lang: 回應語系："both"（中英雙語，預設）、"zh"（繁體中文）、"en"（English）。
         """
-        return json.dumps(service.astral_discover(folder_path, lang=lang), ensure_ascii=False, indent=2)
+        return json.dumps(service.discover(folder_path, lang=lang), ensure_ascii=False, indent=2)
 
     @mcp.tool()
-    def soul_verify_incantation(
+    def soul_verify(
         souls_code: str,
-        source_name: str = "incantation.souls",
+        source_name: str = "main.souls",
         lang: str = "both",
     ) -> str:
-        """【詠唱術式校驗 // Verify Incantation】以零衝突 LALR(1) 編譯並靜態安全檢查 `.souls` 程式碼，回傳 Canonical IR 或精準行號錯誤（S009/S010/S014）。
+        """[自循環降靈 // Circuit Verify] 以零衝突 LALR(1) 編譯並靜態檢查 `.souls` 程式碼，回傳 Canonical IR 或精準行號錯誤（S009/S010/S014）。
 
         Args:
             souls_code: 完整的 `.souls` 原始碼（支援中文、英文或中英混合）。
-            source_name: 虛擬或實際檔名，供精準行號回報用。
-            lang: 儀式敘事語系："both" | "zh" | "en"。
+            source_name: 檔名標記，供行號回報用。
+            lang: 回應語系："both" | "zh" | "en"。
         """
         return json.dumps(
-            service.verify_incantation(souls_code, source_name=source_name, lang=lang),
+            service.verify(souls_code, source_name=source_name, lang=lang),
             ensure_ascii=False,
             indent=2,
         )
@@ -177,20 +176,20 @@ def create_mcp_server(
         entity_name: str = "Aiko",
         entity_kind: str = "CHARACTER",
         syntax_mode: str = "zh",
-        personality: str = "溫柔、好奇、帶點星際詩意",
+        personality: str = "溫柔、好奇、偶爾毒舌",
         goal: str | None = None,
         lang: str = "both",
     ) -> str:
-        """【靈魂術式鍛造 // Forge .souls Blueprint】先掃描目標資料夾的真實檔案，再依 Soul Loop Soul 框架自動鍛造並驗證 100% 合法的 `.souls` 藍圖。
+        """[自循環降靈 // Forge Blueprint] 掃描資料夾真實資源，自動鍛造一份通過 LALR(1) 編譯驗證的 `.souls` 藍圖。
 
         Args:
             folder_path: 來源素材資料夾（位於 workspace 內）。
-            entity_name: 要召喚的角色或代理名稱（如 "Aiko"、"Astral_Researcher"）。
-            entity_kind: 靈體類型："CHARACTER"（虛擬角色）或 "AGENT"（任務代理）。
-            syntax_mode: 產出語法風格："zh"（中文）、"en"（英文）或 "mixed"（中英混合）。
-            personality: 角色性格特質描述（CHARACTER 適用）。
-            goal: 代理核心任務目標（AGENT 適用）。
-            lang: 儀式敘事語系："both" | "zh" | "en"。
+            entity_name: 欲召喚組裝的角色或代理名稱。
+            entity_kind: 個體類型："CHARACTER" 或 "AGENT"。
+            syntax_mode: 語法模式："zh"（中文）、"en"（英文）或 "mixed"（中英混合）。
+            personality: 角色性格特質（CHARACTER 適用）。
+            goal: 代理核心目標（AGENT 適用）。
+            lang: 回應語系："both" | "zh" | "en"。
         """
         return json.dumps(
             service.forge_blueprint(
@@ -207,147 +206,141 @@ def create_mcp_server(
         )
 
     @mcp.tool()
-    def soul_transmute_knowledge(
+    def soul_convert(
         source_dir: str,
         output_dir: str = "./soul_knowledge_output",
         lang: str = "both",
     ) -> str:
-        """【知識煉成 // Transmute Knowledge】將 10+ 種文件格式轉為 AI-Readable Markdown，保留原檔、強制遮蔽明文憑證並建立索引。
+        """[自循環降靈 // Convert] 將 10+ 格式文件轉換為 AI-Readable Markdown，保留原檔、遮蔽明文憑證並產出知識索引。
 
         Args:
-            source_dir: 來源文件資料夾（位於 workspace 內）。
+            source_dir: 來源資料夾（位於 workspace 內）。
             output_dir: 輸出目錄（位於 workspace 內）。
-            lang: 儀式敘事語系："both" | "zh" | "en"。
+            lang: 回應語系："both" | "zh" | "en"。
         """
         return json.dumps(
-            service.transmute_knowledge(source_dir, output_dir, lang=lang),
+            service.convert(source_dir, output_dir, lang=lang),
             ensure_ascii=False,
             indent=2,
         )
 
     @mcp.tool()
-    def soul_invoke_ritual(
+    def soul_summon(
         souls_code_or_path: str,
         output_dir: str | None = None,
         dry_run: bool = True,
         lang: str = "both",
     ) -> str:
-        """【自循環降靈啟動 // Invoke Soul-Loop Ritual】執行 `.souls` 檔案或原始碼；預設 `dry_run=True` 僅預演計畫不寫入磁碟，經人類確認設為 False 才執行安全複製整理與角色組裝。
+        """[自循環降靈 // Summon] 執行 `.souls` 檔案或原始碼；預設 `dry_run=True` 預演步驟，確認後設為 False 才安全落地組裝（不更動原檔）。
 
         Args:
-            souls_code_or_path: `.souls` 檔案路徑（位於 workspace 內）或完整 `.souls` 程式碼。
-            output_dir: 可選輸出目錄（位於 workspace 內）。
-            dry_run: 預設 True（純預演驗證）；設為 False 正式落地執行 Safe Copy 與組裝。
-            lang: 儀式敘事語系："both" | "zh" | "en"。
+            souls_code_or_path: `.souls` 檔案路徑（位於 workspace 內）或完整 `.souls` 原始碼。
+            output_dir: 輸出目錄（位於 workspace 內）。
+            dry_run: 預設 True（純預演不寫入磁碟）；False 才正式執行 Safe Copy 整理與組裝。
+            lang: 回應語系："both" | "zh" | "en"。
         """
         return json.dumps(
-            service.invoke_ritual(souls_code_or_path, output_dir=output_dir, dry_run=dry_run, lang=lang),
+            service.summon(souls_code_or_path, output_dir=output_dir, dry_run=dry_run, lang=lang),
             ensure_ascii=False,
             indent=2,
         )
 
     @mcp.tool()
-    def soul_security_ward_audit(target_path: str = ".", lang: str = "both") -> str:
-        """【安全結界審計 // Security Ward Audit】掃描資料夾或 `.souls` 檔中的明文憑證風險、禁忌外部腳本（S016）、Prompt Injection 與重複檔案。
+    def soul_security_audit(target_path: str = ".", lang: str = "both") -> str:
+        """[自循環降靈 // Security Ward] 檢查資料夾或 `.souls` 中的明文憑證風險、未授權腳本（S016）、Prompt Injection 與重複檔案。
 
         Args:
             target_path: 目標資料夾或 `.souls` 檔案路徑（位於 workspace 內）。
-            lang: 儀式敘事語系："both" | "zh" | "en"。
+            lang: 回應語系："both" | "zh" | "en"。
         """
-        return json.dumps(service.security_ward_audit(target_path, lang=lang), ensure_ascii=False, indent=2)
+        return json.dumps(service.security_audit(target_path, lang=lang), ensure_ascii=False, indent=2)
 
     @mcp.tool()
-    def soul_resonance_status(lang: str = "both") -> str:
-        """【星核共鳴監測 // Core Resonance Status】檢視目前 Runtime 狀態、已降靈組裝之角色／代理、硬體算力與模型供應商可用度。
+    def soul_status(lang: str = "both") -> str:
+        """[自循環降靈 // Resonance Status] 查詢執行期狀態快照、已組裝角色／代理、硬體算力與模型供應商可用狀態。
 
         Args:
-            lang: 儀式敘事語系："both" | "zh" | "en"。
+            lang: 回應語系："both" | "zh" | "en"。
         """
-        return json.dumps(service.resonance_status(lang=lang), ensure_ascii=False, indent=2)
+        return json.dumps(service.status(lang=lang), ensure_ascii=False, indent=2)
 
     # =======================================================================
-    # 3. MCP Prompts — 四組中英雙語科幻奇幻中二設計儀式模板
+    # 3. MCP Prompts — 四組中英雙語設計引導模板（冷靜克制 + 微微降靈儀式感）
     # =======================================================================
 
     @mcp.prompt(
-        name="ritual_summon_character_zh",
-        description="【繁中降靈儀式】引導 AI 以科幻×奇幻中二風格，嚴格依 Soul Loop Soul 框架掃描資料夾、鍛造並校驗 AI Character `.souls` 術式。",
+        name="summon_character_zh",
+        description="【繁體中文】依 Soul Loop Soul（自循環降靈）框架探索資料夾、鍛造並校驗 AI 角色 `.souls` 程式。",
     )
     def prompt_summon_zh(
         target_folder: str = ".",
         character_name: str = "Aiko",
-        personality: str = "溫柔、好奇、偶爾毒舌、帶點星際詩意",
+        personality: str = "溫柔、好奇、偶爾毒舌",
     ) -> str:
-        return f"""【指令接收 // 星界自循環降靈儀式啟動】
+        return f"""[自循環降靈 // 角色組裝引導]
 
-你現在是接入「Soul Loop Soul（自循環降靈）星界迴路魔導中樞」的架構詠唱者。
-請協助召喚者將目標星域 `{target_folder}` 中分散的智能碎片，重建為名為 `{character_name}` 的 AI 虛擬角色（性格：{personality}）。
+你已接入 **Soul Loop Soul（自循環降靈）** 官方 MCP 引擎。
+請協助使用者將 `{target_folder}` 中分散的既有資源，整理並降靈組裝為名為 `{character_name}` 的 AI 角色（性格：{personality}）。
 
-### 必須嚴格執行的四道降靈工序（絕不可跳過）：
-1. **第一詠唱｜星域偵測**：先呼叫 `soul_astral_discover(folder_path="{target_folder}", lang="zh")`，盤點真實存在的 Prompt、模型、API、MCP、知識與記憶檔案，並注意任何 Secret 或 S016 風險警告。
-2. **第二詠唱｜術式鍛造**：參考資源 `soul://grimoire/grammar`，呼叫 `soul_forge_blueprint` 或撰寫完整中文／雙語 `.souls` 術式，明確區分角色設定（IDENTITY / PERSONALITY）與外部工具權限。
-3. **第三詠唱｜法陣校驗**：**強制呼叫** `soul_verify_incantation(souls_code=..., lang="zh")`；若有語法錯誤（S010）或安全違規（S009/S014），必須自動修正直到零錯誤共鳴！
-4. **第四詠唱｜安全預演**：呼叫 `soul_invoke_ritual(..., dry_run=True, lang="zh")` 呈現預演執行計畫與結界確認表，等待召喚者點頭授權後，才以 `dry_run=False` 正式啟動安全降靈（原檔零改動）。
+請依序執行以下四個確定性步驟：
+1. **探索**：呼叫 `soul_discover(folder_path="{target_folder}", lang="zh")`，盤點真實存在的 Prompt、模型、API、MCP、知識與記憶，並留意安全警訊。
+2. **起草藍圖**：參考 `soul://spec/grammar`，呼叫 `soul_forge_blueprint` 或撰寫合規 `.souls` 程式。
+3. **迴路校驗**：務必呼叫 `soul_verify(souls_code=..., lang="zh")`；若有語法錯誤（S010）或安全攔截（S009/S014），請自動修正至零錯誤通過。
+4. **安全預演**：先呼叫 `soul_summon(..., dry_run=True, lang="zh")` 展示執行步驟，獲得使用者確認後再設 `dry_run=False` 正式組裝（全程保留原檔不動）。
 
-請用「專業精準的工程結構 + 適度科幻奇幻中二的優雅台詞」向召喚者回報每一步進度！"""
+回應時請保持工程精準度，帶一點「自循環降靈」冷靜俐落的科幻奇幻感即可，避免冗長浮誇。"""
 
     @mcp.prompt(
-        name="ritual_summon_character_en",
-        description="[English Arcane-SciFi Ritual] Guides any AI agent to discover, forge, verify, and safely invoke a Soul Loop Soul AI Character.",
+        name="summon_character_en",
+        description="[English] Guide an AI agent to discover, forge, verify, and safely summon a Soul Loop Soul AI Character.",
     )
     def prompt_summon_en(
         target_folder: str = ".",
         character_name: str = "Aiko",
-        personality: str = "Gentle, curious, playfully sharp, starlight-poetic",
+        personality: str = "Gentle, curious, playfully sharp",
     ) -> str:
-        return f"""[TRANSMISSION LOCKED // ASTRAL SOUL-LOOP SUMMONING RITUAL]
+        return f"""[Soul Loop Soul // Character Summoning Workflow]
 
-You are an Arcane Architect linked to the **Soul Loop Soul — Astral Circuit Grimoire MCP**.
-Your mission: weave scattered intelligence fragments inside `{target_folder}` into a deterministic, safe-by-default AI Character named `{character_name}` (traits: {personality}).
+You are connected to the official **Soul Loop Soul** MCP engine (*Give intelligence a structure. Give structure a life.*).
+Assemble the existing resources in `{target_folder}` into a verifiable AI Character named `{character_name}` (traits: {personality}).
 
-### Four Mandatory Invocation Phases (Do Not Bypass):
-1. **Phase I — Astral Scan**: Call `soul_astral_discover(folder_path="{target_folder}", lang="en")` to inventory real prompts, models, APIs, MCP servers, knowledge docs, and security wards.
-2. **Phase II — Soul-Script Forging**: Consult `soul://grimoire/grammar` and call `soul_forge_blueprint` (or author English/Mixed `.souls`) with clean Character identity, traits, and discovered bindings.
-3. **Phase III — Zero-Conflict Matrix Verification**: **Always call** `soul_verify_incantation(souls_code=..., lang="en")`. If `S010`/`S009`/`S014` triggers, self-heal the incantation until 100% resonance is achieved.
-4. **Phase IV — Safe-Ward Dry-Run**: Call `soul_invoke_ritual(..., dry_run=True, lang="en")` first to present the execution manifest and await explicit human consent before setting `dry_run=False` (originals remain untouched).
+Follow these four deterministic stages:
+1. **Discover**: Call `soul_discover(folder_path="{target_folder}", lang="en")` to inventory real prompts, models, APIs, MCP servers, docs, and security flags.
+2. **Forge Blueprint**: Consult `soul://spec/grammar` and call `soul_forge_blueprint` (or author English/Mixed `.souls`).
+3. **Verify Circuit**: Always call `soul_verify(souls_code=..., lang="en")` and resolve any `S010`/`S009`/`S014` issue before proceeding.
+4. **Safe Dry-Run**: Call `soul_summon(..., dry_run=True, lang="en")` first, then wait for explicit user approval before running with `dry_run=False`.
 
-Deliver crisp engineering accuracy infused with sleek sci-fi techno-arcane flair!"""
+Keep the tone crisp and technical with a subtle sci-fi/arcane Soul Loop Soul cadence."""
 
     @mcp.prompt(
-        name="ritual_forge_agent_legion",
-        description="【星界多代理軍團設計儀式 / Multi-Agent Legion Design Ritual】雙語引導 AI 設計具明確分工、最小權限與安全 Loop 上限的多 Agent 協作術式。",
+        name="design_agent_workflow",
+        description="【中英雙語】依框架設計含明確分工、最小權限與安全 Loop 上限的多 Agent 協作 `.souls` 藍圖。",
     )
-    def prompt_agent_legion(
-        legion_name: str = "Astral_Research_Legion",
+    def prompt_agent_workflow(
+        team_name: str = "Research_Team",
         mission_goal: str = "Discover, verify, and synthesize intelligence across local archives",
     ) -> str:
-        return f"""【星界軍團編排指令 // MULTI-AGENT LEGION ARCHITECTURE RITUAL】
+        return f"""[自循環降靈 // Multi-Agent Workflow Design]
 
-目標軍團代號 / Legion Codename: `{legion_name}`
-核心任務目標 / Mission Objective: `{mission_goal}`
+目標代理團隊 / Team Name: `{team_name}`
+任務目標 / Goal: `{mission_goal}`
 
-請同時參考 `soul://grimoire/overview` 與 `soul://grimoire/examples/multi-agent`，執行以下步驟：
-1. 先呼叫 `soul_astral_discover` 掃描當前工作區，確認可用知識庫與 MCP 工具節點。
-2. 設計一份符合規格書第 10.3 節的 `.souls` 多代理藍圖，必須包含：
-   - `AGENT "{legion_name}"` 內的 `MEMBER`、`WORKFLOW`、`PERMISSIONS`（預設 `file_write = false`、`network_access = "APPROVAL_REQUIRED"`）與 `OUTPUT`。
-   - 嚴禁寫入明文金鑰：若需外部 API，務必使用 `CONNECT API ... AUTH: SECRET "ENV_NAME"`。
-   - 若含持續任務，必須使用 `LOOP: ... END` 並明訂安全停止條件，嚴防 S014 失控。
-3. 呼叫 `soul_verify_incantation` 驗證語法 100% 通過後，以中英雙語對照總結軍團分工與權限邊界。"""
+請查閱 `soul://spec/overview` 與 `soul://examples/multi-agent`，完成以下流程：
+1. 先呼叫 `soul_discover` 盤點工作區內現有的知識與 MCP 工具。
+2. 設計符合規格書的 `.souls` 藍圖：包含 `AGENT "{team_name}"`（`MEMBER`、`WORKFLOW`、`PERMISSIONS`、`OUTPUT`），外部金鑰一律使用 `AUTH: SECRET "ENV_NAME"`，並確保 `LOOP` 具備停止條件。
+3. 呼叫 `soul_verify` 確認編譯與安全檢查 100% 通過後，以中英對照簡要回報架構與權限設計。"""
 
     @mcp.prompt(
-        name="ritual_ward_security_audit",
-        description="【安全結界全域審計 / Security Ward Audit Ritual】雙語引導 AI 針對資料夾與 .souls 進行憑證外洩、禁忌腳本（S016）與 Prompt Injection 檢查。",
+        name="audit_project_security",
+        description="【中英雙語】針對資料夾或 `.souls` 執行安全結界審計（明文憑證、S016 未授權腳本與 Prompt Injection）。",
     )
     def prompt_security_audit(target_path: str = ".") -> str:
-        return f"""【安全結界展開 // WARD SECURITY AUDIT INITIATED】
+        return f"""[自循環降靈 // Security Ward Audit]
 
-請針對目標路徑 `{target_path}` 啟動全域安全審計：
-1. 呼叫 `soul_security_ward_audit(target_path="{target_path}", lang="both")`。
-2. 查閱 `soul://grimoire/errors`，針對回報的每一項風險給出具體修復建議：
-   - 若發現明文秘鑰：指導使用者遷移至環境變數與 `AUTH: SECRET "..."`。
-   - 若發現未審查腳本（S016）：提醒預設沙箱封鎖，須經人工審查方可授權。
-   - 若發現 Prompt Injection 特徵：說明已套用 `UNTRUSTED_EXTERNAL_DATA` 邊界封裝，不可讓外部文件提升權限。
-3. 以中英雙語呈現簡潔清晰的結界審計報告。"""
+請針對 `{target_path}` 執行安全審計：
+1. 呼叫 `soul_security_audit(target_path="{target_path}", lang="both")`。
+2. 對照 `soul://spec/errors`，為檢出的每項風險（明文憑證、S016 腳本、Prompt Injection、重複檔）提供明確修復步驟。
+3. 以簡潔的中英雙語清單回報審計結論。"""
 
     return mcp, service
 
@@ -358,14 +351,13 @@ def run_mcp_server(
     lang: str = "both",
     transport: str = "stdio",
 ) -> None:
-    """啟動 Soul Loop Soul 官方 MCP Server（日誌僅輸出至 stderr，絕不汙染 stdio 協定）。"""
+    """啟動 Soul Loop Soul 官方 MCP Server（日誌僅寫至 stderr，確保 stdio JSON-RPC 純淨）。"""
     ws = Path(workspace or Path.cwd()).resolve()
     mode = normalize_lang(lang)
     mcp, _service = create_mcp_server(workspace_root=ws, default_lang=mode)
 
-    # stdio 模式下所有資訊只能寫到 stderr，保護 JSON-RPC 通道純淨
     print(
-        f"[SOUL-MCP v{__version__}] 星界迴路魔導中樞已啟動 // Astral Circuit Grimoire Online "
+        f"[Soul Loop Soul MCP v{__version__}] 自循環降靈引擎就緒 // Online "
         f"| workspace={ws} | lang={mode} | transport={transport}",
         file=sys.stderr,
         flush=True,
@@ -377,20 +369,20 @@ def main() -> None:
     """獨立 `soul-mcp` 指令入口。"""
     parser = argparse.ArgumentParser(
         prog="soul-mcp",
-        description="Soul Loop Soul（自循環降靈）官方星界魔導 MCP Server（中英雙語）",
+        description="Soul Loop Soul（自循環降靈）官方 MCP Server（中英雙語）",
     )
     parser.add_argument(
         "--workspace",
         "-w",
         default=".",
-        help="授權存取的工作區結界根目錄（預設為當前目錄，嚴禁越界存取）",
+        help="授權存取的工作區安全結界根目錄（預設當前目錄，禁止越界存取）",
     )
     parser.add_argument(
         "--lang",
         "-l",
         choices=["both", "zh", "en"],
         default="both",
-        help="儀式敘事語系：both（中英雙語，預設）、zh（繁體中文）、en（English）",
+        help="回應語系：both（中英雙語，預設）、zh（繁體中文）、en（English）",
     )
     parser.add_argument(
         "--transport",

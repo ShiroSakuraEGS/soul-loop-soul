@@ -747,26 +747,26 @@ def check_limits_before_cycle(self) -> None:
   {
     id: "mcp_server",
     path: "mcp_server/",
-    short: "星界魔導 MCP Server（中英雙語）",
+    short: "自循環降靈官方 MCP（中英雙語）",
     layer: "Protocol · MCP Server",
-    title: "mcp_server/ — 星界迴路魔導中樞（soul-mcp）",
+    title: "mcp_server/ — 自循環降靈官方 MCP Server（soul-mcp）",
     summary:
-      "將整套 Soul Loop Soul 編譯器、探索器與安全引擎封裝為標準 Model Context Protocol 伺服器（同時相容 mcp 1.x 與 2.x），讓所有外部 AI 都能以科幻×奇幻雙語體驗按框架設計、自我編譯驗證並安全降靈。",
+      "將整套 Soul Loop Soul 編譯器、探索器與安全引擎封裝為標準 Model Context Protocol 伺服器（相容 mcp 1.x 與 2.x），讓所有外部 AI 都能依本語言框架設計、校驗並安全執行 `.souls`。",
     files: ["server.py", "handlers.py", "lore.py", "grimoire_docs.py"],
     highlights: [
-      "暴露 8 份動態魔導典籍 Resources（直接讀取 grammar.lark 與 SoulIR Schema，零漂移）",
-      "提供 7 大確定性 Tools：探索、詠唱校驗、自動鍛造藍圖、知識煉成、Dry-Run 降靈、結界審計",
-      "內建 4 組中英雙語科幻奇幻 Prompts，支援 lang='both' | 'zh' | 'en' 自由切換",
-      "強制鎖定 --workspace 路徑結界（S009），且所有回傳 JSON 遞迴執行 Secret 遮蔽",
+      "暴露 8 份動態規格與範例 Resources（soul://spec/*，即時對應 grammar.lark 與 SoulIR Schema）",
+      "提供 7 大安全 Tools：探索、迴路校驗、自動藍圖鍛造、轉換、Dry-Run 降靈、安全審計與狀態共鳴",
+      "內建 4 組中英雙語設計 Prompts，支援 lang='both' | 'zh' | 'en' 自由切換",
+      "強制鎖定 --workspace 路徑安全結界（S009），所有回傳 JSON 遞迴執行 Secret 遮蔽",
     ],
-    snippet: `# src/soul_lang/mcp_server/handlers.py — 強制結界鎖定 + 雙語中二儀式回應
-def verify_incantation(self, souls_code: str, *, lang: str = "both") -> dict:
-    ir = compile_ir(souls_code, source_name="incantation.souls")
+    snippet: `# src/soul_lang/mcp_server/handlers.py — 迴路校驗與雙語系統回應
+def verify(self, souls_code: str, *, lang: str = "both") -> dict:
+    ir = compile_ir(souls_code, source_name="main.souls")
     validation = validate_ir(ir)
     return build_ritual_response(
-        codename="INCANTATION_RESONANCE_VERIFIED",
-        zh_narration=f"【詠唱術式校驗通過 // 零衝突法陣 100% 同步】編譯為 {len(ir.operations)} 步 IR。",
-        en_narration=f"[INCANTATION VERIFIED // LALR(1) MATRIX SYNCED] {len(ir.operations)} IR steps.",
+        codename="VERIFY_PASSED",
+        zh_narration=f"[自循環降靈] 迴路校驗通過：已編譯為 {len(ir.operations)} 步確定性 Canonical IR。",
+        en_narration=f"[Soul Loop Soul] Circuit verified: compiled into {len(ir.operations)} IR steps.",
         lang=normalize_lang(lang),
         data={"valid": True, "canonical_ir": ir.model_dump()},
     )`,
@@ -1192,9 +1192,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const MCP_TOOL_PREVIEWS = {
     discover: {
-      codename: "ASTRAL_DISCOVERY_COMPLETE",
-      zh: "【星域掃描完畢 // 靈質共鳴鎖定】已於星域 `sample_ai_project` 捕獲 12 枚智能碎片，推導出 11 條靈魂連線與 1 組鏡像重複檔。⚠ 絕密封印已偵測 1 份含秘鑰檔案並強制遮蔽！🛡 已將 1 份外部腳本標記為禁忌術式（S016 預設封印）。",
-      en: "[ASTRAL SCAN COMPLETE // ETHERIC LOCK ESTABLISHED] Captured 12 intelligence shards in sector `sample_ai_project`, mapping 11 relational filaments and 1 duplicate cluster. Warning: 1 secret-bearing file sealed & redacted. Guard: 1 executable script quarantined under S016.",
+      event: "DISCOVERY_COMPLETE",
+      zh: "[自循環降靈] 探索完成：於 `sample_ai_project` 掃描 12 項資源，建立 11 條關聯、偵測 1 組重複檔。（安全結界已偵測 1 份疑似明文憑證並遮蔽）（已標記 1 份外部腳本為 S016 預設封印）",
+      en: "[Soul Loop Soul] Discovery complete: mapped 12 resources, 11 links, and 1 duplicate group in `sample_ai_project`. (1 secret-bearing file sealed & redacted) (1 script quarantined under S016)",
       data: {
         total_files: 12,
         category_counts: { SYSTEM_PROMPT: 1, CHARACTER: 1, MODEL: 1, API: 1, MCP: 2, KNOWLEDGE: 4, MEMORY: 1, UNKNOWN: 1 },
@@ -1206,9 +1206,9 @@ document.addEventListener("DOMContentLoaded", () => {
       },
     },
     forge: {
-      codename: "BLUEPRINT_FORGED_AND_VERIFIED",
-      zh: "【靈魂術式鍛造完成 // 降靈契約已銘刻】依據星域 `sample_ai_project` 的 12 份真實資源，已為 `Aiko`（CHARACTER）鍛造 `zh` 模式 `.souls` 術式並通過零衝突編譯自檢（15 步 IR）。",
-      en: "[SOUL-SCRIPT FORGED // SUMMONING CONTRACT INSCRIBED] Forged a verified `.souls` blueprint for `Aiko` (CHARACTER) grounded on 12 real artifacts in `sample_ai_project` (15 validated IR operations).",
+      event: "BLUEPRINT_FORGED",
+      zh: "[自循環降靈] 藍圖鍛造完成：已依據 `sample_ai_project` 的 12 份真實資源，為 `Aiko`（CHARACTER）生成 `zh` 模式 `.souls` 並通過編譯驗證（15 步 IR）。",
+      en: "[Soul Loop Soul] Blueprint forged: generated a verified `zh` `.souls` script for `Aiko` (CHARACTER) from 12 artifacts in `sample_ai_project` (15 IR operations).",
       data: {
         entity_name: "Aiko",
         entity_kind: "CHARACTER",
@@ -1218,15 +1218,15 @@ document.addEventListener("DOMContentLoaded", () => {
       },
     },
     verify: {
-      codename: "WARD_ALERT_S009",
+      event: "ERROR_S009",
       ok: false,
-      zh: "【越界結界拒止】權限防線攔截（代碼 S009）：偵測到角色定義中含有疑似明文 API Key，請改用 `SECRET \"ENV_NAME\"` 管理憑證。",
-      en: "[WARD BOUNDARY VIOLATION] Permission Denied (Code S009 at incantation.souls:4): Hardcoded credential blocked by Secret Shield; use `AUTH: SECRET \"ENV_NAME\"` instead.",
+      zh: "[自循環降靈 // S009] 安全結界攔截（權限拒止）：偵測到角色定義中含有疑似明文 API Key，請改用 `SECRET \"ENV_NAME\"` 管理憑證。",
+      en: "[Soul Loop Soul // S009] Safe Ward Blocked (Permission Denied) at main.souls:4: Hardcoded credential rejected; use `AUTH: SECRET \"ENV_NAME\"`.",
       data: {
         error: {
           code: "S009",
           error_type: "Permission Denied",
-          location: "incantation.souls:4",
+          location: "main.souls:4",
           resource: "CHARACTER:Unsafe",
         },
       },
@@ -1238,7 +1238,7 @@ document.addEventListener("DOMContentLoaded", () => {
     mcpConfigEl.innerHTML = highlightJson(cfg);
 
     const sample = MCP_TOOL_PREVIEWS[currentMcpTool];
-    const narration =
+    const msg =
       currentMcpLang === "zh"
         ? { zh: sample.zh }
         : currentMcpLang === "en"
@@ -1246,10 +1246,10 @@ document.addEventListener("DOMContentLoaded", () => {
           : { zh: sample.zh, en: sample.en };
 
     const payload = {
-      protocol: "SOUL-LOOP-GRIMOIRE/0.1",
+      protocol: "SOUL-LOOP-SOUL/0.1",
       ok: sample.ok !== undefined ? sample.ok : true,
-      codename: sample.codename,
-      ritual_narration: narration,
+      event: sample.event,
+      message: msg,
       wards: {
         workspace_sealed: true,
         secrets_redacted: true,

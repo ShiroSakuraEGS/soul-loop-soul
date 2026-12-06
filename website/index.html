@@ -31,7 +31,7 @@
         <ul class="nav-links">
           <li><a href="#philosophy">設計哲學</a></li>
           <li><a href="#playground">雙語語法展示</a></li>
-          <li><a href="#mcp-grimoire">星界 MCP 中樞</a></li>
+          <li><a href="#mcp-grimoire">官方 MCP</a></li>
           <li><a href="#architecture">三層架構與自循環</a></li>
           <li><a href="#codebase">程式碼導覽</a></li>
           <li><a href="#install">安裝與發佈</a></li>
@@ -265,34 +265,34 @@
       </div>
     </section>
 
-    <!-- 官方星界魔導 MCP Server（soul-mcp）中英雙語展示區 -->
+    <!-- 官方 MCP Server（soul-mcp）中英雙語展示區 -->
     <section id="mcp-grimoire" class="section">
       <div class="container">
         <div class="section-header">
-          <span class="section-eyebrow">Official MCP Server · soul-mcp · Bilingual Sci-Fi Arcane</span>
-          <h2 class="section-title">星界迴路魔導中樞（<code>soul-mcp</code>）— 讓所有 AI 按框架設計與降靈</h2>
+          <span class="section-eyebrow">Official MCP Server · soul-mcp · Bilingual ZH / EN</span>
+          <h2 class="section-title">自循環降靈官方 MCP（<code>soul-mcp</code>）— 讓所有 AI 按框架設計與操作</h2>
           <p class="section-subtitle">
             支援 <strong>Antigravity、Claude Desktop、Cursor、Windsurf</strong> 等所有標準 MCP 客戶端。
-            外層搭載<strong>中／英雙語科幻奇幻中二儀式感</strong>，底層強制鎖定 Workspace 安全結界、零衝突 LALR(1) 校驗與遞迴 Secret 遮蔽。
+            延續「自循環降靈」冷靜精密的終端格調，支援中／英雙語回應，強制鎖定 Workspace 安全結界、LALR(1) 迴路校驗與遞迴憑證遮蔽。
           </p>
         </div>
 
         <div class="showcase-controls">
           <div class="tab-group" role="tablist" aria-label="切換 MCP 展示語系">
-            <button class="tab-btn active" role="tab" aria-selected="true" data-mcp-lang="both">中英雙語共鳴 (Both)</button>
-            <button class="tab-btn" role="tab" aria-selected="false" data-mcp-lang="zh">繁體中文儀式版 (ZH)</button>
-            <button class="tab-btn" role="tab" aria-selected="false" data-mcp-lang="en">English Arcane (EN)</button>
+            <button class="tab-btn active" role="tab" aria-selected="true" data-mcp-lang="both">中英雙語 (Both)</button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-mcp-lang="zh">繁體中文 (ZH)</button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-mcp-lang="en">English (EN)</button>
           </div>
           <div class="equivalence-badge">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
             </svg>
-            <span>8 Resources × 7 Tools × 4 Prompts · Workspace 結界鎖定</span>
+            <span>8 Resources × 7 Tools × 4 Prompts · Workspace 安全結界</span>
           </div>
         </div>
 
         <div class="split-workbench">
-          <!-- 左側：MCP 接入設定與原語清單 -->
+          <!-- 左側：MCP 接入設定 -->
           <div class="code-pane">
             <div class="pane-header">
               <div class="pane-title">
@@ -307,12 +307,12 @@
             <pre class="pane-code" id="mcp-config-view"></pre>
           </div>
 
-          <!-- 右側：科幻×奇幻中二 MCP 互動回應實況 -->
+          <!-- 右側：MCP 工具回應實況 -->
           <div class="code-pane">
             <div class="pane-header">
               <div class="tab-group" role="tablist" aria-label="切換 MCP 工具預覽">
-                <button class="tab-btn active" role="tab" aria-selected="true" data-mcp-tool="discover">星域探索</button>
-                <button class="tab-btn" role="tab" aria-selected="false" data-mcp-tool="forge">術式鍛造</button>
+                <button class="tab-btn active" role="tab" aria-selected="true" data-mcp-tool="discover">資源探索</button>
+                <button class="tab-btn" role="tab" aria-selected="false" data-mcp-tool="forge">藍圖鍛造</button>
                 <button class="tab-btn" role="tab" aria-selected="false" data-mcp-tool="verify">結界校驗</button>
               </div>
               <span style="font-family: var(--font-mono); font-size: 0.76rem; color: var(--accent-cyan);">JSON-RPC / stdio</span>

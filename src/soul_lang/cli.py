@@ -486,11 +486,11 @@ def cmd_stop() -> None:
 
 @app.command("mcp")
 def cmd_mcp(
-    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="授權存取的工作區結界根目錄（預設當前目錄）"),
-    lang: str = typer.Option("both", "--lang", "-l", help="雙語儀式敘事語系：both（中英雙語）| zh | en"),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="授權存取的工作區安全結界根目錄（預設當前目錄）"),
+    lang: str = typer.Option("both", "--lang", "-l", help="雙語回應語系：both（中英雙語）| zh | en"),
     transport: str = typer.Option("stdio", "--transport", "-t", help="MCP 傳輸協定：stdio | streamable-http"),
 ) -> None:
-    """啟動 Soul Loop Soul 官方星界魔導 MCP Server（供 Antigravity / Claude / Cursor 等 AI 接入）。"""
+    """啟動 Soul Loop Soul（自循環降靈）官方 MCP Server（供 Antigravity / Claude / Cursor 等 AI 接入）。"""
     from soul_lang.mcp_server.server import run_mcp_server
 
     run_mcp_server(workspace=workspace, lang=lang, transport=transport)

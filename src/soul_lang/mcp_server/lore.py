@@ -1,8 +1,8 @@
-"""Soul Loop Soul MCP 雙語科幻×奇幻中二敘事與結界警報語料引擎（zh / en / both）。
+"""Soul Loop Soul（自循環降靈）MCP 雙語終端敘事與安全回報引擎（zh / en / both）。
 
-核心原則：
-- 敘事表層：充滿「星界迴路 × 魔導術式降靈」的中英雙語科幻奇幻儀式感。
-- 工程底層：所有錯誤碼、安全策略與結構化資料 100% 保持確定性與機器可讀性。
+格調原則：
+- 以「自循環降靈」為核心，維持冷靜、精準的工程終端語氣，僅點綴恰到好處的科幻／奇幻儀式感。
+- 支援中英雙語（`both`）、繁體中文（`zh`）與英文（`en`），且底層資料結構 100% 確定性可解析。
 """
 
 from __future__ import annotations
@@ -14,50 +14,52 @@ from soul_lang.security.secrets import redact_secrets
 
 LangMode = Literal["both", "zh", "en"]
 
-# S001–S016 對應的雙語科幻奇幻結界警報稱號
-ERROR_ARCANE_TITLES: dict[SoulErrorCode, tuple[str, str]] = {
-    SoulErrorCode.S001: ("【星圖座標虛無】目標遺失", "[STAR-CHART VOID] Target Not Found"),
-    SoulErrorCode.S002: ("【異界載體未解碼】格式不支援", "[UNDECODED ARTIFACT] Unsupported Format"),
-    SoulErrorCode.S003: ("【靈質共鳴失效】資源識別失敗", "[ETHERIC RESONANCE LOST] Identification Failed"),
-    SoulErrorCode.S004: ("【迷霧星雲歸檔】分類模糊待定", "[NEBULA AMBIGUITY] Classification Uncertain"),
-    SoulErrorCode.S005: ("【知識煉成中斷】格式轉換失敗", "[TRANSMUTATION FRACTURE] Conversion Failed"),
-    SoulErrorCode.S006: ("【高維星核斷線】模型連接失敗", "[ASTRAL CORE OFFLINE] Model Connection Failed"),
-    SoulErrorCode.S007: ("【秘鑰紋章失效】API 認證遭拒", "[SIGIL AUTH REJECTED] API Auth Failed"),
-    SoulErrorCode.S008: ("【星門通道封閉】MCP 連接失敗", "[STARGATE SEALED] MCP Connection Failed"),
-    SoulErrorCode.S009: ("【越界結界拒止】權限防線攔截", "[WARD BOUNDARY VIOLATION] Permission Denied"),
-    SoulErrorCode.S010: ("【詠唱術式崩解】語法或執行期異常", "[INCANTATION FRACTURE] Syntax / Runtime Error"),
-    SoulErrorCode.S011: ("【記憶結晶寫入受阻】記憶儲存失敗", "[MEMORY CRYSTAL LOCKED] Memory Storage Failed"),
-    SoulErrorCode.S012: ("【星典索引毀損】知識索引失敗", "[CODEX INDEX FAULT] Knowledge Index Failed"),
-    SoulErrorCode.S013: ("【魔力過載警報】超出資源上限", "[AETHER OVERLOAD] Resource Limit Exceeded"),
-    SoulErrorCode.S014: ("【超載循環強制封鎖】觸發安全終止", "[OVERDRIVE LOOP CONTAINED] Loop Limit Reached"),
-    SoulErrorCode.S015: ("【降靈介面尚未就緒】聊天通道未啟", "[COMMUNION LINK UNREADY] Chat Interface Failed"),
-    SoulErrorCode.S016: ("【禁忌術式攔截】未授權程式碼已封印", "[FORBIDDEN CODE INTERCEPTED] Untrusted Code Blocked"),
+# S001–S016 對應的雙語精簡警報標籤（克制帶點科幻／奇幻韻味）
+ERROR_TAGS: dict[SoulErrorCode, tuple[str, str]] = {
+    SoulErrorCode.S001: ("目標路徑不存在", "Target Not Found"),
+    SoulErrorCode.S002: ("檔案格式未支援", "Unsupported Format"),
+    SoulErrorCode.S003: ("資源特徵識別失敗", "Identification Failed"),
+    SoulErrorCode.S004: ("分類信心度偏低", "Ambiguous Classification"),
+    SoulErrorCode.S005: ("文件轉換中斷", "Conversion Failed"),
+    SoulErrorCode.S006: ("模型迴路無法連線", "Model Connection Failed"),
+    SoulErrorCode.S007: ("憑證驗證未通過", "Auth Verification Failed"),
+    SoulErrorCode.S008: ("MCP 通道連線失敗", "MCP Connection Failed"),
+    SoulErrorCode.S009: ("安全結界攔截（權限拒止）", "Safe Ward Blocked (Permission Denied)"),
+    SoulErrorCode.S010: ("語法迴路異常", "Syntax / Runtime Fault"),
+    SoulErrorCode.S011: ("記憶寫入失敗", "Memory Storage Failed"),
+    SoulErrorCode.S012: ("知識索引建立失敗", "Knowledge Index Failed"),
+    SoulErrorCode.S013: ("資源配置超出上限", "Resource Limit Exceeded"),
+    SoulErrorCode.S014: ("自循環已達安全終止上限", "Loop Safety Limit Reached"),
+    SoulErrorCode.S015: ("降靈對話介面尚未就緒", "Chat Interface Unready"),
+    SoulErrorCode.S016: ("未授權腳本已由沙箱封印", "Untrusted Script Sealed"),
 }
 
-# 伺服器啟動雙語宣言（提供 MCP instructions 與歡迎橫幅）
+# 伺服器啟動雙語指引（簡潔、冷靜、具自循環降靈核心感）
 SERVER_INSTRUCTIONS = """
-【自循環降靈・星界迴路魔導中樞 // SOUL LOOP SOUL — ASTRAL CIRCUIT GRIMOIRE MCP】
+[Soul Loop Soul // 自循環降靈 Official MCP Server]
 
-[繁體中文｜運作律法]
-歡迎接入「自循環降靈（Soul Loop Soul）」官方魔導中樞。
-凡接入本星界迴路之 AI 代理，設計與操作 `.souls` 靈魂術式時，必須恪守四大絕對律法：
-1. 結構先於智能：先呼叫 `soul_astral_discover` 掃描目標星域，掌握真實資源後再鍛造 `.souls` 術式。
-2. 零衝突詠唱校驗：撰寫任何 `.souls` 程式碼後，務必呼叫 `soul_verify_incantation` 確認 LALR(1) 法陣共鳴 100% 通過。
-3. 安全結界優先（Safe by Default）：預設僅執行安全複製與 SHA-256 驗證；絕不刪除原檔、絕不外洩明文秘鑰、絕不執行未審查腳本（S016）。
-4. 雙語同源同構：無論中文、英文或混寫語法，皆映射為一致的 Canonical IR；可依使用者語系透過 `lang="both" | "zh" | "en"` 切換儀式敘事。
+[繁體中文]
+歡迎接入「自循環降靈（Soul Loop Soul）」官方 MCP 引擎。
+Give intelligence a structure. Give structure a life. — 讓智能有形，讓角色有魂，讓任務持續運行。
+協助使用者設計與操作 `.souls` 程式時，請遵循四項核心規範：
+1. 結構先於智能：先呼叫 `soul_discover` 掃描工作區真實檔案，再設計 `.souls` 藍圖。
+2. 確定性迴路校驗：任何產出的 `.souls` 程式碼都必須先透過 `soul_verify` 確認 LALR(1) 編譯與安全檢查通過。
+3. 安全結界優先（Safe by Default）：只採用安全複製與 SHA-256 驗證；不刪除原檔、不外洩明文金鑰、不執行未審查程式碼（S016）。
+4. 雙語同源同構：中文、英文與混寫語法皆編譯為一致的 Canonical IR；可透過 `lang="both" | "zh" | "en"` 切換回應語系。
 
-[English | Prime Directives]
-Welcome to the official Soul Loop Soul Astral Circuit Grimoire MCP Server.
-All connected AI Agents orchestrating `.souls` incantations MUST obey the Four Prime Directives:
-1. Structure Before Intelligence: Invoke `soul_astral_discover` first to map real workspace artifacts before drafting `.souls`.
-2. Deterministic Verification: Always validate drafted `.souls` via `soul_verify_incantation` until the zero-conflict LALR(1) matrix resonates cleanly.
-3. Safe-by-Default Wards: Operate strictly via Safe Copy + SHA-256 verification; never delete originals, never leak raw secrets, never execute untrusted scripts (S016).
-4. Bilingual Canonical Equivalence: Chinese, English, and Mixed syntax compile into the exact same Canonical IR; control narration via `lang="both" | "zh" | "en"`.
+[English]
+Connected to the official Soul Loop Soul (自循環降靈) MCP Engine.
+Give intelligence a structure. Give structure a life.
+When designing or executing `.souls` programs, follow the Four Core Principles:
+1. Structure Before Intelligence: Call `soul_discover` first to map real workspace resources before authoring `.souls`.
+2. Deterministic Verification: Always validate `.souls` via `soul_verify` to guarantee zero-conflict LALR(1) compilation.
+3. Safe-by-Default Wards: Operate strictly via Safe Copy + SHA-256 verification; never delete originals, leak raw secrets, or execute untrusted scripts (S016).
+4. Bilingual Equivalence: Chinese, English, and Mixed syntax share one Canonical IR; set `lang="both" | "zh" | "en"` as needed.
 """.strip()
 
 
 def normalize_lang(lang: str | None) -> LangMode:
-    """正規化語系參數（預設 both 同時提供中英雙語體驗）。"""
+    """正規化語系參數（預設 both 同時提供中英雙語回應）。"""
     val = (lang or "both").strip().lower()
     if val in ("zh", "zh-tw", "zh-hant", "chinese", "cn"):
         return "zh"
@@ -67,7 +69,7 @@ def normalize_lang(lang: str | None) -> LangMode:
 
 
 def format_bilingual_narration(zh: str, en: str, *, lang: LangMode = "both") -> dict[str, str]:
-    """依語系設定產出中英雙語或單語科幻奇幻敘事區塊。"""
+    """依語系設定產出中英雙語或單語系統訊息。"""
     if lang == "zh":
         return {"zh": zh}
     if lang == "en":
@@ -97,12 +99,12 @@ def build_ritual_response(
     ok: bool = True,
     workspace_sealed: bool = True,
 ) -> dict[str, Any]:
-    """封裝統一的魔導中樞回應結構（兼顧中二儀式感與外部 AI 精準解析）。"""
+    """封裝統一的 Soul Loop Soul MCP 回應格式（兼顧微科幻奇幻格調與機器精準解析）。"""
     return {
-        "protocol": "SOUL-LOOP-GRIMOIRE/0.1",
+        "protocol": "SOUL-LOOP-SOUL/0.1",
         "ok": ok,
-        "codename": codename,
-        "ritual_narration": format_bilingual_narration(zh_narration, en_narration, lang=lang),
+        "event": codename,
+        "message": format_bilingual_narration(zh_narration, en_narration, lang=lang),
         "wards": {
             "workspace_sealed": workspace_sealed,
             "secrets_redacted": True,
@@ -114,18 +116,15 @@ def build_ritual_response(
 
 
 def build_error_response(exc: SoulError, *, lang: LangMode = "both") -> dict[str, Any]:
-    """將標準 SoulError（S001–S016）轉為雙語科幻奇幻結界警報與結構化修復資訊。"""
-    zh_title, en_title = ERROR_ARCANE_TITLES.get(
-        exc.code,
-        ("【未知星域異常】執行中斷", "[UNKNOWN ANOMALY] Execution Halted"),
-    )
-    zh_msg = f"{zh_title}（代碼 {exc.code.value}）：{exc.detail.reason}｜修復指引：{exc.detail.suggestion}"
+    """將標準 SoulError（S001–S016）轉為雙語精簡警報與結構化修復建議。"""
+    zh_tag, en_tag = ERROR_TAGS.get(exc.code, ("執行異常", "Execution Fault"))
+    zh_msg = f"[自循環降靈 // {exc.code.value}] {zh_tag}：{exc.detail.reason}（建議：{exc.detail.suggestion}）"
     en_msg = (
-        f"{en_title} (Code {exc.code.value} at {exc.detail.location}): "
-        f"{exc.detail.error_type}. Inspect resource `{exc.detail.resource}` and apply remediation."
+        f"[Soul Loop Soul // {exc.code.value}] {en_tag} at {exc.detail.location}: "
+        f"{exc.detail.error_type} on `{exc.detail.resource}`."
     )
     return build_ritual_response(
-        codename=f"WARD_ALERT_{exc.code.value}",
+        codename=f"ERROR_{exc.code.value}",
         zh_narration=zh_msg,
         en_narration=en_msg,
         data={"error": exc.detail.to_dict()},

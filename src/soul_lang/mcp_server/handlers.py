@@ -1,9 +1,9 @@
-"""Soul Loop Soul MCP 核心安全處理器（`SoulMCPService`）。
+"""Soul Loop Soul（自循環降靈）MCP 核心安全處理器（`SoulMCPService`）。
 
-所有透過 MCP 暴露的 7 大操作皆由本類別驅動，確保：
-1. 嚴格鎖定 `--workspace` 路徑結界（越界存取立即拋出 S009）。
-2. 所有回傳內容遞迴經過 Secret 憑證遮蔽，絕不外洩明文 API Key 給外部 AI。
-3. 每個回應皆附帶中英雙語（或單語）科幻×奇幻中二儀式敘事與標準機器可讀資料。
+所有 MCP 工具共用本安全核心：
+1. 強制鎖定 `--workspace` 路徑安全結界（越界觸發 S009）。
+2. 所有回傳內容遞迴經過 Secret 遮蔽，絕不將明文 API Key 送給外部 AI。
+3. 提供克制、冷靜、帶點科幻奇幻韻味的「自循環降靈」雙語系統訊息（both / zh / en）。
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from typing import Any
 
 from soul_lang.discovery.engine import DiscoveryEngine
 from soul_lang.discovery.models import ResourceCategory
-from soul_lang.errors import SoulError, SoulErrorCode
+from soul_lang.errors import SoulError
 from soul_lang.language.parser import compile_file, compile_ir
 from soul_lang.language.semantic import validate_ir
 from soul_lang.mcp_server.lore import (
@@ -31,7 +31,7 @@ from soul_lang.transform.converter import DataTransformationEngine
 
 
 class SoulMCPService:
-    """受工作區安全結界保護的 Soul Loop Soul MCP 業務服務核心。"""
+    """受工作區安全結界保護的 Soul Loop Soul MCP 服務核心。"""
 
     def __init__(
         self,
@@ -41,11 +41,10 @@ class SoulMCPService:
     ) -> None:
         self.workspace_root = Path(workspace_root or Path.cwd()).resolve()
         self.default_lang: LangMode = normalize_lang(default_lang)
-        # 強制鎖定所有存取僅限於 workspace_root 結界內
         self.policy = PermissionPolicy(allowed_roots=[str(self.workspace_root)])
 
     def _resolve_in_workspace(self, raw_path: str, *, operation: str = "read") -> Path:
-        """將相對或絕對路徑解析並嚴格校驗是否落在工作區安全結界內（越界拋 S009）。"""
+        """將路徑解析並嚴格校驗是否位於工作區安全結界內（越界拋出 S009）。"""
         p = Path(raw_path)
         candidate = p.resolve() if p.is_absolute() else (self.workspace_root / p).resolve()
         return self.policy.ensure_path_allowed(candidate, operation=operation)
@@ -54,36 +53,34 @@ class SoulMCPService:
         return normalize_lang(lang) if lang else self.default_lang
 
     # -----------------------------------------------------------------------
-    # Tool 1: 星域探索（soul_astral_discover）
+    # Tool 1: 資源探索（soul_discover）
     # -----------------------------------------------------------------------
-    def astral_discover(self, folder_path: str = ".", *, lang: str | None = None) -> dict[str, Any]:
-        """唯讀掃描目標資料夾，執行四層混合識別並回傳雙語星域探索報告。"""
+    def discover(self, folder_path: str = ".", *, lang: str | None = None) -> dict[str, Any]:
+        """唯讀掃描目標資料夾，執行四層混合資源識別並回傳雙語探索結果。"""
         mode = self._pick_lang(lang)
         try:
             target = self._resolve_in_workspace(folder_path, operation="scan")
-            engine = DiscoveryEngine(policy=self.policy)
-            inv = engine.discover(target)
+            inv = DiscoveryEngine(policy=self.policy).discover(target)
 
             secret_files = [r.relative_path for r in inv.resources if r.has_secrets]
             code_files = [r.relative_path for r in inv.resources if r.untrusted_executable]
             inj_files = [r.relative_path for r in inv.resources if r.prompt_injection_risk]
 
             zh = (
-                f"【星域掃描完畢 // 靈質共鳴鎖定】已於星域 `{target.name}` 捕獲 {inv.total_files} 枚智能碎片，"
-                f"推導出 {len(inv.relationships)} 條靈魂連線與 {len(inv.duplicates)} 組鏡像重複檔。"
-                + (f" ⚠ 絕密封印已偵測 {len(secret_files)} 份含秘鑰檔案並強制遮蔽！" if secret_files else "")
-                + (f" 🛡 已將 {len(code_files)} 份外部腳本標記為禁忌術式（S016 預設封印）。" if code_files else "")
+                f"[自循環降靈] 探索完成：於 `{target.name}` 掃描 {inv.total_files} 項資源，"
+                f"建立 {len(inv.relationships)} 條關聯、偵測 {len(inv.duplicates)} 組重複檔。"
+                + (f"（安全結界已偵測 {len(secret_files)} 份疑似明文憑證並遮蔽）" if secret_files else "")
+                + (f"（已標記 {len(code_files)} 份外部腳本為 S016 預設封印）" if code_files else "")
             )
             en = (
-                f"[ASTRAL SCAN COMPLETE // ETHERIC LOCK ESTABLISHED] Captured {inv.total_files} intelligence shards "
-                f"in sector `{target.name}`, mapping {len(inv.relationships)} relational filaments and "
-                f"{len(inv.duplicates)} duplicate clusters."
-                + (f" Warning: {len(secret_files)} secret-bearing file(s) sealed and redacted." if secret_files else "")
-                + (f" Guard: {len(code_files)} executable script(s) quarantined under S016." if code_files else "")
+                f"[Soul Loop Soul] Discovery complete: mapped {inv.total_files} resource(s), "
+                f"{len(inv.relationships)} link(s), and {len(inv.duplicates)} duplicate group(s) in `{target.name}`."
+                + (f" ({len(secret_files)} secret-bearing file(s) sealed & redacted)" if secret_files else "")
+                + (f" ({len(code_files)} script(s) quarantined under S016)" if code_files else "")
             )
 
             return build_ritual_response(
-                codename="ASTRAL_DISCOVERY_COMPLETE",
+                codename="DISCOVERY_COMPLETE",
                 zh_narration=zh,
                 en_narration=en,
                 lang=mode,
@@ -107,16 +104,16 @@ class SoulMCPService:
             return build_error_response(exc, lang=mode)
 
     # -----------------------------------------------------------------------
-    # Tool 2: 詠唱術式校驗（soul_verify_incantation）
+    # Tool 2: 語法與迴路校驗（soul_verify）
     # -----------------------------------------------------------------------
-    def verify_incantation(
+    def verify(
         self,
         souls_code: str,
         *,
-        source_name: str = "incantation.souls",
+        source_name: str = "main.souls",
         lang: str | None = None,
     ) -> dict[str, Any]:
-        """以嚴格 LALR(1) 編譯並靜態檢查 `.souls` 術式，回傳 Canonical IR 或精準錯誤。"""
+        """以零衝突 LALR(1) 編譯並執行靜態安全檢查，回傳 Canonical IR 或精準行號錯誤。"""
         mode = self._pick_lang(lang)
         try:
             ir = compile_ir(souls_code, source_name=source_name)
@@ -124,18 +121,17 @@ class SoulMCPService:
             op_names = [op.operation for op in ir.operations]
 
             zh = (
-                f"【詠唱術式校驗通過 // 零衝突法陣 100% 同步】`{source_name}` 已成功編譯為 "
-                f"{len(ir.operations)} 步 Canonical IR（專案：{ir.project_name or '未命名'}；"
-                f"角色：{validation.declared_characters or '無'}；代理：{validation.declared_agents or '無'}）。"
+                f"[自循環降靈] 迴路校驗通過：`{source_name}` 已編譯為 {len(ir.operations)} 步確定性 Canonical IR"
+                f"（專案：{ir.project_name or '未命名'}｜角色：{validation.declared_characters or '無'}｜"
+                f"代理：{validation.declared_agents or '無'}）。"
             )
             en = (
-                f"[INCANTATION VERIFIED // ZERO-CONFLICT LALR(1) MATRIX SYNCED] `{source_name}` compiled into "
-                f"{len(ir.operations)} deterministic Canonical IR step(s) "
-                f"(project={ir.project_name or 'unnamed'}, characters={validation.declared_characters}, "
-                f"agents={validation.declared_agents})."
+                f"[Soul Loop Soul] Circuit verified: `{source_name}` compiled into {len(ir.operations)} "
+                f"deterministic Canonical IR step(s) (project={ir.project_name or 'unnamed'}, "
+                f"characters={validation.declared_characters}, agents={validation.declared_agents})."
             )
             return build_ritual_response(
-                codename="INCANTATION_RESONANCE_VERIFIED",
+                codename="VERIFY_PASSED",
                 zh_narration=zh,
                 en_narration=en,
                 lang=mode,
@@ -154,7 +150,7 @@ class SoulMCPService:
             return build_error_response(exc, lang=mode)
 
     # -----------------------------------------------------------------------
-    # Tool 3: 靈魂術式鍛造（soul_forge_blueprint）
+    # Tool 3: 自動起草並驗證 `.souls` 藍圖（soul_forge_blueprint）
     # -----------------------------------------------------------------------
     def forge_blueprint(
         self,
@@ -163,17 +159,16 @@ class SoulMCPService:
         entity_name: str = "Aiko",
         entity_kind: str = "CHARACTER",
         syntax_mode: str = "zh",
-        personality: str = "溫柔、好奇、帶點星際詩意",
+        personality: str = "溫柔、好奇、偶爾毒舌",
         goal: str | None = None,
         lang: str | None = None,
     ) -> dict[str, Any]:
-        """根據真實探索結果自動鍛造一份 100% 通過編譯驗證的 `.souls` 藍圖（支援 zh / en / mixed）。"""
+        """依據真實探索結果自動起草一份通過 LALR(1) 編譯驗證的 `.souls` 藍圖（zh / en / mixed）。"""
         mode = self._pick_lang(lang)
         try:
             target = self._resolve_in_workspace(folder_path, operation="scan")
             inv = DiscoveryEngine(policy=self.policy).discover(target)
 
-            # 轉為相對工作區的整潔路徑寫入 .souls
             try:
                 rel_target = "./" + target.relative_to(self.workspace_root).as_posix()
                 if rel_target == "./.":
@@ -188,7 +183,7 @@ class SoulMCPService:
             proj_name = f"{safe_name}_Soul_Project"
 
             if kind == "AGENT":
-                agent_goal = (goal or f"Orchestrate and verify intelligence archives in {rel_target}").replace('"', "'")
+                agent_goal = (goal or f"Organize and verify intelligence resources in {rel_target}").replace('"', "'")
                 mcp_lines = [
                     f'            MCP "./{r.relative_path}"'
                     for r in inv.resources
@@ -233,7 +228,7 @@ class SoulMCPService:
                 )
             elif smode == "en":
                 traits = [t.strip() for t in personality.replace("、", ",").split(",") if t.strip()]
-                traits_literal = ", ".join(f'"{t}"' for t in (traits or ["Curious", "Gentle", "Starlight-Poetic"]))
+                traits_literal = ", ".join(f'"{t}"' for t in (traits or ["Gentle", "Curious", "Playful"]))
                 souls_code = (
                     f'PROJECT "{proj_name}"\n\n'
                     f'    DISCOVER "{rel_target}"\n\n'
@@ -316,7 +311,7 @@ class SoulMCPService:
                 safe_p = personality.replace('"', "'")
                 souls_code = (
                     f'PROJECT "{proj_name}"\n\n'
-                    f'    # 1. 星域資源探索\n'
+                    f"    # 1. 探索所有資源\n"
                     f'    探索 "{rel_target}"\n\n'
                     f"    識別：\n"
                     f"        所有語言模型\n"
@@ -329,7 +324,7 @@ class SoulMCPService:
                     f"    # 2. 關聯分析與資源報告\n"
                     f"    分析所有資源的用途及關係。\n"
                     f"    建立資源報告。\n\n"
-                    f"    # 3. 知識煉成（保留全部原檔）\n"
+                    f"    # 3. 轉換為 AI-Readable Markdown（保留原檔）\n"
                     f"    轉換所有支援的文件。\n"
                     f"    格式：\n"
                     f"        MARKDOWN\n"
@@ -338,7 +333,7 @@ class SoulMCPService:
                     f"        知識庫\n"
                     f"        Metadata\n"
                     f"    保留原始文件。\n\n"
-                    f"    # 4. Safe-by-Default 安全整理\n"
+                    f"    # 4. Safe-by-Default 安全分類整理\n"
                     f"    將資源分類為：\n"
                     f"        SYSTEM_PROMPT\n"
                     f"        MODEL\n"
@@ -350,7 +345,7 @@ class SoulMCPService:
                     f"        TOOLS\n"
                     f"    未能識別的資源放入：\n"
                     f'        "./unclassified"\n\n'
-                    f"    # 5. 召喚並驗證靈魂核心\n"
+                    f"    # 5. 召喚與驗證 AI 角色\n"
                     f'    召喚角色 "{safe_name}"\n'
                     f"    設定：\n"
                     f'        身份 = "AI Virtual Character"\n'
@@ -372,22 +367,21 @@ class SoulMCPService:
                     f"END\n"
                 )
 
-            # 鍛造完成立刻自檢編譯，確保 100% 合法可執行
             ir = compile_ir(souls_code, source_name=f"{safe_name.lower()}.souls")
             validation = validate_ir(ir)
 
             zh = (
-                f"【靈魂術式鍛造完成 // 降靈契約已銘刻】依據星域 `{target.name}` 的 {inv.total_files} 份真實資源，"
-                f"已為 `{safe_name}`（{kind}）鍛造 `{smode}` 模式 `.souls` 術式並通過零衝突編譯自檢（{len(ir.operations)} 步 IR）。"
+                f"[自循環降靈] 藍圖鍛造完成：已依據 `{target.name}` 的 {inv.total_files} 份真實資源，"
+                f"為 `{safe_name}`（{kind}）生成 `{smode}` 模式 `.souls` 並通過編譯驗證（{len(ir.operations)} 步 IR）。"
             )
             en = (
-                f"[SOUL-SCRIPT FORGED // SUMMONING CONTRACT INSCRIBED] Forged a verified `{smode}` `.souls` blueprint "
-                f"for `{safe_name}` ({kind}) grounded on {inv.total_files} real artifact(s) in `{target.name}` "
-                f"({len(ir.operations)} validated IR operations)."
+                f"[Soul Loop Soul] Blueprint forged: generated a verified `{smode}` `.souls` script for "
+                f"`{safe_name}` ({kind}) from {inv.total_files} artifact(s) in `{target.name}` "
+                f"({len(ir.operations)} IR operations)."
             )
 
             return build_ritual_response(
-                codename="BLUEPRINT_FORGED_AND_VERIFIED",
+                codename="BLUEPRINT_FORGED",
                 zh_narration=zh,
                 en_narration=en,
                 lang=mode,
@@ -406,34 +400,34 @@ class SoulMCPService:
             return build_error_response(exc, lang=mode)
 
     # -----------------------------------------------------------------------
-    # Tool 4: 知識煉成（soul_transmute_knowledge）
+    # Tool 4: 資料轉換（soul_convert）
     # -----------------------------------------------------------------------
-    def transmute_knowledge(
+    def convert(
         self,
         source_dir: str,
         output_dir: str = "./soul_knowledge_output",
         *,
         lang: str | None = None,
     ) -> dict[str, Any]:
-        """將支援格式文件轉為 AI-Readable Markdown，保留原檔、遮蔽憑證並產出知識索引。"""
+        """將支援格式文件轉為 AI-Readable Markdown，保留原檔、遮蔽憑證並建立索引。"""
         mode = self._pick_lang(lang)
         try:
             src = self._resolve_in_workspace(source_dir, operation="read")
             out = self._resolve_in_workspace(output_dir, operation="copy")
-            engine = DataTransformationEngine(policy=self.policy)
-            summary = engine.convert_directory(src, out, preserve_original=True, create_index=True)
+            summary = DataTransformationEngine(policy=self.policy).convert_directory(
+                src, out, preserve_original=True, create_index=True
+            )
 
             zh = (
-                f"【知識煉成儀式完成 // 結晶化索引構築完畢】已將 `{src.name}` 內共 {summary.total_processed} 份載體煉成"
-                f"（成功 {summary.succeeded}｜跳過 {summary.skipped}｜失敗 {summary.failed}），所有原始檔皆安全封存於 `original/`。"
+                f"[自循環降靈] 知識轉換完成：處理 `{src.name}` 共 {summary.total_processed} 份"
+                f"（成功 {summary.succeeded}｜跳過 {summary.skipped}｜失敗 {summary.failed}），原始檔完整保留於 `original/`。"
             )
             en = (
-                f"[KNOWLEDGE TRANSMUTATION COMPLETE // CODEX INDEX BUILT] Transmuted {summary.total_processed} artifact(s) "
-                f"from `{src.name}` (succeeded={summary.succeeded}, skipped={summary.skipped}, failed={summary.failed}); "
-                f"originals preserved intact under `original/`."
+                f"[Soul Loop Soul] Conversion complete: processed {summary.total_processed} file(s) from `{src.name}` "
+                f"(succeeded={summary.succeeded}, skipped={summary.skipped}, failed={summary.failed}); originals preserved."
             )
             return build_ritual_response(
-                codename="KNOWLEDGE_TRANSMUTATION_COMPLETE",
+                codename="CONVERSION_COMPLETE",
                 zh_narration=zh,
                 en_narration=en,
                 lang=mode,
@@ -443,9 +437,9 @@ class SoulMCPService:
             return build_error_response(exc, lang=mode)
 
     # -----------------------------------------------------------------------
-    # Tool 5: 自循環降靈執行（soul_invoke_ritual）
+    # Tool 5: 自循環降靈執行（soul_summon）
     # -----------------------------------------------------------------------
-    def invoke_ritual(
+    def summon(
         self,
         souls_code_or_path: str,
         *,
@@ -453,10 +447,9 @@ class SoulMCPService:
         dry_run: bool = True,
         lang: str | None = None,
     ) -> dict[str, Any]:
-        """執行 `.souls` 檔案或術式碼；預設 `dry_run=True` 僅預演執行計畫，設為 False 才安全落地執行。"""
+        """執行 `.souls` 檔案或原始碼；預設 `dry_run=True` 預演，授權後設為 False 正式降靈組裝。"""
         mode = self._pick_lang(lang)
         try:
-            # 判斷輸入是磁碟檔案路徑或直接傳入的 .souls 原始碼
             raw = souls_code_or_path.strip()
             is_file_candidate = ("\n" not in raw) and raw.lower().endswith(".souls")
             if is_file_candidate:
@@ -464,7 +457,7 @@ class SoulMCPService:
                 ir = compile_file(file_path)
                 base_dir = file_path.parent
             else:
-                ir = compile_ir(souls_code_or_path, source_name="mcp_ritual.souls")
+                ir = compile_ir(souls_code_or_path, source_name="summon.souls")
                 base_dir = self.workspace_root
 
             validation = validate_ir(ir)
@@ -475,15 +468,15 @@ class SoulMCPService:
 
             if dry_run:
                 zh = (
-                    f"【星界降靈預演（DRY-RUN）// 尚未寫入磁碟】已驗證 {len(plan_steps)} 道術式步驟。"
-                    "確認無誤並取得人類授權後，請以 `dry_run=false` 正式展開自循環降靈結界！"
+                    f"[自循環降靈 // 預演模式] 已驗證 {len(plan_steps)} 步降靈計畫（尚未寫入磁碟）。"
+                    "確認無誤後，以 `dry_run=false` 正式啟動安全複製與角色組裝。"
                 )
                 en = (
-                    f"[ASTRAL RITUAL DRY-RUN // NO DISK MUTATION] Verified {len(plan_steps)} execution step(s). "
-                    "Obtain human approval and re-invoke with `dry_run=false` to materialize the safe-copy bundle."
+                    f"[Soul Loop Soul // Dry-Run] Verified {len(plan_steps)} summoning step(s) with zero disk writes. "
+                    "Re-run with `dry_run=false` after user confirmation to assemble the safe-copy bundle."
                 )
                 return build_ritual_response(
-                    codename="RITUAL_DRY_RUN_READY",
+                    codename="SUMMON_DRY_RUN",
                     zh_narration=zh,
                     en_narration=en,
                     lang=mode,
@@ -501,7 +494,7 @@ class SoulMCPService:
                 self._resolve_in_workspace(output_dir, operation="copy")
                 if output_dir
                 else self._resolve_in_workspace(
-                    f"./soul_output/{(ir.project_name or 'MCP_Summon').replace(' ', '_')}",
+                    f"./soul_output/{(ir.project_name or 'Soul_Summon').replace(' ', '_')}",
                     operation="copy",
                 )
             )
@@ -514,17 +507,15 @@ class SoulMCPService:
             res = runtime.execute_ir(ir, output_dir=resolved_out, base_dir=base_dir)
 
             zh = (
-                f"【自循環降靈正式啟動 // 靈魂組裝完畢】專案 `{res.project_name or 'Soul_Project'}` 已達狀態 "
-                f"`{res.final_state}`！已組裝角色：{list(res.characters.keys()) or '無'}；"
-                f"已組裝代理：{list(res.agents.keys()) or '無'}（原檔零改動，Safe Copy 驗證完成）。"
+                f"[自循環降靈] 降靈組裝完成：專案 `{res.project_name or 'Soul_Project'}` 狀態 `{res.final_state}`，"
+                f"角色：{list(res.characters.keys()) or '無'}｜代理：{list(res.agents.keys()) or '無'}（原檔零改動）。"
             )
             en = (
-                f"[SOUL-LOOP INVOCATION COMPLETE // ENTITY ASSEMBLED] Project `{res.project_name or 'Soul_Project'}` "
-                f"reached state `{res.final_state}`. Assembled characters={list(res.characters.keys())}, "
-                f"agents={list(res.agents.keys())} with full Safe-by-Default integrity."
+                f"[Soul Loop Soul] Summoning complete: project `{res.project_name or 'Soul_Project'}` reached "
+                f"`{res.final_state}` (characters={list(res.characters.keys())}, agents={list(res.agents.keys())}; originals untouched)."
             )
             return build_ritual_response(
-                codename="RITUAL_INVOCATION_COMPLETE",
+                codename="SUMMON_COMPLETE",
                 zh_narration=zh,
                 en_narration=en,
                 lang=mode,
@@ -545,10 +536,10 @@ class SoulMCPService:
             return build_error_response(exc, lang=mode)
 
     # -----------------------------------------------------------------------
-    # Tool 6: 安全結界審計（soul_security_ward_audit）
+    # Tool 6: 安全結界審計（soul_security_audit）
     # -----------------------------------------------------------------------
-    def security_ward_audit(self, target_path: str = ".", *, lang: str | None = None) -> dict[str, Any]:
-        """針對指定資料夾或 `.souls` 進行明文憑證、不可信程式碼（S016）與 Prompt Injection 結界審計。"""
+    def security_audit(self, target_path: str = ".", *, lang: str | None = None) -> dict[str, Any]:
+        """針對指定資料夾或 `.souls` 進行明文憑證、未授權腳本（S016）與 Prompt Injection 審計。"""
         mode = self._pick_lang(lang)
         try:
             resolved = self._resolve_in_workspace(target_path, operation="scan")
@@ -589,16 +580,10 @@ class SoulMCPService:
                     "duplicate_groups": [d.model_dump() for d in inv.duplicates],
                 }
 
-            zh = (
-                f"【安全結界全域審計完畢】針對 `{resolved.name}` 共偵測到 {risk_count} 項需留意之結界警示；"
-                "所有明文秘鑰與禁忌腳本皆已處於 Safe-by-Default 保護之下。"
-            )
-            en = (
-                f"[SECURITY WARD AUDIT COMPLETE] Inspected `{resolved.name}` and surfaced {risk_count} security advisory "
-                "item(s); all secret exposures and untrusted scripts remain sealed under Safe-by-Default wards."
-            )
+            zh = f"[自循環降靈] 安全結界審計完成：於 `{resolved.name}` 檢出 {risk_count} 項安全提醒，皆受 Safe-by-Default 保護。"
+            en = f"[Soul Loop Soul] Security audit complete: surfaced {risk_count} advisory item(s) in `{resolved.name}` under Safe-by-Default wards."
             return build_ritual_response(
-                codename="SECURITY_WARD_AUDIT_COMPLETE",
+                codename="SECURITY_AUDIT_COMPLETE",
                 zh_narration=zh,
                 en_narration=en,
                 lang=mode,
@@ -608,10 +593,10 @@ class SoulMCPService:
             return build_error_response(exc, lang=mode)
 
     # -----------------------------------------------------------------------
-    # Tool 7: 星核共鳴狀態（soul_resonance_status）
+    # Tool 7: 執行期共鳴狀態（soul_status）
     # -----------------------------------------------------------------------
-    def resonance_status(self, *, lang: str | None = None) -> dict[str, Any]:
-        """回傳目前執行期快照、已組裝角色／代理、硬體算力與模型供應商可用度。"""
+    def status(self, *, lang: str | None = None) -> dict[str, Any]:
+        """回傳目前執行期快照、已組裝角色／代理、硬體算力與模型供應商可用狀態。"""
         mode = self._pick_lang(lang)
         store = RuntimeStateStore(workspace_root=self.workspace_root)
         snap = store.load()
@@ -623,15 +608,15 @@ class SoulMCPService:
         agents = list(snap.assembled_agents.keys()) if snap else []
 
         zh = (
-            f"【星核共鳴監測】目前執行期狀態：`{state_name}`｜已降靈角色：{chars or '無'}｜"
-            f"已組裝代理：{agents or '無'}｜算力節點：{orch.hardware.cpu_cores} 核心 CPU（{orch.hardware.gpu_backend}）。"
+            f"[自循環降靈] 狀態共鳴：目前為 `{state_name}`｜角色：{chars or '無'}｜"
+            f"代理：{agents or '無'}｜運算環境：{orch.hardware.cpu_cores} 核心 CPU（{orch.hardware.gpu_backend}）。"
         )
         en = (
-            f"[CORE RESONANCE TELEMETRY] Runtime state=`{state_name}` | Characters={chars} | Agents={agents} | "
-            f"Compute={orch.hardware.cpu_cores} CPU cores ({orch.hardware.gpu_backend})."
+            f"[Soul Loop Soul] Status resonance: state=`{state_name}` | characters={chars} | "
+            f"agents={agents} | compute={orch.hardware.cpu_cores} CPU cores ({orch.hardware.gpu_backend})."
         )
         return build_ritual_response(
-            codename="RESONANCE_STATUS_REPORT",
+            codename="STATUS_REPORT",
             zh_narration=zh,
             en_narration=en,
             lang=mode,
