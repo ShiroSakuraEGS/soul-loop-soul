@@ -1,80 +1,122 @@
-# Soul Loop Soul v0.2 語言與架構規格書（SPEC_0.2）
+# Soul Loop Soul 0.2 正式語言規格與整合附錄（整合 v0.1 + v0.2）
 
-> **Give a Folder a Soul.**  
-> 任何資料夾，都可以成為一個 AI 個體的起點。
+**Version:** 0.2.0（完全向下相容 0.1.0）  
+**Project Name:** Soul Loop Soul（自循環降靈 — *Give a Folder a Soul*）  
+**File Extension:** `.souls`  
+**Parser Backend:** Lark LALR(1) + Indenter（確定性零衝突文法）
 
-## 1. 定位與目標
-Soul Loop Soul v0.2（Folder-to-Soul）以 AI Character 與 AI Agent 為核心，在完全向下相容 v0.1 語法的前提下，建立從「資料夾探索 → 證據導向人格與能力推導 → 使用者審閱覆寫 → `.souls` 生成 → 四層驗證與審批 → 可移植 Soul Entity 組裝 → 本機／雲端／實體裝置部署」的完整端到端流程。
+---
 
-## 2. 七層系統架構
-1. **Layer 1 — User Interface**：CLI (`soul create/run/chat/deploy`)、MCP Server (`soul-mcp`)、Python SDK、未來 Web / Desktop UI（全部共用 Unified Soul Core API）。
-2. **Layer 2 — Soul Language**：Normalizer、Lark LALR(1) Parser、AST、Semantic Checker、Canonical IR。
-3. **Layer 3 — Soul Intelligence**：Discovery Engine + 五大 Evidence-Based 分析器（Identity / Personality / Knowledge / Capability / Relationship）。
-4. **Layer 4 — Soul Generation & Assembly**：Soul Generator、Four-Layer Validator、Soul Entity Package Builder。
-5. **Layer 5 — Soul Runtime**：Entity Lifecycle、Structured Personality Renderer、Knowledge Retrieval、Session & SQLite Persistent Memory。
-6. **Layer 6 — Deployment Adapters**：Local Adapter、Cloud Adapter、Embodied Device Adapter（v0.2 含 Simulator）。
-7. **Layer 7 — Security, Observability & Governance**：PermissionProfile、三態審批（`AUTO_APPROVED` / `USER_APPROVAL_REQUIRED` / `BLOCKED`）、Secret Redaction、Prompt Injection 防護與 Loop 強制上限。
-
-## 3. v0.2 新增語言關鍵字與範例
+## 1. 編譯與執行管線總覽（v0.1 + v0.2 整合七層架構）
 
 ```text
-PROJECT "My_First_Soul"
-
-    CREATE SOUL FROM "./my_project"
-
-    MODE:
-        GOAL_DRIVEN
-    END
-
-    GOAL:
-        "建立一個熟悉香港文學的 AI 研究員"
-    END
-
-    INTERPRET:
-        IDENTITY
-        PERSONALITY
-        KNOWLEDGE
-        CAPABILITIES
-        RELATIONSHIPS
-    END
-
-    REVIEW:
-        REQUIRE_USER_CONFIRMATION
-        SHOW_EVIDENCE
-        ALLOW_OVERRIDE
-    END
-
-    CHARACTER:
-        PERSONALITY = AUTO
-        SPEAKING_STYLE = AUTO
-        MEMORY = PERSISTENT
-    END
-
-    AGENT:
-        ENABLE = TRUE
-        AUTONOMY = SUPERVISED
-    END
-
-    MODEL:
-        PROVIDER = AUTO
-        FALLBACK = TRUE
-    END
-
-    DEPLOY:
-        TARGET = LOCAL
-    END
-
-    SECURITY:
-        FILE_ACCESS = READ_ONLY
-        EXTERNAL_TOOLS = REQUIRE_APPROVAL
-        CODE_EXECUTION = DISABLED
-    END
-
-    ASSEMBLE SOUL
-    VERIFY SOUL
-    OPEN CHAT
-
-END
+.souls 原始碼（純中文 / 純英文 / 中英混合；沿用 v0.1 簡潔縮排風格）
+        │
+        ▼
+[Layer 1] 使用者介面層（CLI / MCP Server / Python SDK）
+    - 共用 Unified Soul Core API（soul create / run / chat / deploy）
+        │
+        ▼
+[Layer 2] Soul 語言編譯層（normalizer.py → grammar.lark → parser.py → ir.py → semantic.py）
+    - 全形引號（「」『』“”）與標點（：＝，、。）正規化，保留原始行號
+    - 確定性中英指令、子項目與枚舉屬性值對齊（中英文編譯為完全同構的 Canonical IR）
+    - 嚴格 LALR(1) 零衝突解析 + 靜態語義與安全紅線檢查（S009 / S010 / S014 / S016）
+        │
+        ▼
+[Layer 3] Soul 智慧分析層（discovery/ + interpretation/）
+    - v0.1 資源探索引擎 + v0.2 五大證據導向分析器（身份 / 人格 / 知識 / 能力 / 關係）
+    - 人工審閱與覆寫政策（REVIEW），保留使用者定義欄位不被重掃覆蓋
+        │
+        ▼
+[Layer 4] 生成、驗證與組裝層（generation/ + assembly/）
+    - Soul Generator（輸出 v0.1 簡潔風格之中／英文 `.souls`）
+    - 四層驗證（Syntax / Semantic / Permission / Runtime）與可移植 Soul Entity Package
+        │
+        ▼
+[Layer 5–7] 執行期、部署適配與安全治理層（runtime/ + deployment/ + security/）
+    - 15 狀態 Loop 狀態機 + SQLite 持久記憶 + 知識來源引用
+    - Local / Cloud / Embodied Device 部署適配器（與人格定義分離）
+    - Safe-by-Default、三態審批（AUTO_APPROVED / USER_APPROVAL_REQUIRED / BLOCKED）
 ```
 
-支援對應的繁體中文表面語法（如 `從「./my_project」建立靈魂`、`模式：`、`目標：`、`推導：`、`審閱：`、`部署：`、`安全：`、`組裝靈魂`、`驗證靈魂`），且中英文編譯後皆對應同一套 Canonical IR。
+---
+
+## 2. 正式 EBNF 文法（沿用 v0.1 零衝突 LALR(1) 左提取版）
+
+```ebnf
+start              ::= _NL* stmt+
+
+stmt               ::= name_lead_stmt | non_name_lead_stmt
+
+name_lead_stmt     ::= NAME "=" value _NL
+                     | NAME atom* stmt_tail
+
+non_name_lead_stmt ::= non_name_atom atom* stmt_tail
+
+stmt_tail          ::= ":" _NL _INDENT stmt+ _DEDENT opt_end
+                     | _NL block_or_empty
+
+block_or_empty     ::= _INDENT stmt+ _DEDENT END_KW _NL
+                     | ε
+
+opt_end            ::= END_KW _NL | ε
+
+atom               ::= NAME | STRING | BOOL | NUMBER
+value              ::= STRING | BOOL | NUMBER | list_val | NAME
+list_val           ::= "[" [ value ("," value)* ] "]"
+```
+
+> **v0.1 風格整合原則**：冒號區塊（`stmt_tail` 的 `opt_end`）可省略 `END`，僅最外層 `PROJECT "..." ... END` 或獨立實體宣告使用 `END` 收尾，保持程式如自然規格書般簡潔流暢。
+
+---
+
+## 3. 中英雙語核心語義映射總表（v0.1 + v0.2）
+
+### 3.1 v0.1 資源探索、轉換與角色重建
+
+| 中文語法 | 英文語法 | Canonical IR 操作 |
+|---|---|---|
+| `探索資料夾「./dir」` / `探索 "./dir"` | `DISCOVER "./dir"` | `{"operation": "DISCOVER", "target": "./dir"}` |
+| `識別：` / `自動識別：` | `IDENTIFY:` / `IDENTIFY ALL:` | `{"operation": "IDENTIFY", "targets": [...]}` |
+| `分析所有資源的用途及關係。` | `ANALYZE RESOURCE PURPOSES AND RELATIONSHIPS.` | `{"operation": "ANALYZE", "mode": "RELATIONSHIPS"}` |
+| `建立資源報告。` | `GENERATE RESOURCE REPORT.` | `{"operation": "GENERATE_REPORT", "report_type": "RESOURCE_REPORT"}` |
+| `轉換所有支援的文件。` | `CONVERT ALL SUPPORTED DOCUMENTS.` | `{"operation": "CONVERT", "target": "ALL_SUPPORTED", ...}` |
+| `將資源分類為：` / `按照以下主題分類：` | `CLASSIFY:` / `CLASSIFY_TOPICS:` | `{"operation": "ORGANIZE", "categories": [...], "safe_copy_only": true}` |
+| `召喚角色 "Aiko"` + `設定：` + `使用：` | `CREATE CHARACTER "Aiko"` + `IDENTITY:` / `USE DISCOVERED:` | `{"operation": "CHARACTER_DEFINE", "name": "Aiko", ...}` |
+| `連接可用的模型。` / `連接已授權的 API。` | `CONNECT AVAILABLE MODELS.` / `CONNECT AUTHORIZED APIS.` | `{"operation": "CONNECT", "resource_type": ...}` |
+| `驗證角色設定。` / `驗證知識庫。` | `VERIFY CHARACTER.` / `VERIFY KNOWLEDGE BASE.` | `{"operation": "VERIFY", "target": ...}` |
+| `開啟角色「Aiko」的聊天介面。` | `OPEN CHAT "Aiko"` | `{"operation": "OPEN_CHAT", "target": "Aiko"}` |
+
+### 3.2 v0.2 Folder-to-Soul 智慧建角、治理與部署
+
+| 中文語法（v0.1 風格） | 英文語法（v0.1 風格） | Canonical IR 操作 |
+|---|---|---|
+| `從「./dir」建立靈魂。` | `CREATE SOUL FROM "./dir"` | `{"operation": "CREATE_SOUL", "source_folder": "./dir"}` |
+| `模式：` → `自動模式` / `引導模式` / `目標導向` | `MODE:` → `AUTO` / `GUIDED` / `GOAL_DRIVEN` | `{"operation": "CREATION_MODE", "mode": "..."}` |
+| `目標：` → `"..."` | `GOAL:` → `"..."` | `{"operation": "USER_GOAL", "goal": "..."}` |
+| `推導：` → `身份` / `人格` / `知識` / `能力` / `關係` | `INTERPRET:` → `IDENTITY` / `PERSONALITY` / `KNOWLEDGE` / `CAPABILITIES` / `RELATIONSHIPS` | `{"operation": "INTERPRET_SOUL", "dimensions": [...]}` |
+| `審閱：` → `需要使用者確認` / `顯示證據` / `允許覆寫` | `REVIEW:` → `REQUIRE_USER_CONFIRMATION` / `SHOW_EVIDENCE` / `ALLOW_OVERRIDE` | `{"operation": "REVIEW_INFERENCE", ...}` |
+| `代理：` → `啟用 = 否` / `自主層級 = 監督模式` | `AGENT:` → `enabled = false` / `autonomy = SUPERVISED` | `{"operation": "AGENT_DEFINE", ...}` |
+| `模型：` → `供應商 = 自動` / `自動備援 = 是` | `MODEL:` → `provider = AUTO` / `fallback = true` | `{"operation": "MODEL_DEFINE", ...}` |
+| `部署：` → `目標 = 本機` / `雲端` / `實體裝置` | `DEPLOY:` → `target = LOCAL` / `CLOUD` / `DEVICE` | `{"operation": "DEPLOY_ENTITY", "target": "..."}` |
+| `安全：` → `檔案存取 = 僅限讀取` / `外部工具 = 需人工審批` / `程式碼執行 = 停用` | `SECURITY:` → `file_access = READ_ONLY` / `external_tools = REQUIRE_APPROVAL` / `code_execution = DISABLED` | `{"operation": "SECURITY_PROFILE", ...}` |
+| `組裝靈魂。` / `驗證靈魂。` | `ASSEMBLE SOUL.` / `VERIFY SOUL.` | `{"operation": "ASSEMBLE"}` / `{"operation": "VERIFY", "target": "SOUL"}` |
+
+---
+
+## 4. 完整中英文雙語整合範例（v0.1 風格撰寫 v0.2 能力）
+
+- 中文版完整範例：[examples/main_v02_zh.souls](../examples/main_v02_zh.souls)
+- 英文版完整範例：[examples/main_v02_en.souls](../examples/main_v02_en.souls)
+
+兩份檔案經由 `compile_file()` 編譯後，會產出**完全同構的 Canonical IR 操作序列**（`CREATE_SOUL` → `CREATION_MODE` → `USER_GOAL` → `IDENTIFY` → `ANALYZE` → `GENERATE_REPORT` → `CONVERT` → `ORGANIZE` → `INTERPRET_SOUL` → `REVIEW_INFERENCE` → `CHARACTER_DEFINE` → `AGENT_DEFINE` → `MODEL_DEFINE` → `CONNECT`×3 → `DEPLOY_ENTITY` → `SECURITY_PROFILE` → `ASSEMBLE` → `VERIFY`×5 → `OPEN_CHAT`）。
+
+---
+
+## 5. 安全與不可妥協紅線（v0.1 + v0.2 統一治理）
+
+1. **Safe by Default**：所有資源分類與轉換預設僅執行 `READ → ANALYZE → COPY → ORGANIZE → VERIFY`，嚴禁未授權覆蓋、移動或刪除原始檔案。
+2. **Secret 隔離保護**：所有轉換後的 Markdown、`resource_report.md`、`soul.manifest.yaml` 與送往 LLM 的內容皆強制執行憑證遮蔽（`[REDACTED:...]`），且禁止在 `.souls` 中硬編碼明文金鑰（`S009`）。
+3. **不可信程式碼與外部工具封鎖**：探索到的可執行碼預設標記為 `UNTRUSTED_CODE`，未受限的 `CODE_EXECUTION` 強制拋出 `S016`；外部工具與裝置高風險動作預設為 `USER_APPROVAL_REQUIRED`。
+4. **Loop 強制終止**：所有 `LOOP` 必須具備 `max_cycles`、`max_errors`、`max_seconds`、`max_tokens`、`max_cost_usd` 上限，超限拋出 `S014`。
+5. **語法合法 ≠ 自動核准，狀態回報必須誠實**：四層驗證與三態審批分離；缺少模型連線、必要資源或使用者審批時，系統必須明確列出缺件清單，絕不假裝已成功啟動。

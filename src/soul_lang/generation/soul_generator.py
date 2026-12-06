@@ -77,107 +77,129 @@ class SoulGenerator:
         request: CreationRequest,
         entity: SoulEntity,
     ) -> str:
-        """生成符合 SPEC_0.2 零衝突 LALR(1) 語法的 `.souls` 程式（支援中文／英文）。"""
+        """生成融合 v0.1 簡潔風格與 v0.2 能力的零衝突 LALR(1) `.souls` 程式（支援純中文／純英文）。"""
         folder_str = Path(request.workspace).as_posix()
-        mode_str = request.mode.value.upper()
-        deploy_str = request.deployment_target.value.upper()
+        mode_en = request.mode.value.upper()
+        mode_zh_map = {
+            "AUTO": "自動模式",
+            "GUIDED": "引導模式",
+            "GOAL_DRIVEN": "目標導向",
+        }
+        mode_zh = mode_zh_map.get(mode_en, mode_en)
+
+        deploy_en = request.deployment_target.value.upper()
+        deploy_zh_map = {
+            "LOCAL": "本機",
+            "CLOUD": "雲端",
+            "DEVICE": "實體裝置",
+        }
+        deploy_zh = deploy_zh_map.get(deploy_en, deploy_en)
+
         goal_str = (request.user_goal or f"建立 {entity.identity.role}：{entity.name}").replace('"', "'")
-        traits_list = ", ".join(f'"{t}"' for t in (entity.identity.personality.traits or ["理性", "友善"]))
-        agent_enabled = "TRUE" if entity.entity_type.value in ("agent", "character_agent", "composite") else "FALSE"
+        traits = entity.identity.personality.traits or ["理性", "友善"]
+        traits_list = ", ".join(f'"{t}"' for t in traits)
+        traits_zh_str = "、".join(traits)
+        speaking_zh = "、".join(entity.identity.personality.speaking_style) or "清晰自然"
+        speaking_en = ", ".join(entity.identity.personality.speaking_style) or "Clear and helpful"
+        agent_enabled = entity.entity_type.value in ("agent", "character_agent", "composite")
+        agent_en = "true" if agent_enabled else "false"
+        agent_zh = "是" if agent_enabled else "否"
 
         if request.syntax_mode.lower() == "zh":
             return (
                 f'PROJECT "{entity.name}"\n\n'
-                f'    從「{folder_str}」建立靈魂\n\n'
+                f"    # 1. 指定資料夾為靈魂起點\n\n"
+                f'    從「{folder_str}」建立靈魂。\n\n'
                 f"    模式：\n"
-                f"        {mode_str}\n"
-                f"    END\n\n"
+                f"        {mode_zh}\n\n"
                 f"    目標：\n"
-                f'        "{goal_str}"\n'
-                f"    END\n\n"
+                f'        "{goal_str}"\n\n'
+                f"    # 2. 證據導向推導與人工審閱\n\n"
                 f"    推導：\n"
-                f"        IDENTITY\n"
-                f"        PERSONALITY\n"
-                f"        KNOWLEDGE\n"
-                f"        CAPABILITIES\n"
-                f"        RELATIONSHIPS\n"
-                f"    END\n\n"
+                f"        身份\n"
+                f"        人格\n"
+                f"        知識\n"
+                f"        能力\n"
+                f"        關係\n\n"
                 f"    審閱：\n"
-                f"        REQUIRE_USER_CONFIRMATION\n"
-                f"        SHOW_EVIDENCE\n"
-                f"        ALLOW_OVERRIDE\n"
-                f"    END\n\n"
-                f"    CHARACTER:\n"
-                f"        PERSONALITY = [{traits_list}]\n"
-                f'        SPEAKING_STYLE = "{", ".join(entity.identity.personality.speaking_style) or "清晰自然"}"\n'
-                f"        MEMORY = PERSISTENT\n"
-                f"    END\n\n"
-                f"    AGENT:\n"
-                f"        ENABLE = {agent_enabled}\n"
-                f"        AUTONOMY = SUPERVISED\n"
-                f"    END\n\n"
-                f"    MODEL:\n"
-                f"        PROVIDER = AUTO\n"
-                f"        FALLBACK = TRUE\n"
-                f"    END\n\n"
+                f"        需要使用者確認\n"
+                f"        顯示證據\n"
+                f"        允許覆寫\n\n"
+                f"    # 3. 定義 AI 角色、代理與模型\n\n"
+                f'    召喚角色 "{entity.name}"\n\n'
+                f"    設定：\n"
+                f'        身份 = "{entity.identity.role}"\n'
+                f'        性格 = "{traits_zh_str}"\n'
+                f'        說話風格 = "{speaking_zh}"\n'
+                f'        語言 = "{entity.identity.language}"\n'
+                f"        記憶 = 持久記憶\n\n"
+                f"    代理：\n"
+                f"        啟用 = {agent_zh}\n"
+                f"        自主層級 = 監督模式\n\n"
+                f"    模型：\n"
+                f"        供應商 = 自動\n"
+                f"        自動備援 = 是\n\n"
+                f"    # 4. 部署目標與安全邊界\n\n"
                 f"    部署：\n"
-                f"        TARGET = {deploy_str}\n"
-                f"    END\n\n"
+                f"        目標 = {deploy_zh}\n\n"
                 f"    安全：\n"
-                f"        FILE_ACCESS = READ_ONLY\n"
-                f"        EXTERNAL_TOOLS = REQUIRE_APPROVAL\n"
-                f"        CODE_EXECUTION = DISABLED\n"
-                f"    END\n\n"
-                f"    組裝靈魂\n"
-                f"    驗證靈魂\n"
-                f"    OPEN CHAT\n\n"
+                f"        檔案存取 = 僅限讀取\n"
+                f"        外部工具 = 需人工審批\n"
+                f"        程式碼執行 = 停用\n\n"
+                f"    # 5. 組裝、驗證並啟動互動\n\n"
+                f"    組裝靈魂。\n"
+                f"    驗證靈魂。\n"
+                f'    開啟角色 "{entity.name}" 的聊天介面。\n\n'
                 f"END\n"
             )
 
         return (
             f'PROJECT "{entity.name}"\n\n'
+            f"    # 1. Start Soul from Folder\n\n"
             f'    CREATE SOUL FROM "{folder_str}"\n\n'
             f"    MODE:\n"
-            f"        {mode_str}\n"
-            f"    END\n\n"
+            f"        {mode_en}\n\n"
             f"    GOAL:\n"
-            f'        "{goal_str}"\n'
-            f"    END\n\n"
+            f'        "{goal_str}"\n\n'
+            f"    # 2. Evidence-Based Interpretation & Review\n\n"
             f"    INTERPRET:\n"
             f"        IDENTITY\n"
             f"        PERSONALITY\n"
             f"        KNOWLEDGE\n"
             f"        CAPABILITIES\n"
-            f"        RELATIONSHIPS\n"
-            f"    END\n\n"
+            f"        RELATIONSHIPS\n\n"
             f"    REVIEW:\n"
             f"        REQUIRE_USER_CONFIRMATION\n"
             f"        SHOW_EVIDENCE\n"
-            f"        ALLOW_OVERRIDE\n"
-            f"    END\n\n"
-            f"    CHARACTER:\n"
-            f"        PERSONALITY = [{traits_list}]\n"
-            f'        SPEAKING_STYLE = "{", ".join(entity.identity.personality.speaking_style) or "Clear and helpful"}"\n'
-            f"        MEMORY = PERSISTENT\n"
-            f"    END\n\n"
+            f"        ALLOW_OVERRIDE\n\n"
+            f"    # 3. Assemble Character, Agent & Model\n\n"
+            f'    CREATE CHARACTER "{entity.name}"\n\n'
+            f"    IDENTITY:\n"
+            f'        type = "{entity.identity.role}"\n\n'
+            f"    PERSONALITY:\n"
+            f"        traits = [{traits_list}]\n"
+            f'        speaking_style = "{speaking_en}"\n\n'
+            f"    LANGUAGE:\n"
+            f'        "{entity.identity.language}"\n\n'
+            f"    MEMORY:\n"
+            f"        enabled = true\n"
+            f'        type = "PERSISTENT"\n\n'
             f"    AGENT:\n"
-            f"        ENABLE = {agent_enabled}\n"
-            f"        AUTONOMY = SUPERVISED\n"
-            f"    END\n\n"
+            f"        enabled = {agent_en}\n"
+            f"        autonomy = SUPERVISED\n\n"
             f"    MODEL:\n"
-            f"        PROVIDER = AUTO\n"
-            f"        FALLBACK = TRUE\n"
-            f"    END\n\n"
+            f"        provider = AUTO\n"
+            f"        fallback = true\n\n"
+            f"    # 4. Deployment & Security Governance\n\n"
             f"    DEPLOY:\n"
-            f"        TARGET = {deploy_str}\n"
-            f"    END\n\n"
+            f"        target = {deploy_en}\n\n"
             f"    SECURITY:\n"
-            f"        FILE_ACCESS = READ_ONLY\n"
-            f"        EXTERNAL_TOOLS = REQUIRE_APPROVAL\n"
-            f"        CODE_EXECUTION = DISABLED\n"
-            f"    END\n\n"
-            f"    ASSEMBLE SOUL\n"
-            f"    VERIFY SOUL\n"
-            f"    OPEN CHAT\n\n"
+            f"        file_access = READ_ONLY\n"
+            f"        external_tools = REQUIRE_APPROVAL\n"
+            f"        code_execution = DISABLED\n\n"
+            f"    # 5. Assemble, Verify & Launch Chat\n\n"
+            f"    ASSEMBLE SOUL.\n"
+            f"    VERIFY SOUL.\n"
+            f'    OPEN CHAT "{entity.name}"\n\n'
             f"END\n"
         )

@@ -1,0 +1,127 @@
+PROJECT "My_Unified_Soul"
+
+    # 1. Start Soul from Folder (v0.2 Folder-to-Soul)
+
+    CREATE SOUL FROM "./sample_ai_project"
+
+    MODE:
+        GOAL_DRIVEN
+
+    GOAL:
+        "Build an AI character and research assistant grounded in project knowledge"
+
+    # 2. Discover & Understand Resources (v0.1 Pipeline)
+
+    IDENTIFY ALL:
+        LANGUAGE_MODELS
+        APIS
+        MCP_SERVERS
+        SYSTEM_PROMPTS
+        CHARACTER_PROFILES
+        KNOWLEDGE_FILES
+        MEMORY_DATA
+
+    ANALYZE RESOURCE PURPOSES AND RELATIONSHIPS.
+
+    GENERATE RESOURCE REPORT.
+
+    # 3. Transform & Organize Data (Safe-by-Default)
+
+    CONVERT ALL SUPPORTED DOCUMENTS.
+
+    FORMAT:
+        MARKDOWN
+
+    CREATE:
+        DOCUMENT_INDEX
+        KNOWLEDGE_BASE
+        METADATA
+
+    PRESERVE ORIGINAL FILES.
+
+    CLASSIFY:
+        SYSTEM_PROMPT
+        MODEL
+        API
+        MCP
+        CHARACTER
+        KNOWLEDGE
+        MEMORY
+        TOOLS
+
+    MOVE UNKNOWN RESOURCES TO:
+        "./unclassified"
+
+    # 4. Evidence-Based Interpretation & Review (v0.2)
+
+    INTERPRET:
+        IDENTITY
+        PERSONALITY
+        KNOWLEDGE
+        CAPABILITIES
+        RELATIONSHIPS
+
+    REVIEW:
+        REQUIRE_USER_CONFIRMATION
+        SHOW_EVIDENCE
+        ALLOW_OVERRIDE
+
+    # 5. Assemble Character, Agent & Model
+
+    CREATE CHARACTER "Aiko"
+
+    IDENTITY:
+        type = "AI Virtual Character"
+
+    PERSONALITY:
+        traits = ["Gentle", "Curious", "Playful"]
+        speaking_style = "Clear, grounded in text evidence"
+
+    LANGUAGE:
+        "Traditional Chinese"
+
+    MEMORY:
+        enabled = true
+        type = "PERSISTENT"
+
+    USE DISCOVERED:
+        SYSTEM_PROMPT
+        MODEL
+        KNOWLEDGE
+        MEMORY
+
+    AGENT:
+        enabled = false
+        autonomy = SUPERVISED
+
+    MODEL:
+        provider = AUTO
+        fallback = true
+
+    # 6. Connect Resources, Deployment & Security Governance
+
+    CONNECT AVAILABLE MODELS.
+    CONNECT AUTHORIZED APIS.
+    CONNECT AUTHORIZED MCP SERVERS.
+
+    DEPLOY:
+        target = LOCAL
+        offline_capable = true
+
+    SECURITY:
+        file_access = READ_ONLY
+        external_tools = REQUIRE_APPROVAL
+        code_execution = DISABLED
+
+    # 7. Assemble, Verify & Open Chat Interface
+
+    ASSEMBLE SOUL.
+    VERIFY SOUL.
+    VERIFY CHARACTER.
+    VERIFY MODEL CONNECTION.
+    VERIFY KNOWLEDGE BASE.
+    VERIFY TOOL PERMISSIONS.
+
+    OPEN CHAT "Aiko"
+
+END

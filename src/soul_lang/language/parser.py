@@ -290,8 +290,13 @@ def _apply_character_section(char_op: CharacterDefineOp, block: BlockNode) -> bo
                 char_op.personality["traits"] = raw_p
         if "traits" in props:
             char_op.personality["traits"] = props["traits"]
+        if "speaking_style" in props:
+            char_op.personality["speaking_style"] = props["speaking_style"]
+        if "memory" in props:
+            char_op.memory["type"] = props["memory"]
+            char_op.memory["enabled"] = True
         for key, val in props.items():
-            if key not in {"type", "name", "language", "personality", "traits"}:
+            if key not in {"type", "name", "language", "personality", "traits", "speaking_style", "memory"}:
                 char_op.identity[key] = val
         return True
 
@@ -356,13 +361,18 @@ def _compile_character_block(block: BlockNode) -> CharacterDefineOp:
     if flat_props:
         if "personality" in flat_props:
             char_op.personality["mode"] = flat_props["personality"]
+        if "traits" in flat_props:
+            char_op.personality["traits"] = flat_props["traits"]
         if "speaking_style" in flat_props:
             char_op.personality["speaking_style"] = flat_props["speaking_style"]
+        if "language" in flat_props:
+            char_op.language = str(flat_props["language"])
+            char_op.identity["language"] = flat_props["language"]
         if "memory" in flat_props:
             char_op.memory["type"] = flat_props["memory"]
             char_op.memory["enabled"] = True
         for k, v in flat_props.items():
-            if k not in {"personality", "speaking_style", "memory"}:
+            if k not in {"personality", "traits", "speaking_style", "language", "memory"}:
                 char_op.identity[k] = v
     for stmt in block.body:
         if isinstance(stmt, BlockNode):
@@ -596,7 +606,9 @@ def _compile_statements(statements: list[ASTStatement], *, source_name: str) -> 
 
             if head0 == "DEPLOY":
                 props = _extract_assignments(stmt.body)
-                target = str(props.get("target") or _extract_single_value(stmt.body) or "LOCAL").upper()
+                target = str(
+                    props.get("target") or props.get("goal") or _extract_single_value(stmt.body) or "LOCAL"
+                ).upper()
                 ops.append(DeployOp(target=target, options=props, source_line=stmt.span.line))
                 continue
 
@@ -626,11 +638,17 @@ def _compile_statements(statements: list[ASTStatement], *, source_name: str) -> 
                 continue
 
             if head0 == "MEMORY":
-                ops.append(_compile_memory_block(stmt))
+                if stmt.has_colon and len(stmt.header) == 1 and ops and isinstance(ops[-1], CharacterDefineOp):
+                    _apply_character_section(ops[-1], stmt)
+                else:
+                    ops.append(_compile_memory_block(stmt))
                 continue
 
             if head0 == "KNOWLEDGE":
-                ops.append(_compile_knowledge_block(stmt))
+                if stmt.has_colon and len(stmt.header) == 1 and ops and isinstance(ops[-1], CharacterDefineOp):
+                    _apply_character_section(ops[-1], stmt)
+                else:
+                    ops.append(_compile_knowledge_block(stmt))
                 continue
 
             if head0 == "RESOURCE":

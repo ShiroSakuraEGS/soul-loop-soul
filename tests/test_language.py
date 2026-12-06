@@ -166,3 +166,33 @@ def test_move_unknown_resources_triggers_safe_warning() -> None:
     """英文示範中的 MOVE UNKNOWN RESOURCES TO: 必須產生 Safe-by-Default 降級提醒。"""
     norm = normalize_source('MOVE UNKNOWN RESOURCES TO:\n    "./unclassified"\n')
     assert any("Safe-by-Default" in w for w in norm.warnings)
+
+
+def test_v02_unified_zh_and_en_canonical_ir_equivalence() -> None:
+    """驗證 v0.1 風格撰寫的 v0.2 中英文整合範例編譯為完全一致的 Canonical IR。"""
+    zh_ir = compile_file(EXAMPLES_DIR / "main_v02_zh.souls")
+    en_ir = compile_file(EXAMPLES_DIR / "main_v02_en.souls")
+
+    assert zh_ir.project_name == en_ir.project_name == "My_Unified_Soul"
+    assert validate_ir(zh_ir).is_valid
+    assert validate_ir(en_ir).is_valid
+
+    zh_ops = [op.operation for op in zh_ir.operations]
+    en_ops = [op.operation for op in en_ir.operations]
+    assert zh_ops == en_ops
+
+    # 驗證關鍵 v0.2 操作節點的語義值在中英文下完全等價
+    zh_by_op = {op.operation: op for op in zh_ir.operations}
+    en_by_op = {op.operation: op for op in en_ir.operations}
+
+    assert zh_by_op["CREATE_SOUL"].source_folder == en_by_op["CREATE_SOUL"].source_folder  # type: ignore[union-attr]
+    assert zh_by_op["CREATION_MODE"].mode == en_by_op["CREATION_MODE"].mode == "GOAL_DRIVEN"  # type: ignore[union-attr]
+    assert zh_by_op["INTERPRET_SOUL"].dimensions == en_by_op["INTERPRET_SOUL"].dimensions  # type: ignore[union-attr]
+    assert zh_by_op["REVIEW_INFERENCE"].require_user_confirmation is True  # type: ignore[union-attr]
+    assert zh_by_op["REVIEW_INFERENCE"].show_evidence is True  # type: ignore[union-attr]
+    assert zh_by_op["REVIEW_INFERENCE"].allow_override is True  # type: ignore[union-attr]
+    assert zh_by_op["DEPLOY_ENTITY"].target == en_by_op["DEPLOY_ENTITY"].target == "LOCAL"  # type: ignore[union-attr]
+    assert zh_by_op["SECURITY_PROFILE"].file_access == en_by_op["SECURITY_PROFILE"].file_access == "READ_ONLY"  # type: ignore[union-attr]
+    assert zh_by_op["SECURITY_PROFILE"].external_tools == en_by_op["SECURITY_PROFILE"].external_tools == "REQUIRE_APPROVAL"  # type: ignore[union-attr]
+    assert zh_by_op["SECURITY_PROFILE"].code_execution == en_by_op["SECURITY_PROFILE"].code_execution == "DISABLED"  # type: ignore[union-attr]
+    assert zh_by_op["CHARACTER_DEFINE"].memory.get("type") == en_by_op["CHARACTER_DEFINE"].memory.get("type") == "PERSISTENT"  # type: ignore[union-attr]

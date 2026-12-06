@@ -1,6 +1,8 @@
-"""Soul Loop Soul 0.1 命令列介面（`soul` CLI，規格書第 22.1 節）。
+"""Soul Loop Soul 0.2 命令列介面（`soul` CLI，規格書第 22.1 節）。
 
 支援命令：
+- `soul open`      指定資料夾自適應入口（無 `.souls` 自動建立＋轉檔＋分類；有則選運行／引導修改／安全刪除）
+- `soul create`    Folder-to-Soul 建角管線
 - `soul init`      建立標準專案目錄結構與範本
 - `soul parse`     解析 `.souls` 檔案並檢視 Canonical IR
 - `soul discover`  探索資料夾並識別 AI 資源與關聯
@@ -8,6 +10,7 @@
 - `soul assemble`  編譯並組裝 AI Character / Agent 規格包
 - `soul run`       完整執行 `.souls` 程式
 - `soul chat`      開啟內建互動終端聊天介面（若缺少必要設定則誠實回報缺件）
+- `soul deploy`    部署或檢查 Local / Cloud / Device 相容性
 - `soul status`    查看目前 Runtime 狀態與硬體資源
 - `soul stop`      安全停止 Runtime 狀態
 """
@@ -47,6 +50,15 @@ from soul_lang.runtime.executor import SoulRuntime
 from soul_lang.runtime.orchestrator import ResourceOrchestrator
 from soul_lang.runtime.state_store import RuntimeStateStore
 from soul_lang.transform.converter import DataTransformationEngine
+from soul_lang.workspace_manager import (
+    SoulsEditableProfile,
+    adaptive_create_soul,
+    delete_soul_project,
+    extract_souls_profile,
+    find_souls_files,
+    list_soul_project_artifacts,
+    save_guided_souls_profile,
+)
 
 app = typer.Typer(
     name="soul",
@@ -695,6 +707,285 @@ def cmd_deploy(
             border_style="green" if report.deployed or report.compatible else "yellow",
         )
     )
+
+
+def _run_guided_edit_wizard(souls_file: Path) -> None:
+    """互動式引導修改 `.souls` 檔案，提供清楚的欄位說明並在儲存前自動驗證。"""
+    profile = extract_souls_profile(souls_file)
+    console.print(
+        Panel(
+            "歡迎進入 `.souls` 引導式修改精靈！\n"
+            "每個步驟都會顯示目前設定與建議寫法，直接按 Enter 可保留原值；\n"
+            "儲存時系統會自動執行 LALR(1) 語法與安全邊界檢查，確保修改後一定能正常運行。",
+            title="Soul 引導式修改精靈",
+            border_style="cyan",
+        )
+    )
+
+    while True:
+        summary_table = Table(title=f"目前設定摘要 — {souls_file.name}")
+        summary_table.add_column("編號", style="cyan", justify="right")
+        summary_table.add_column("項目", style="bold")
+        summary_table.add_column("目前值")
+        summary_table.add_row("1", "建角模式與目標 (MODE / GOAL)", f"{profile.mode}｜{profile.goal or '（未設定）'}")
+        summary_table.add_row(
+            "2",
+            "角色設定 (名稱 / 身份 / 性格 / 風格 / 語言)",
+            f"{profile.character_name}｜{profile.role}｜{'、'.join(profile.traits)}｜{profile.language}",
+        )
+        summary_table.add_row(
+            "3",
+            "部署目標與安全邊界 (DEPLOY / SECURITY)",
+            f"target={profile.deploy_target}｜file={profile.file_access}｜tools={profile.external_tools}｜code={profile.code_execution}",
+        )
+        summary_table.add_row("4", "語法語言風格 (zh / en)", "純繁體中文（v0.1 風格）" if profile.syntax_mode == "zh" else "English (v0.1 Style)")
+        summary_table.add_row("5", "檢視 `.souls` 快速語法指引", "查看常用指令與安全規範")
+        summary_table.add_row("6", "儲存修改並驗證", "寫回檔案並執行編譯與語義檢查")
+        summary_table.add_row("0", "取消並返回", "不儲存任何變更")
+        console.print(summary_table)
+
+        choice = typer.prompt("請選擇要修改的項目編號", default="6").strip()
+
+        if choice == "1":
+            console.print(
+                "[dim]指引：AUTO（自動模式，由資料夾自動推導）｜GUIDED（引導模式，互動確認）｜GOAL_DRIVEN（目標導向，依指定任務建立角色）[/dim]"
+            )
+            new_mode = typer.prompt("建角模式 (AUTO / GUIDED / GOAL_DRIVEN)", default=profile.mode).strip().upper()
+            if new_mode in {"AUTO", "GUIDED", "GOAL_DRIVEN"}:
+                profile.mode = new_mode
+            else:
+                console.print("[yellow]輸入不在允許清單內，已保留原模式。[/yellow]")
+            profile.goal = typer.prompt("任務目標 (GOAL)", default=profile.goal).strip()
+
+        elif choice == "2":
+            console.print("[dim]指引：性格特質可用頓號「、」或逗號「,」分隔，例如：專業犀利、結構清晰、具建設性[/dim]")
+            profile.character_name = typer.prompt("角色名稱", default=profile.character_name).strip() or profile.character_name
+            profile.role = typer.prompt("角色身份定位", default=profile.role).strip() or profile.role
+            traits_raw = typer.prompt("性格特質", default="、".join(profile.traits)).strip()
+            if traits_raw:
+                profile.traits = [t.strip() for t in traits_raw.replace("、", ",").split(",") if t.strip()]
+            profile.speaking_style = typer.prompt("說話風格", default=profile.speaking_style).strip() or profile.speaking_style
+            profile.language = typer.prompt("主要回應語言", default=profile.language).strip() or profile.language
+
+        elif choice == "3":
+            console.print(
+                "[dim]指引：部署目標支援 LOCAL（本機）/ CLOUD（雲端）/ DEVICE（實體裝置）；安全邊界預設維持 Safe-by-Default。[/dim]"
+            )
+            new_deploy = typer.prompt("部署目標 (LOCAL / CLOUD / DEVICE)", default=profile.deploy_target).strip().upper()
+            if new_deploy in {"LOCAL", "CLOUD", "DEVICE"}:
+                profile.deploy_target = new_deploy
+            else:
+                console.print("[yellow]不支援的部署目標，已保留原設定。[/yellow]")
+            new_code_exec = typer.prompt("程式碼執行權限 (DISABLED / SANDBOXED)", default=profile.code_execution).strip().upper()
+            if new_code_exec in {"DISABLED", "SANDBOXED"}:
+                profile.code_execution = new_code_exec
+            else:
+                console.print("[yellow]依安全紅線（S016），僅允許 DISABLED 或 SANDBOXED，已保留原設定。[/yellow]")
+
+        elif choice == "4":
+            new_lang = typer.prompt("選擇 `.souls` 語法風格 (zh / en)", default=profile.syntax_mode).strip().lower()
+            if new_lang in {"zh", "en"}:
+                profile.syntax_mode = new_lang
+                console.print(f"[green]已切換為 `{'純中文' if new_lang == 'zh' else 'English'}` 風格（儲存時套用）。[/green]")
+
+        elif choice == "5":
+            console.print(
+                Panel(
+                    "• `從「./dir」建立靈魂。` ⇄ `CREATE SOUL FROM \"./dir\"`\n"
+                    "• `模式：` → `自動模式` / `引導模式` / `目標導向`\n"
+                    "• `轉換所有支援的文件。` + `格式：MARKDOWN` + `保留原始文件。`\n"
+                    "• `將資源分類為：` / `按照以下主題分類：`（僅安全複製，不動原檔）\n"
+                    "• `召喚角色 \"名稱\"` + `設定：`（身份 / 性格 / 說話風格 / 語言 / 記憶）\n"
+                    "• `部署：`（目標 = 本機 / 雲端 / 實體裝置）與 `安全：`（檔案存取 = 僅限讀取）",
+                    title=".souls v0.1+v0.2 語法快速指引",
+                    border_style="blue",
+                )
+            )
+
+        elif choice == "6":
+            try:
+                saved = save_guided_souls_profile(profile)
+                console.print(
+                    Panel(
+                        f"已成功儲存並通過 LALR(1) 語法與安全檢查！\n檔案路徑：`{saved}`",
+                        title="修改完成",
+                        border_style="green",
+                    )
+                )
+            except SoulError as exc:
+                _handle_soul_error(exc)
+            return
+
+        elif choice == "0":
+            console.print("[yellow]已取消修改，未變更原檔案。[/yellow]")
+            return
+
+
+@app.command("open")
+def cmd_open(
+    folder: Path = typer.Argument(..., help="要管理的目標資料夾路徑"),
+    action: Optional[str] = typer.Option(
+        None, "--action", "-a", help="非互動模式指定動作：run | edit | delete（無 `.souls` 時自動建立）"
+    ),
+    syntax: str = typer.Option("zh", "--syntax", "-s", help="自動建立時的語法風格：zh | en"),
+    goal: Optional[str] = typer.Option(None, "--goal", "-g", help="自動建立時的目標描述（可選）"),
+    name: Optional[str] = typer.Option(None, "--name", "-n", help="自動建立時的專案／角色名稱（可選）"),
+    deploy: str = typer.Option("local", "--deploy", "-d", help="自動建立時的部署目標：local | cloud | device"),
+    offline: bool = typer.Option(False, "--offline", help="執行時不探測本地模型服務"),
+    yes: bool = typer.Option(False, "--yes", "-y", help="刪除 Soul 專案時略過互動確認（僅刪 Soul 產物，絕不刪原始檔）"),
+) -> None:
+    """[智慧資料夾入口] 檢查資料夾是否有 `.souls`：無則自適應建立（含自動轉檔與分類）；有則選運行／引導修改／刪除專案。"""
+    try:
+        ws = folder.resolve()
+        souls_files = find_souls_files(ws)
+    except SoulError as exc:
+        _handle_soul_error(exc)
+        return
+
+    # 情況一：資料夾沒有 `.souls` → 自適應建立（探索 + 自動轉檔 + 安全分類 + 生成 .souls + 組裝）
+    if not souls_files:
+        console.print(
+            Panel(
+                f"目標資料夾：`{ws}`\n"
+                "尚未偵測到 `.souls` 檔案，將自動執行：\n"
+                "1. 探索資料夾資源與自動語言偵測\n"
+                "2. 自動轉換支援文件為 Markdown 並建立知識索引（保留原始檔）\n"
+                "3. Safe-by-Default 自動分類整理並產出資源報告\n"
+                "4. 生成 v0.1 簡潔風格的 `main.souls` 並組裝 `.soul_package`",
+                title="Soul 自適應建立啟動",
+                border_style="cyan",
+            )
+        )
+        try:
+            created = adaptive_create_soul(
+                ws,
+                syntax_mode=syntax,
+                goal=goal,
+                name=name,
+                deploy_target=deploy,
+            )
+        except SoulError as exc:
+            _handle_soul_error(exc)
+            return
+
+        conv = created.conversion
+        org = created.organization
+        console.print(
+            Panel(
+                f"專案與角色：[bold]{created.folder_result.entity.name}[/bold]（偵測語言：{created.language}）\n"
+                f"生成 `.souls`：`{created.souls_file}`\n"
+                f"Entity Package：`{created.package_dir}`\n"
+                f"自動轉檔：成功 {conv.succeeded} 檔｜跳過 {conv.skipped}｜失敗 {conv.failed}\n"
+                f"自動分類：安全複製 {org.total_entries} 檔（已驗證 {org.verified_count}｜待分類 {org.unclassified_count}｜憑證保護 {org.secret_protected_count}）｜資源報告：`{created.resource_report_path}`\n\n"
+                f"[bold cyan]下一步：[/bold cyan]\n"
+                f"• 再次執行 `soul open \"{ws}\"` 即可選擇「運行 / 引導修改 / 刪除專案」\n"
+                f"• 立即開聊：`soul chat \"{created.package_dir}\"`",
+                title="Soul 自適應建立完成",
+                border_style="green",
+            )
+        )
+        return
+
+    # 情況二：資料夾已有 `.souls` → 顯示專案概況並提供 運行 / 引導修改 / 安全刪除
+    target_souls = souls_files[0]
+    if len(souls_files) > 1 and action is None:
+        console.print("[bold cyan]偵測到多個 `.souls` 檔案：[/bold cyan]")
+        for idx, p in enumerate(souls_files, start=1):
+            console.print(f"  [{idx}] {p.relative_to(ws)}")
+        pick = typer.prompt("請輸入要操作的檔案編號", default="1").strip()
+        if pick.isdigit() and 1 <= int(pick) <= len(souls_files):
+            target_souls = souls_files[int(pick) - 1]
+
+    try:
+        profile = extract_souls_profile(target_souls)
+    except SoulError as exc:
+        _handle_soul_error(exc)
+        return
+
+    console.print(
+        Panel(
+            f"目標資料夾：`{ws}`\n"
+            f"偵測到 `.souls`：`{target_souls}`\n"
+            f"專案名稱：[bold]{profile.project_name}[/bold]｜角色：[cyan]{profile.character_name}[/cyan]\n"
+            f"建角模式：{profile.mode}｜部署目標：{profile.deploy_target}｜語言：{profile.language}",
+            title="已偵測到現有 Soul 專案",
+            border_style="blue",
+        )
+    )
+
+    chosen = action.lower().strip() if action else ""
+    if not chosen:
+        console.print("[bold]請選擇操作：[/bold]")
+        console.print("  [1] 運行 `.souls` 專案（Run）")
+        console.print("  [2] 修改 `.souls`（互動式引導修改精靈）")
+        console.print("  [3] 刪除 Soul 專案（僅清除 Soul 產物，保留所有原始檔案）")
+        console.print("  [4] 離開（Exit）")
+        raw_choice = typer.prompt("請輸入編號 (1/2/3/4)", default="1").strip()
+        choice_map = {"1": "run", "2": "edit", "3": "delete", "4": "exit"}
+        chosen = choice_map.get(raw_choice, raw_choice.lower())
+
+    if chosen == "run":
+        try:
+            ir = compile_file(target_souls)
+            runtime = SoulRuntime(probe_local_models=not offline)
+            res = runtime.execute_ir(ir, base_dir=ws)
+        except SoulError as exc:
+            _handle_soul_error(exc)
+            return
+
+        passed = sum(1 for v in res.verifications if v.passed)
+        total_v = len(res.verifications)
+        console.print(
+            Panel(
+                f"專案名稱：[bold]{res.project_name or target_souls.name}[/bold]\n"
+                f"最終狀態：[cyan]{res.final_state}[/cyan]\n"
+                f"輸出目錄：`{res.output_dir}`\n"
+                f"角色：{list(res.characters.keys()) or '無'}｜驗證通過：{passed}/{total_v}",
+                title="soul open — 運行完成",
+                border_style="green",
+            )
+        )
+        return
+
+    if chosen == "edit":
+        _run_guided_edit_wizard(target_souls)
+        return
+
+    if chosen == "delete":
+        artifacts = list_soul_project_artifacts(ws)
+        if not artifacts:
+            console.print("[yellow]未發現可刪除的 Soul 專案產物。[/yellow]")
+            return
+
+        listing = "\n".join(f"  • {item.relative_to(ws)}{'/' if item.is_dir() else ''}" for item in artifacts)
+        console.print(
+            Panel(
+                f"以下 Soul 專案產物將被移除（[bold green]您的原始檔案與文件將 100% 保留不受影響[/bold green]）：\n{listing}",
+                title="安全刪除 Soul 專案確認",
+                border_style="red",
+            )
+        )
+        confirmed = yes or typer.confirm("確定要刪除上述 Soul 專案產物嗎？", default=False)
+        if not confirmed:
+            console.print("[yellow]已取消刪除操作。[/yellow]")
+            return
+
+        removed = delete_soul_project(ws)
+        console.print(
+            Panel(
+                f"已安全移除 {len(removed)} 項 Soul 專案產物，原始資料夾文件完好無損。",
+                title="刪除完成",
+                border_style="green",
+            )
+        )
+        return
+
+    if chosen == "exit":
+        console.print("[dim]已離開 soul open。[/dim]")
+        return
+
+    console.print(f"[red]不支援的操作：`{chosen}`，請使用 run | edit | delete。[/red]")
+    raise typer.Exit(code=1)
 
 
 @app.command("mcp")

@@ -36,12 +36,18 @@ class NormalizationResult:
 # 注意：所有規則皆僅作用於去除了前導縮排與行尾註解後的指令本體
 _STATEMENT_RULES: list[tuple[re.Pattern[str], str]] = [
     # --- 0. v0.2 Folder-to-Soul 核心指令（CREATE SOUL FROM）---
+    (re.compile(r'^(?:專案|計畫)\s*(".*")$'), r"PROJECT \1"),
     (re.compile(r'^(?:從|由)\s*(".*")\s*(?:建立靈魂|降靈建立角色|降靈|建立角色)$'), r"CREATE SOUL FROM \1"),
     (re.compile(r'^(?:建立靈魂|建立\s*SOUL)\s*(".*")$', re.IGNORECASE), r"CREATE SOUL FROM \1"),
     (re.compile(r"^CREATE\s+SOUL\s+FROM\s+(\".*\")$", re.IGNORECASE), r"CREATE SOUL FROM \1"),
     (re.compile(r"^(?:模式|建角模式)\s*:$"), "MODE:"),
     (re.compile(r"^(?:推導|理解分析|解讀)\s*:$"), "INTERPRET:"),
     (re.compile(r"^(?:審閱|人工審閱|確認規則)\s*:$"), "REVIEW:"),
+    (re.compile(r"^(?:角色|角色設定)\s*:$"), "CHARACTER:"),
+    (re.compile(r"^(?:代理|代理設定)\s*:$"), "AGENT:"),
+    (re.compile(r"^(?:模型|模型設定)\s*:$"), "MODEL:"),
+    (re.compile(r"^(?:記憶|記憶設定)\s*:$"), "MEMORY:"),
+    (re.compile(r"^(?:知識|知識設定)\s*:$"), "KNOWLEDGE:"),
     (re.compile(r"^(?:部署|部署目標)\s*:$"), "DEPLOY:"),
     (re.compile(r"^(?:安全|安全設定|權限設定)\s*:$"), "SECURITY:"),
     (re.compile(r"^(?:組裝靈魂|建立靈魂個體)$"), "ASSEMBLE SOUL"),
@@ -183,23 +189,123 @@ _ITEM_SYNONYMS: dict[str, str] = {
     # 工具類
     "工具": "TOOLS",
     "tools": "TOOLS",
+    # v0.2 建角模式
+    "自動模式": "AUTO",
+    "自動": "AUTO",
+    "引導模式": "GUIDED",
+    "引導": "GUIDED",
+    "目標導向": "GOAL_DRIVEN",
+    "目標驅動": "GOAL_DRIVEN",
+    # v0.2 證據導向推導維度（INTERPRET）
+    "身份": "IDENTITY",
+    "身分": "IDENTITY",
+    "角色身份": "IDENTITY",
+    "人格": "PERSONALITY",
+    "性格": "PERSONALITY",
+    "知識": "KNOWLEDGE",
+    "知識領域": "KNOWLEDGE",
+    "能力": "CAPABILITIES",
+    "工具能力": "CAPABILITIES",
+    "關係": "RELATIONSHIPS",
+    "資源關係": "RELATIONSHIPS",
+    # v0.2 人工審閱規則（REVIEW）
+    "需要使用者確認": "REQUIRE_USER_CONFIRMATION",
+    "需使用者確認": "REQUIRE_USER_CONFIRMATION",
+    "顯示證據": "SHOW_EVIDENCE",
+    "顯示推導證據": "SHOW_EVIDENCE",
+    "允許覆寫": "ALLOW_OVERRIDE",
+    "允許使用者覆寫": "ALLOW_OVERRIDE",
 }
 
 # 屬性賦值左側鍵名的中文對照表
 _PROPERTY_KEY_SYNONYMS: dict[str, str] = {
     "身份": "type",
+    "身分": "type",
     "類型": "type",
     "性格": "personality",
     "人格": "personality",
     "特質": "traits",
+    "說話風格": "speaking_style",
+    "語氣風格": "speaking_style",
     "語言": "language",
+    "記憶": "memory",
+    "記憶模式": "memory",
     "名稱": "name",
     "來源": "source",
     "目標": "goal",
+    "部署目標": "target",
+    "離線可用": "offline_capable",
     "啟用": "enabled",
+    "自主層級": "autonomy",
+    "自主性": "autonomy",
     "供應商": "provider",
+    "自動備援": "fallback",
+    "備援": "fallback",
+    "檔案存取": "file_access",
+    "外部工具": "external_tools",
+    "程式碼執行": "code_execution",
+    "需要確認": "require_confirmation",
+    "允許編輯": "allow_edit",
     "策略": "strategy",
     "上限": "max",
+}
+
+# 僅針對標準枚舉／布林屬性鍵執行中文右側值正規化（避免誤改自由文字欄位）
+_ENUM_VALUE_KEYS: set[str] = {
+    "target",
+    "goal",
+    "file_access",
+    "external_tools",
+    "code_execution",
+    "autonomy",
+    "memory",
+    "provider",
+    "mode",
+    "enable",
+    "enabled",
+    "fallback",
+    "offline_capable",
+    "require_confirmation",
+    "allow_edit",
+}
+
+_ENUM_VALUE_SYNONYMS: dict[str, str] = {
+    "本機": "LOCAL",
+    "雲端": "CLOUD",
+    "實體裝置": "DEVICE",
+    "裝置": "DEVICE",
+    "僅限讀取": "READ_ONLY",
+    "唯讀": "READ_ONLY",
+    "需人工審批": "REQUIRE_APPROVAL",
+    "需要審批": "REQUIRE_APPROVAL",
+    "停用": "DISABLED",
+    "禁止": "DISABLED",
+    "沙盒": "SANDBOXED",
+    "沙盒模式": "SANDBOXED",
+    "監督模式": "SUPERVISED",
+    "受監督": "SUPERVISED",
+    "手動模式": "MANUAL",
+    "持久化": "PERSISTENT",
+    "持久記憶": "PERSISTENT",
+    "自動": "AUTO",
+}
+
+_BOOL_VALUE_KEYS: set[str] = {
+    "enable",
+    "enabled",
+    "fallback",
+    "offline_capable",
+    "require_confirmation",
+    "allow_edit",
+}
+
+_BOOL_VALUE_SYNONYMS: dict[str, str] = {
+    "是": "true",
+    "開啟": "true",
+    "啟用": "true",
+    "否": "false",
+    "關閉": "false",
+    "停用": "false",
 }
 
 # 不區分大小寫時需正規化為大寫的核心保留字（作為行首第一個 token）
@@ -356,6 +462,14 @@ def _normalize_assignment(body: str) -> str | None:
     # 規格書 4.5：屬性名稱建議統一為小寫識別符號（除非已全大寫常數如 MAX）
     if canonical_key.isascii():
         canonical_key = canonical_key.lower()
+
+    # 針對標準枚舉／布林屬性鍵，將中文右側值安全正規化為 Canonical 識別詞
+    unquoted = right[1:-1] if len(right) >= 2 and right.startswith('"') and right.endswith('"') else right
+    if canonical_key in _BOOL_VALUE_KEYS and unquoted in _BOOL_VALUE_SYNONYMS:
+        right = _BOOL_VALUE_SYNONYMS[unquoted]
+    elif canonical_key in _ENUM_VALUE_KEYS and unquoted in _ENUM_VALUE_SYNONYMS:
+        right = _ENUM_VALUE_SYNONYMS[unquoted]
+
     return f"{canonical_key} = {right}"
 
 
