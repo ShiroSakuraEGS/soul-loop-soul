@@ -37,3 +37,6 @@ Thumbs.db
 .vscode/
 *.spec.bak
 soul.spec
+
+# 本地私藏 UI/UX 設計 Skill 參考庫（僅本機存放，絕不上傳 GitHub）
+local_uiux_skills/

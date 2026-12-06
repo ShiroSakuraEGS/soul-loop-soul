@@ -3,492 +3,273 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Soul Loop Soul（自循環降靈）— AI 角色與代理編排程式語言</title>
+  <title>Soul Loop Soul（自循環降靈）— .souls AI 編排語言</title>
   <meta
     name="description"
-    content="Soul Loop Soul（.souls）是以 AI Character 與 AI Agent 為核心的跨語言程式語言與執行架構。Give intelligence a structure. Give structure a life."
+    content="Soul Loop Soul（自循環降靈 .souls）：專為 AI Character 與 AI Agent 打造的雙語確定性編排語言、Runtime 與官方 MCP Server。"
   />
-  <link rel="icon" type="image/svg+xml" href="assets/soul-logo.svg" />
+  <!-- 純程式 SVG Favicon，不依賴任何點陣圖 -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070A10'/%3E%3Cpath d='M13 32C13 24.5 19 20 25 24C28.5 26.3 30.5 29.5 32 32C33.5 34.5 35.5 37.7 39 40C45 44 51 39.5 51 32C51 24.5 45 20 39 24C35.5 26.3 33.5 29.5 32 32C30.5 34.5 28.5 37.7 25 40C19 44 13 39.5 13 32Z' stroke='%2322D3EE' stroke-width='3.5' fill='none'/%3E%3Cpath d='M32 21L38 32L32 43L26 32Z' fill='%23818CF8'/%3E%3C/svg%3E"
+  />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700;800&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- 置頂導覽列 -->
-  <header class="navbar">
-    <div class="container nav-inner">
-      <a class="brand-link" href="#top" aria-label="Soul Loop Soul 首頁">
-        <img class="brand-logo" src="assets/soul-logo.svg" alt="Soul Loop Soul 標誌" />
+  <!-- 1. 極簡導覽列（Logo 全以內嵌 SVG 程式繪製） -->
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top" aria-label="Soul Loop Soul 首頁">
+        <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="60" height="60" rx="14" fill="#0C111C" stroke="rgba(255,255,255,0.12)" stroke-width="1.5" />
+          <path
+            d="M13 32C13 24.5 19 20 25 24C28.2 26.1 30.5 29.5 32 32C33.5 34.5 35.8 37.9 39 40C45 44 51 39.5 51 32C51 24.5 45 20 39 24C35.8 26.1 33.5 29.5 32 32C30.5 34.5 28.2 37.9 25 40C19 44 13 39.5 13 32Z"
+            stroke="url(#navLoopGrad)"
+            stroke-width="3.2"
+            stroke-linecap="round"
+          />
+          <path d="M32 20L38.5 32L32 44L25.5 32L32 20Z" fill="url(#navCoreGrad)" fill-opacity="0.28" stroke="#22D3EE" stroke-width="1.6" />
+          <circle cx="32" cy="32" r="2.2" fill="#F4F7FB" />
+          <defs>
+            <linearGradient id="navLoopGrad" x1="13" y1="32" x2="51" y2="32" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#22D3EE" />
+              <stop offset="0.5" stop-color="#818CF8" />
+              <stop offset="1" stop-color="#22D3EE" />
+            </linearGradient>
+            <linearGradient id="navCoreGrad" x1="32" y1="20" x2="32" y2="44" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#22D3EE" />
+              <stop offset="1" stop-color="#818CF8" />
+            </linearGradient>
+          </defs>
+        </svg>
         <span>Soul Loop Soul</span>
-        <span class="brand-sub">v0.1 · MIT</span>
+        <span class="brand-ver">v0.1 · MIT</span>
       </a>
 
-      <nav aria-label="主導覽選單">
-        <ul class="nav-links">
-          <li><a href="#philosophy">設計哲學</a></li>
-          <li><a href="#playground">雙語語法展示</a></li>
-          <li><a href="#mcp-grimoire">官方 MCP</a></li>
-          <li><a href="#architecture">三層架構與自循環</a></li>
-          <li><a href="#codebase">程式碼導覽</a></li>
-          <li><a href="#install">安裝與發佈</a></li>
+      <nav aria-label="主導覽">
+        <ul class="nav">
+          <li><a href="#syntax">雙語語法</a></li>
+          <li><a href="#architecture">架構與原始碼</a></li>
+          <li><a href="#mcp">官方 MCP</a></li>
+          <li><a href="#install">安裝</a></li>
         </ul>
       </nav>
 
-      <div class="nav-actions">
-        <a class="btn btn-ghost" href="https://github.com/ShiroSakuraEGS/soul-loop-soul" target="_blank" rel="noopener noreferrer">GitHub 原始碼</a>
-        <a class="btn btn-primary" href="https://github.com/ShiroSakuraEGS/soul-loop-soul/releases/latest" target="_blank" rel="noopener noreferrer">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line x1="12" y1="15" x2="12" y2="3" />
-          </svg>
-          下載 soul.exe
+      <div class="nav-right">
+        <a
+          class="btn btn-outline btn-sm"
+          href="https://github.com/ShiroSakuraEGS/soul-loop-soul"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub
+        </a>
+        <a
+          class="btn btn-primary btn-sm"
+          href="https://pypi.org/project/soul-loop-soul/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          PyPI
         </a>
       </div>
     </div>
   </header>
 
   <main id="top">
-    <!-- Hero 首屏 -->
+    <!-- 2. 極簡 Hero 首屏：左清晰文字 + 右純 Coding HiDPI Canvas 幾何自循環視覺 -->
     <section class="hero">
-      <div class="hero-bg-art" aria-hidden="true"></div>
-      <div class="container hero-grid">
+      <div class="wrap hero-grid">
         <div>
-          <div class="hero-pill">
-            <span class="hero-pill-dot" aria-hidden="true"></span>
-            <span>Open Source · MIT License · .souls Language v0.1.0</span>
+          <div class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span>自循環降靈 · .souls AI Orchestration DSL</span>
           </div>
 
-          <h1>
-            <span class="gradient-text">讓智能有形，讓角色有魂，</span><br />
-            讓任務持續運行。
-          </h1>
-
-          <p class="hero-slogan">Give intelligence a structure. Give structure a life.</p>
-
-          <p class="hero-desc">
-            <strong>Soul Loop Soul（自循環降靈）</strong>是專為 <strong>AI Character</strong> 與 <strong>AI Agent</strong>
-            設計的跨語言程式語言與執行引擎。您不需要從零重寫 AI 系統，只要一份確定性的 <code>.souls</code>
-            程式，就能自動探索資料夾中的 Prompt、模型、API、MCP、知識與記憶，安全轉換並組裝為可持續運行的智能個體。
+          <h1>讓智能有形，讓角色有魂，<br />讓任務持續運行。</h1>
+          <p class="hero-en">Give intelligence a structure. Give structure a life.</p>
+          <p class="hero-lead">
+            <strong>Soul Loop Soul</strong> 是一門以 <strong>AI Character</strong> 與 <strong>AI Agent</strong>
+            為核心的雙語領域程式語言。無須從零重寫 AI 系統，透過確定性 <code>.souls</code>
+            語法即可安全探索資料夾內的 Prompt、模型、API、MCP、知識與記憶，自動轉換並降靈組裝為持續運行的智能個體。
           </p>
 
-          <div class="hero-cta-group">
-            <a class="btn btn-primary" href="#playground">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#syntax">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <polyline points="16 18 22 12 16 6" />
                 <polyline points="8 6 2 12 8 18" />
               </svg>
-              互動體驗雙語語法
+              試看雙語編譯
             </a>
-            <a class="btn btn-secondary" href="https://github.com/ShiroSakuraEGS/soul-loop-soul/releases/latest" target="_blank" rel="noopener noreferrer">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
-                <line x1="8" y1="21" x2="16" y2="21" />
-                <line x1="12" y1="17" x2="12" y2="21" />
-              </svg>
-              下載免安裝 soul.exe
+            <a class="btn btn-outline" href="#install">
+              安裝 pip / soul.exe
             </a>
-            <a class="btn btn-ghost" href="https://github.com/ShiroSakuraEGS/soul-loop-soul" target="_blank" rel="noopener noreferrer">
-              前往 GitHub 倉庫
+            <a class="btn btn-outline" href="#mcp">
+              接入 soul-mcp
             </a>
           </div>
 
-          <div class="hero-metrics">
-            <div class="metric-card">
-              <div class="metric-val">LALR(1)</div>
-              <div class="metric-label">零衝突確定性文法</div>
-            </div>
-            <div class="metric-card">
-              <div class="metric-val">10+ 格式</div>
-              <div class="metric-label">自動轉 AI-Markdown</div>
-            </div>
-            <div class="metric-card">
-              <div class="metric-val">5 層備援</div>
-              <div class="metric-label">Gemma 4 / Gemini 防彈鏈</div>
-            </div>
-            <div class="metric-card">
-              <div class="metric-val">21 / 21</div>
-              <div class="metric-label">核心自動化測試全過</div>
-            </div>
+          <div class="spec-strip">
+            <span><strong>LALR(1)</strong> 零衝突文法</span>
+            <span><strong>10+</strong> 格式轉 Markdown</span>
+            <span><strong>Safe Copy</strong> 原檔零改動</span>
+            <span><strong>28/28</strong> 自動化測試通過</span>
           </div>
         </div>
 
-        <div class="hero-visual-panel">
-          <div class="hero-emblem-card">
-            <img
-              class="hero-emblem-img"
-              src="assets/soul-logo-mark.jpg"
-              alt="Soul Loop Soul 莫比烏斯靈魂結晶品牌徽章"
-            />
-            <div class="hero-emblem-meta">
-              <h2>Soul Loop Soul · 自循環降靈</h2>
-              <p>將分散的提示詞、知識、工具與模型以工程化結構重新組裝，支援繁中、簡中與英文混寫，共構一致 Canonical IR。</p>
-            </div>
-          </div>
-
-          <div class="terminal-preview" aria-label="CLI 執行預覽">
-            <div class="terminal-bar">
-              <div class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-              <span>PowerShell — soul run examples/main_zh.souls --offline</span>
-            </div>
-            <pre class="terminal-body"><span class="t-cmd">$ soul discover examples/sample_ai_project</span>
-<span class="t-ok">✔ 掃描完成：共 12 檔 ｜ 跨檔案關聯 11 條 ｜ 重複檔 1 組</span>
-  RES-0001  api_config.json      <span class="t-warn">[API · SECRET 已預警]</span>
-  RES-0002  character_profile.md <span class="t-ok">[CHARACTER · 0.95]</span>
-  RES-0008  mcp_research_tool.py <span class="t-warn">[MCP · UNTRUSTED_CODE]</span>
-  RES-0010  model_config.yaml    <span class="t-ok">[MODEL · 1.00]</span>
-  RES-0012  system_prompt.md     <span class="t-ok">[SYSTEM_PROMPT · 1.00]</span>
-
-<span class="t-cmd">$ soul run examples/main_zh.souls --offline</span>
-<span class="t-ok">✔ Safe Copy &amp; SHA-256 驗證通過（原始檔零改動）</span>
-<span class="t-ok">✔ 已組裝角色 Aiko → assembled/characters/aiko.json</span>
-<span class="t-dim">ℹ 離線模式誠實回報：尚缺模型連線，就緒後可執行 soul chat Aiko</span></pre>
+        <!-- 純程式碼繪製：自循環莫比烏斯幾何核心 Canvas -->
+        <div class="hero-canvas-frame">
+          <canvas
+            id="soul-loop-canvas"
+            role="img"
+            aria-label="Soul Loop Soul 純程式碼繪製之自循環莫比烏斯軌道與靈魂結晶幾何視覺"
+          ></canvas>
+          <div class="canvas-caption">
+            <span>SOUL LOOP // LIVE PROCEDURAL GEOMETRY</span>
+            <span>PURE CANVAS + SVG</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 核心哲學三柱 -->
-    <section id="philosophy" class="section">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-eyebrow">Core Philosophy</span>
-          <h2 class="section-title">重建，而非重複造輪子</h2>
-          <p class="section-subtitle">
-            Soul Loop Soul 的目標不是取代 Python 或從頭訓練 LLM，而是讓既有的智能資源透過「結構先於智能」成為可維護、可驗證、可持續運作的系統。
-          </p>
+    <!-- 3. 互動式雙語語法 × Canonical IR 對照工作台 -->
+    <section id="syntax" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">01 / Bilingual Deterministic Syntax</span>
+            <h2>中文、英文、混寫，共構一致的 Canonical IR</h2>
+            <p>切換下方四組真實 <code>.souls</code> 程式，即時對照零衝突 LALR(1) 編譯出的內部語義表示與執行輸出。</p>
+          </div>
+
+          <div class="tabs" role="tablist" aria-label="切換 .souls 語法範例">
+            <button class="tab active" role="tab" aria-selected="true" data-example="zh">中文 (Mode A)</button>
+            <button class="tab" role="tab" aria-selected="false" data-example="en">英文 (Mode B)</button>
+            <button class="tab" role="tab" aria-selected="false" data-example="mixed">混寫 (Mode C)</button>
+            <button class="tab" role="tab" aria-selected="false" data-example="entities">Multi-Agent</button>
+          </div>
         </div>
 
-        <div class="pillars-grid">
-          <article class="pillar-card">
-            <div class="pillar-icon-wrap" aria-hidden="true">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2" />
-                <line x1="12" y1="22" x2="12" y2="15.5" />
-                <polyline points="22 8.5 12 15.5 2 8.5" />
-              </svg>
+        <div class="split">
+          <div class="pane">
+            <div class="pane-bar">
+              <span class="pane-label" id="source-filename">examples/main_zh.souls</span>
+              <button class="btn btn-outline btn-sm" id="copy-source-btn" type="button">複製</button>
             </div>
-            <h3>Soul｜結構化個體模型</h3>
-            <p>
-              嚴格區分 <strong>AI Character</strong>（身份、人格、背景、記憶與互動連續性）與
-              <strong>AI Agent</strong>（目標、能力、工具與自主工作流），讓每一個資源皆有明確歸屬與可追溯來源。
-            </p>
-          </article>
+            <pre class="code-view" id="souls-source-view"></pre>
+          </div>
 
-          <article class="pillar-card">
-            <div class="pillar-icon-wrap" aria-hidden="true">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 12a9 9 0 0 1-9 9m9-9a9 9 0 0 0-9-9m9 9H3m9 9a9 9 0 0 1-9-9m9 9c1.66 0 3-4.03 3-9s-1.34-9-3-9m0 18c-1.66 0-3-4.03-3-9s1.34-9 3-9" />
-              </svg>
+          <div class="pane">
+            <div class="pane-bar">
+              <div class="tabs" role="tablist" aria-label="切換右側輸出">
+                <button class="tab active" role="tab" aria-selected="true" data-output="ir">Canonical IR</button>
+                <button class="tab" role="tab" aria-selected="false" data-output="runtime">終端實測</button>
+              </div>
+              <button class="btn btn-outline btn-sm" id="copy-output-btn" type="button">複製</button>
             </div>
-            <h3>Loop｜受控自循環執行</h3>
-            <p>
-              內建 15 種標準狀態機（<code>IDLE → DISCOVERING → READY → STOPPED</code>），所有循環強制綁定次數、時間、Token、成本與錯誤上限，徹底杜絕失控的無限模型呼叫。
-            </p>
-          </article>
-
-          <article class="pillar-card">
-            <div class="pillar-icon-wrap" aria-hidden="true">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                <polyline points="9 12 11 14 15 10" />
-              </svg>
-            </div>
-            <h3>Safe by Default｜安全底線內建</h3>
-            <p>
-              預設唯讀掃描與安全複製（<code>COPY → VERIFY</code>），自動遮蔽明文 API Key、標記外部 Prompt Injection 邊界，並以錯誤碼 <code>S016</code> 預設封鎖未審查外部程式碼自動執行。
-            </p>
-          </article>
+            <pre class="code-view" id="ir-output-view"></pre>
+          </div>
         </div>
+
+        <div class="note-line" id="equivalence-note"></div>
       </div>
     </section>
 
-    <!-- 互動式雙語語法 × Canonical IR 展示器 -->
-    <section id="playground" class="section">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-eyebrow">Interactive Language Showcase</span>
-          <h2 class="section-title">中、英、混寫三種模式，共構一致的 Canonical IR</h2>
-          <p class="section-subtitle">
-            切換下方不同語法風格的 <code>.souls</code> 原始碼，即時觀察詞法正規化與嚴格 LALR(1) 解析器如何將中文與英文編譯為完全等價的確定性內部指令。
-          </p>
-        </div>
-
-        <div class="showcase-controls">
-          <div class="tab-group" role="tablist" aria-label="切換 .souls 語法模式">
-            <button class="tab-btn active" role="tab" aria-selected="true" data-example="zh">中文語法 (Mode A)</button>
-            <button class="tab-btn" role="tab" aria-selected="false" data-example="en">英文語法 (Mode B)</button>
-            <button class="tab-btn" role="tab" aria-selected="false" data-example="mixed">中英混合 (Mode C)</button>
-            <button class="tab-btn" role="tab" aria-selected="false" data-example="entities">進階實體區塊</button>
-          </div>
-
-          <div class="equivalence-badge" id="equivalence-note">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-            <span>Mode A 與 Mode B 編譯後產生完全一致的 15 步 Canonical IR</span>
-          </div>
-        </div>
-
-        <div class="split-workbench">
-          <!-- 左側：.souls 原始碼 -->
-          <div class="code-pane">
-            <div class="pane-header">
-              <div class="pane-title">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                  <polyline points="14 2 14 8 20 8" />
-                </svg>
-                <span id="source-filename">examples/main_zh.souls</span>
-              </div>
-              <button class="btn btn-ghost" id="copy-source-btn" type="button">複製語法</button>
-            </div>
-            <pre class="pane-code" id="souls-source-view"></pre>
-          </div>
-
-          <!-- 右側：Canonical IR / Runtime 實測輸出 -->
-          <div class="code-pane">
-            <div class="pane-header">
-              <div class="tab-group" role="tablist" aria-label="切換右側輸出檢視">
-                <button class="tab-btn active" role="tab" aria-selected="true" data-output="ir">Canonical IR (JSON)</button>
-                <button class="tab-btn" role="tab" aria-selected="false" data-output="runtime">執行期實測輸出</button>
-              </div>
-              <button class="btn btn-ghost" id="copy-output-btn" type="button">複製輸出</button>
-            </div>
-            <pre class="pane-code" id="ir-output-view"></pre>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 官方 MCP Server（soul-mcp）中英雙語展示區 -->
-    <section id="mcp-grimoire" class="section">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-eyebrow">Official MCP Server · soul-mcp · Bilingual ZH / EN</span>
-          <h2 class="section-title">自循環降靈官方 MCP（<code>soul-mcp</code>）— 讓所有 AI 按框架設計與操作</h2>
-          <p class="section-subtitle">
-            支援 <strong>Antigravity、Claude Desktop、Cursor、Windsurf</strong> 等所有標準 MCP 客戶端。
-            延續「自循環降靈」冷靜精密的終端格調，支援中／英雙語回應，強制鎖定 Workspace 安全結界、LALR(1) 迴路校驗與遞迴憑證遮蔽。
-          </p>
-        </div>
-
-        <div class="showcase-controls">
-          <div class="tab-group" role="tablist" aria-label="切換 MCP 展示語系">
-            <button class="tab-btn active" role="tab" aria-selected="true" data-mcp-lang="both">中英雙語 (Both)</button>
-            <button class="tab-btn" role="tab" aria-selected="false" data-mcp-lang="zh">繁體中文 (ZH)</button>
-            <button class="tab-btn" role="tab" aria-selected="false" data-mcp-lang="en">English (EN)</button>
-          </div>
-          <div class="equivalence-badge">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            </svg>
-            <span>8 Resources × 7 Tools × 4 Prompts · Workspace 安全結界</span>
-          </div>
-        </div>
-
-        <div class="split-workbench">
-          <!-- 左側：MCP 接入設定 -->
-          <div class="code-pane">
-            <div class="pane-header">
-              <div class="pane-title">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <circle cx="12" cy="12" r="3" />
-                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                </svg>
-                <span>mcpServers 接入設定（Antigravity / Claude / Cursor）</span>
-              </div>
-              <button class="btn btn-ghost" id="copy-mcp-config-btn" type="button">複製設定</button>
-            </div>
-            <pre class="pane-code" id="mcp-config-view"></pre>
-          </div>
-
-          <!-- 右側：MCP 工具回應實況 -->
-          <div class="code-pane">
-            <div class="pane-header">
-              <div class="tab-group" role="tablist" aria-label="切換 MCP 工具預覽">
-                <button class="tab-btn active" role="tab" aria-selected="true" data-mcp-tool="discover">資源探索</button>
-                <button class="tab-btn" role="tab" aria-selected="false" data-mcp-tool="forge">藍圖鍛造</button>
-                <button class="tab-btn" role="tab" aria-selected="false" data-mcp-tool="verify">結界校驗</button>
-              </div>
-              <span style="font-family: var(--font-mono); font-size: 0.76rem; color: var(--accent-cyan);">JSON-RPC / stdio</span>
-            </div>
-            <pre class="pane-code" id="mcp-response-view"></pre>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 三層架構與互動式自循環引擎 -->
+    <!-- 4. 純 Coding SVG 三層系統架構 + 原始碼導覽 -->
     <section id="architecture" class="section">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-eyebrow">System Architecture &amp; Loop Engine</span>
-          <h2 class="section-title">三層解耦架構 × 九階段自循環管線</h2>
-          <p class="section-subtitle">
-            語言解析、執行期引擎與硬體資源調度各司其職；點擊下方自循環節點或啟動自動播放，深入檢視每個階段如何運作與防護。
-          </p>
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">02 / Architecture &amp; Codebase</span>
+            <h2>三層解耦架構與原始碼結構（<code>src/soul_lang/</code>）</h2>
+            <p>以下系統圖完全以內嵌 SVG 繪製；點選下方任一模組即可閱讀真實核心程式碼與安全設計。</p>
+          </div>
         </div>
 
-        <div class="arch-hero-grid">
-          <div class="arch-image-frame">
-            <img
-              src="assets/soul-architecture-art.jpg"
-              alt="Soul Loop Soul 三層系統架構視覺插畫：語言層、執行期自循環引擎與資源調度層"
+        <!-- 純 Coding 繪製三層架構與自循環 SVG 圖 -->
+        <div class="arch-svg-card">
+          <svg class="arch-svg" viewBox="0 0 960 220" fill="none" role="img" aria-label="Soul Loop Soul 三層系統架構與自循環流向圖">
+            <!-- 連線與流動光點 -->
+            <path class="flow-line" d="M290 110 H330" stroke="#22D3EE" stroke-width="1.8" />
+            <path class="flow-line" d="M630 110 H670" stroke="#818CF8" stroke-width="1.8" />
+            <!-- 自循環回授弧線（Loop） -->
+            <path
+              class="flow-line"
+              d="M810 170 C810 206, 150 206, 150 170"
+              stroke="rgba(34,211,238,0.45)"
+              stroke-width="1.4"
             />
-          </div>
+            <text x="480" y="206" text-anchor="middle" fill="#8A99B0" font-family="JetBrains Mono, monospace" font-size="11">
+              SELF-LOOP FEEDBACK · 15 STATES · BOUNDED BY S014
+            </text>
 
-          <div class="arch-layers-list">
-            <div class="layer-card">
-              <span class="layer-tag">LAYER 1 · LANGUAGE LAYER</span>
-              <h3>詞法正規化 → LALR(1) Parser → AST → Canonical IR</h3>
-              <p>
-                將繁中、簡中、英文與全形標點透過確定性規則轉換，以零衝突 Lark 文法解析並執行靜態型別與 Secret 外洩檢查。
-              </p>
-            </div>
-            <div class="layer-card l2">
-              <span class="layer-tag">LAYER 2 · SOUL RUNTIME &amp; LOOP ENGINE</span>
-              <h3>四層探索 × 多格式轉 Markdown × 安全整理 × 角色組裝</h3>
-              <p>
-                以 15 狀態 Loop 控制器驅動探索、轉換、整理、組裝、連接與驗證，確保每一步都有 SHA-256 驗證與狀態持久化。
-              </p>
-            </div>
-            <div class="layer-card l3">
-              <span class="layer-tag">LAYER 3 · MODEL &amp; RESOURCE ORCHESTRATOR</span>
-              <h3>多模型防彈適配 × 7 種硬體排程策略</h3>
-              <p>
-                支援 Gemini / Gemma 4 五層自動備援鏈、OpenAI 與本地 Ollama；依據 <code>BALANCED</code>、<code>LOCAL_FIRST</code>、<code>PRIVACY_FIRST</code> 等策略安全分派運算資源。
-              </p>
-            </div>
-          </div>
+            <!-- Layer 1 -->
+            <g>
+              <rect x="20" y="34" width="270" height="136" rx="12" fill="#090D16" stroke="rgba(34,211,238,0.45)" stroke-width="1.2" />
+              <text x="40" y="64" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">LAYER 1 · LANGUAGE ENGINE</text>
+              <text x="40" y="92" fill="#F4F7FB" font-family="Inter, Noto Sans TC, sans-serif" font-size="15" font-weight="700">雙語確定性編譯前端</text>
+              <text x="40" y="118" fill="#B4C0D3" font-family="JetBrains Mono, monospace" font-size="11.5">Normalizer → LALR(1) → AST</text>
+              <text x="40" y="140" fill="#8A99B0" font-family="JetBrains Mono, monospace" font-size="11.5">Canonical IR + Semantic Ward</text>
+            </g>
+
+            <!-- Layer 2 -->
+            <g>
+              <rect x="330" y="34" width="300" height="136" rx="12" fill="#090D16" stroke="rgba(129,140,248,0.45)" stroke-width="1.2" />
+              <text x="350" y="64" fill="#818CF8" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">LAYER 2 · SOUL RUNTIME &amp; LOOP</text>
+              <text x="350" y="92" fill="#F4F7FB" font-family="Inter, Noto Sans TC, sans-serif" font-size="15" font-weight="700">探索・轉換・安全整理・降靈組裝</text>
+              <text x="350" y="118" fill="#B4C0D3" font-family="JetBrains Mono, monospace" font-size="11.5">4-Layer Discovery · 10+ → MD</text>
+              <text x="350" y="140" fill="#8A99B0" font-family="JetBrains Mono, monospace" font-size="11.5">Safe Copy (SHA-256) · S001–S016</text>
+            </g>
+
+            <!-- Layer 3 -->
+            <g>
+              <rect x="670" y="34" width="270" height="136" rx="12" fill="#090D16" stroke="rgba(52,211,153,0.4)" stroke-width="1.2" />
+              <text x="690" y="64" fill="#34D399" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">LAYER 3 · MODELS &amp; MCP</text>
+              <text x="690" y="92" fill="#F4F7FB" font-family="Inter, Noto Sans TC, sans-serif" font-size="15" font-weight="700">防彈模型備援與 MCP 協定層</text>
+              <text x="690" y="118" fill="#B4C0D3" font-family="JetBrains Mono, monospace" font-size="11.5">Gemma 4 / Gemini 5-Tier Chain</text>
+              <text x="690" y="140" fill="#8A99B0" font-family="JetBrains Mono, monospace" font-size="11.5">OpenAI · Ollama · soul-mcp</text>
+            </g>
+          </svg>
         </div>
 
-        <!-- 互動式 9 階段自循環管線 -->
-        <div class="loop-box">
-          <div class="loop-box-top">
-            <div>
-              <h3 style="margin: 0 0 4px;">自循環核心管線互動檢視器（Loop Core Cycle）</h3>
-              <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);">
-                點擊任意階段查看對應的程式碼模組、狀態機名稱與安全機制。
-              </p>
-            </div>
-            <button class="btn btn-secondary" id="loop-autoplay-btn" type="button">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <polygon points="5 3 19 12 5 21 5 3" />
-              </svg>
-              <span id="loop-autoplay-label">自動播放循環</span>
-            </button>
-          </div>
+        <!-- 原始碼 9 大模組導覽 -->
+        <div class="codebase-grid">
+          <div class="mod-list" id="module-tree" role="tablist" aria-label="專案模組清單"></div>
 
-          <div class="loop-steps-track" id="loop-steps-track" role="tablist" aria-label="自循環九個階段"></div>
-
-          <div class="loop-detail-panel" id="loop-detail-panel" aria-live="polite">
-            <div>
-              <h4 class="loop-detail-title">
-                <span id="loop-detail-heading">1. DISCOVER — 探索資源</span>
-                <span class="state-pill" id="loop-detail-state">LoopState.DISCOVERING</span>
-              </h4>
-              <p id="loop-detail-desc" style="margin: 0; color: var(--text-secondary); font-size: 0.94rem;"></p>
-            </div>
-            <div class="loop-detail-meta">
-              <div class="meta-row">
-                <strong>對應原始碼模組</strong>
-                <code id="loop-detail-module">src/soul_lang/discovery/engine.py</code>
-              </div>
-              <div class="meta-row">
-                <strong>內建安全防線</strong>
-                <span id="loop-detail-guard" style="color: var(--text-secondary);"></span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 專案程式碼深度導覽 -->
-    <section id="codebase" class="section">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-eyebrow">Codebase Architecture</span>
-          <h2 class="section-title">深入閱讀專案原始碼結構（<code>src/soul_lang/</code>）</h2>
-          <p class="section-subtitle">
-            本專案以 Python 3.11+ 實作 v0.1 參考直譯器，所有註解皆為繁體中文。點選左側任一核心模組，即可瀏覽檔案結構、設計重點與真實核心程式碼片段。
-          </p>
-        </div>
-
-        <div class="codebase-explorer">
-          <div class="module-tree" id="module-tree" role="tablist" aria-label="程式碼模組清單">
-            <div class="tree-label">src/soul_lang/（9 大核心子系統）</div>
-          </div>
-
-          <div class="module-detail-card" aria-live="polite">
-            <div class="module-detail-head">
+          <div class="mod-panel" aria-live="polite">
+            <div class="mod-head">
               <h3>
-                <span id="mod-title">language/ — 語言核心與編譯器</span>
-                <span class="state-pill" id="mod-layer">Layer 1</span>
+                <span id="mod-title"></span>
+                <span class="pill" id="mod-layer"></span>
               </h3>
-              <p id="mod-summary" style="margin: 0; color: var(--text-secondary); font-size: 0.94rem;"></p>
-              <div class="module-files-chips" id="mod-files"></div>
+              <p id="mod-summary"></p>
+              <div class="chips" id="mod-files"></div>
             </div>
-
-            <div class="module-highlights" id="mod-highlights"></div>
-
-            <pre class="module-code-snippet" id="mod-snippet"></pre>
+            <pre class="code-view" id="mod-snippet"></pre>
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- 安全紅線與標準錯誤碼 -->
-    <section id="security" class="section">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-eyebrow">Security &amp; Determinism</span>
-          <h2 class="section-title">從 0.1 就寫進核心的安全契約與 S001–S016 錯誤系統</h2>
-          <p class="section-subtitle">
-            存取本機資料夾、API、MCP 與語言模型具備真實風險，因此每項操作皆受權限邊界與標準化六欄位錯誤回報保護。
-          </p>
-        </div>
-
-        <div class="security-grid">
-          <article class="sec-card">
-            <span class="sec-code">SAFE COPY</span>
-            <h3>原檔絕不移動或覆蓋</h3>
-            <p>所有轉換與分類固定採用 <code>READ → ANALYZE → COPY → ORGANIZE → VERIFY</code>，並以 SHA-256 檢驗複本完整性。</p>
-          </article>
-          <article class="sec-card">
-            <span class="sec-code">SECRET SHIELD</span>
-            <h3>API Key 強制遮蔽隔離</h3>
-            <p>偵測到疑似明文憑證時自動替換為 <code>[REDACTED:TYPE]</code>，禁止外洩至 Markdown、報告與 Manifest。</p>
-          </article>
-          <article class="sec-card">
-            <span class="sec-code">ERROR S016</span>
-            <h3>未審查程式碼沙箱封鎖</h3>
-            <p>掃描到的 <code>.py / .js / .sh</code> 一律標記 <code>UNTRUSTED_CODE</code>，未經明確授權企圖執行將直接拋出 <code>S016</code>。</p>
-          </article>
-          <article class="sec-card">
-            <span class="sec-code">ERROR S014</span>
-            <h3>嚴禁無止盡模型循環</h3>
-            <p>每個 <code>LOOP</code> 皆強制配置最大次數、時間、Token、成本與錯誤上限，超限立即安全停止並回報 <code>S014</code>。</p>
-          </article>
-        </div>
-
-        <details class="error-accordion">
+        <!-- 收合式 S001–S016 錯誤與安全手冊 -->
+        <details class="details-box">
           <summary>
-            <span>檢視完整標準化錯誤代碼表（S001 – S016）</span>
-            <span style="color: var(--accent-cyan); font-family: var(--font-mono); font-size: 0.82rem;">點擊展開 / 收合</span>
+            <span>標準錯誤碼與安全結界對照表（S001 – S016）</span>
+            <span style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent);">展開</span>
           </summary>
-          <div class="error-table-wrap">
-            <table class="error-table">
+          <div class="err-wrap">
+            <table class="err-table">
               <thead>
                 <tr>
                   <th>代碼</th>
-                  <th>標準類型</th>
-                  <th>說明與預設建議處理</th>
+                  <th>類型</th>
+                  <th>說明與安全行為</th>
                 </tr>
               </thead>
               <tbody id="error-table-body"></tbody>
@@ -498,59 +279,70 @@
       </div>
     </section>
 
-    <!-- 安裝、下載與路線圖 -->
+    <!-- 5. 官方 MCP（soul-mcp）雙語互動預覽 -->
+    <section id="mcp" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">03 / Official MCP Server</span>
+            <h2>自循環降靈官方 MCP（<code>soul-mcp</code>）</h2>
+            <p>讓 Antigravity、Claude Desktop、Cursor 等所有 AI 客戶端依框架設計、校驗並安全降靈，支援中／英雙語與 Workspace 結界鎖定。</p>
+          </div>
+
+          <div class="tabs" role="tablist" aria-label="切換 MCP 語系">
+            <button class="tab active" role="tab" aria-selected="true" data-mcp-lang="both">雙語 (Both)</button>
+            <button class="tab" role="tab" aria-selected="false" data-mcp-lang="zh">繁中 (ZH)</button>
+            <button class="tab" role="tab" aria-selected="false" data-mcp-lang="en">English (EN)</button>
+          </div>
+        </div>
+
+        <div class="split">
+          <div class="pane">
+            <div class="pane-bar">
+              <span class="pane-label">mcpServers 設定（stdio）</span>
+              <button class="btn btn-outline btn-sm" id="copy-mcp-config-btn" type="button">複製設定</button>
+            </div>
+            <pre class="code-view" id="mcp-config-view"></pre>
+          </div>
+
+          <div class="pane">
+            <div class="pane-bar">
+              <div class="tabs" role="tablist" aria-label="切換 MCP 工具回應">
+                <button class="tab active" role="tab" aria-selected="true" data-mcp-tool="discover">探索</button>
+                <button class="tab" role="tab" aria-selected="false" data-mcp-tool="forge">鍛造藍圖</button>
+                <button class="tab" role="tab" aria-selected="false" data-mcp-tool="verify">結界校驗</button>
+              </div>
+              <span class="pane-label">8 Resources · 7 Tools · 4 Prompts</span>
+            </div>
+            <pre class="code-view" id="mcp-response-view"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. 極簡快速安裝區 -->
     <section id="install" class="section">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-eyebrow">Get Started · MIT License</span>
-          <h2 class="section-title">立即安裝與分享給社群</h2>
-          <p class="section-subtitle">
-            無論是開發者、AI 角色設計師還是自動化代理，都能選擇最適合的方式在 1 分鐘內開始使用 Soul Loop Soul。
-          </p>
-        </div>
-
-        <div class="install-card">
-          <div class="tab-group" role="tablist" aria-label="切換安裝方式">
-            <button class="tab-btn active" role="tab" aria-selected="true" data-install="exe">Windows 免安裝 soul.exe</button>
-            <button class="tab-btn" role="tab" aria-selected="false" data-install="pypi">PyPI（pip / uv）</button>
-            <button class="tab-btn" role="tab" aria-selected="false" data-install="github">從 GitHub 安裝</button>
-            <button class="tab-btn" role="tab" aria-selected="false" data-install="python">Python SDK 嵌入</button>
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">04 / Install &amp; Run</span>
+            <h2>開始使用 Soul Loop Soul</h2>
+            <p>採用 MIT 開源授權，提供 PyPI 套件、Windows 免安裝執行檔與 Python 嵌入式 SDK。</p>
           </div>
 
-          <p id="install-desc" style="margin: 16px 0 0; color: var(--text-secondary); font-size: 0.92rem;"></p>
+          <div class="tabs" role="tablist" aria-label="選擇安裝方式">
+            <button class="tab active" role="tab" aria-selected="true" data-install="pypi">PyPI (pip)</button>
+            <button class="tab" role="tab" aria-selected="false" data-install="exe">Windows soul.exe</button>
+            <button class="tab" role="tab" aria-selected="false" data-install="github">GitHub</button>
+            <button class="tab" role="tab" aria-selected="false" data-install="python">Python SDK</button>
+          </div>
+        </div>
 
-          <div class="install-cmd-box">
+        <div class="install-box">
+          <p class="install-desc" id="install-desc"></p>
+          <div class="cmd-wrap">
             <pre id="install-cmd-text"></pre>
-            <button class="btn btn-ghost copy-abs" id="copy-install-btn" type="button">複製指令</button>
-          </div>
-        </div>
-
-        <h3 style="margin: 0 0 18px; font-size: 1.25rem;">版本演進路線圖（Version Roadmap）</h3>
-        <div class="roadmap-grid">
-          <div class="roadmap-item current">
-            <span class="roadmap-ver">v0.1 · 已完成</span>
-            <h4>語言核心與探索整理</h4>
-            <p>雙語 LALR(1) Parser、Canonical IR、四層資源探索、10+ 格式轉 Markdown、安全分類與 CLI。</p>
-          </div>
-          <div class="roadmap-item">
-            <span class="roadmap-ver">v0.2 · 規劃中</span>
-            <h4>角色與代理深度組裝</h4>
-            <p>完整 Persona 記憶管理（SQLite）、MCP Server 授權掛載與向量知識檢索。</p>
-          </div>
-          <div class="roadmap-item">
-            <span class="roadmap-ver">v0.3 · 規劃中</span>
-            <h4>內建 Web 互動介面</h4>
-            <p>FastAPI + 本機 Web Chat UI、多輪對話記憶視覺化與工具呼叫稽核儀表板。</p>
-          </div>
-          <div class="roadmap-item">
-            <span class="roadmap-ver">v0.4 · 規劃中</span>
-            <h4>多代理協作與排程</h4>
-            <p>Multi-Agent 任務委派、事件觸發器、自動故障恢復與持久化背景執行期。</p>
-          </div>
-          <div class="roadmap-item">
-            <span class="roadmap-ver">v1.0 · 願景</span>
-            <h4>全域資源調度平台</h4>
-            <p>CPU / GPU / VRAM 智能排程、本地與雲端混合模型池共用與進階沙箱安全。</p>
+            <button class="btn btn-outline btn-sm cmd-copy" id="copy-install-btn" type="button">複製</button>
           </div>
         </div>
       </div>
@@ -558,19 +350,23 @@
   </main>
 
   <footer class="footer">
-    <div class="container footer-inner">
-      <div style="display: flex; align-items: center; gap: 12px;">
-        <img class="brand-logo" src="assets/soul-logo.svg" alt="Soul Loop Soul 標誌" />
-        <div>
-          <div style="font-weight: 700;">Soul Loop Soul（自循環降靈）v0.1.0</div>
-          <div class="footer-note">Give intelligence a structure. Give structure a life. · 採用 MIT 授權開源發佈</div>
-        </div>
+    <div class="wrap footer-inner">
+      <div class="brand" style="font-size: 0.86rem; font-weight: 600;">
+        <svg class="brand-mark" style="width: 22px; height: 22px;" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path
+            d="M13 32C13 24.5 19 20 25 24C28.2 26.1 30.5 29.5 32 32C33.5 34.5 35.8 37.9 39 40C45 44 51 39.5 51 32C51 24.5 45 20 39 24C35.8 26.1 33.5 29.5 32 32C30.5 34.5 28.2 37.9 25 40C19 44 13 39.5 13 32Z"
+            stroke="#22D3EE"
+            stroke-width="3.6"
+          />
+          <path d="M32 22L37.5 32L32 42L26.5 32Z" fill="#818CF8" />
+        </svg>
+        <span>Soul Loop Soul（自循環降靈）· MIT License</span>
       </div>
 
-      <div class="footer-badges">
-        <span class="badge-pill">License: MIT</span>
-        <span class="badge-pill">Extension: .souls</span>
-        <span class="badge-pill">Python 3.11+ &amp; Windows .exe</span>
+      <div class="footer-links">
+        <a href="https://pypi.org/project/soul-loop-soul/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/releases/latest" target="_blank" rel="noopener noreferrer">Releases</a>
       </div>
     </div>
   </footer>
