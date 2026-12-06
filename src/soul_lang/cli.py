@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Optional
 
@@ -23,6 +24,14 @@ import yaml
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
+
+# 確保在非 UTF-8 語系的 Windows 主控台（如英文 Windows cp1252）也能安全輸出繁體中文與表格框線
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        try:
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
 
 from soul_lang import __version__
 from soul_lang.discovery.engine import DiscoveryEngine

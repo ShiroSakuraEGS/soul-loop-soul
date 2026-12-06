@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: ["main", "master"]
 
+env:
+  PYTHONUTF8: "1"
+
 jobs:
   test-and-build:
     name: Test (${{ matrix.os }} / Python ${{ matrix.python-version }})
@@ -18,10 +21,10 @@ jobs:
 
     steps:
       - name: 簽出程式碼
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 設定 Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
           cache: "pip"
@@ -39,6 +42,7 @@ jobs:
           soul version
           soul parse examples/main_zh.souls
           soul discover examples/sample_ai_project
+          soul mcp --help
 
       - name: 驗證 PyPI 套件打包（sdist + wheel）
         run: |
