@@ -7,9 +7,9 @@
   <title>Soul Loop Soul（自循環降靈）— Give a Folder a Soul.</title>
   <meta name="description"
     content="Soul Loop Soul（自循環降靈 .souls）：Give a Folder a Soul. 指定任何資料夾，自動探索轉檔分類、依風格生成 AI 角色性格外貌或任務型 AI Agent，並一鍵啟動自循環降靈 Web 介面與跨環境部署。" />
-  <!-- 純程式 SVG Favicon，不依賴任何點陣圖 -->
+  <!-- 純程式 SVG Favicon（白底純黑科幻線條版） -->
   <link rel="icon" type="image/svg+xml"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070A10'/%3E%3Cpath d='M13 32C13 24.5 19 20 25 24C28.5 26.3 30.5 29.5 32 32C33.5 34.5 35.5 37.7 39 40C45 44 51 39.5 51 32C51 24.5 45 20 39 24C35.5 26.3 33.5 29.5 32 32C30.5 34.5 28.5 37.7 25 40C19 44 13 39.5 13 32Z' stroke='%2322D3EE' stroke-width='3.5' fill='none'/%3E%3Cpath d='M32 21L38 32L32 43L26 32Z' fill='%23818CF8'/%3E%3C/svg%3E" />
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='6' fill='%23FFFFFF' stroke='%230A0D14' stroke-width='3'/%3E%3Cpath d='M13 32C13 24.5 19 20 25 24C28.5 26.3 30.5 29.5 32 32C33.5 34.5 35.5 37.7 39 40C45 44 51 39.5 51 32C51 24.5 45 20 39 24C35.5 26.3 33.5 29.5 32 32C30.5 34.5 28.5 37.7 25 40C19 44 13 39.5 13 32Z' stroke='%230A0D14' stroke-width='3.2' fill='none'/%3E%3Cpath d='M32 19L40 32L32 45L24 32Z' fill='%23FFFFFF' stroke='%230A0D14' stroke-width='2'/%3E%3Cpath d='M32 24L37 32L32 40L27 32Z' fill='%230A0D14'/%3E%3Ccircle cx='32' cy='32' r='1.8' fill='%23FFFFFF'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -24,25 +24,15 @@
     <div class="wrap topbar-inner">
       <a class="brand" href="#top" aria-label="Soul Loop Soul 首頁">
         <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <rect x="2" y="2" width="60" height="60" rx="14" fill="#0C111C" stroke="rgba(255,255,255,0.12)"
-            stroke-width="1.5" />
+          <rect x="4" y="4" width="56" height="56" rx="4" fill="#0A0D14" />
+          <rect x="2" y="2" width="56" height="56" rx="4" fill="#FFFFFF" stroke="#0A0D14" stroke-width="2" />
+          <path d="M8 13V8H13M52 13V8H47M8 47V52H13M52 47V52H47" stroke="#0A0D14" stroke-width="1.2" />
           <path
-            d="M13 32C13 24.5 19 20 25 24C28.2 26.1 30.5 29.5 32 32C33.5 34.5 35.8 37.9 39 40C45 44 51 39.5 51 32C51 24.5 45 20 39 24C35.8 26.1 33.5 29.5 32 32C30.5 34.5 28.2 37.9 25 40C19 44 13 39.5 13 32Z"
-            stroke="url(#navLoopGrad)" stroke-width="3.2" stroke-linecap="round" />
-          <path d="M32 20L38.5 32L32 44L25.5 32L32 20Z" fill="url(#navCoreGrad)" fill-opacity="0.28" stroke="#22D3EE"
-            stroke-width="1.6" />
-          <circle cx="32" cy="32" r="2.2" fill="#F4F7FB" />
-          <defs>
-            <linearGradient id="navLoopGrad" x1="13" y1="32" x2="51" y2="32" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#22D3EE" />
-              <stop offset="0.5" stop-color="#818CF8" />
-              <stop offset="1" stop-color="#22D3EE" />
-            </linearGradient>
-            <linearGradient id="navCoreGrad" x1="32" y1="20" x2="32" y2="44" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#22D3EE" />
-              <stop offset="1" stop-color="#818CF8" />
-            </linearGradient>
-          </defs>
+            d="M12 30C12 23 18 19 24 22.8C27 24.7 28.8 27.8 30 30C31.2 32.2 33 35.3 36 37.2C42 41 48 37 48 30C48 23 42 19 36 22.8C33 24.7 31.2 27.8 30 30C28.8 32.2 27 35.3 24 37.2C18 41 12 37 12 30Z"
+            stroke="#0A0D14" stroke-width="2.8" stroke-linecap="round" />
+          <path d="M30 17L37.5 30L30 43L22.5 30L30 17Z" fill="#FFFFFF" stroke="#0A0D14" stroke-width="1.8" />
+          <path d="M30 22L34.5 30L30 38L25.5 30L30 22Z" fill="#0A0D14" />
+          <circle cx="30" cy="30" r="1.6" fill="#FFFFFF" />
         </svg>
         <span>Soul Loop Soul</span>
         <span class="brand-ver">MIT</span>
@@ -408,10 +398,12 @@
     <div class="wrap footer-inner">
       <div class="brand" style="font-size: 0.86rem; font-weight: 600;">
         <svg class="brand-mark" style="width: 22px; height: 22px;" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="60" height="60" rx="5" fill="#FFFFFF" stroke="#0A0D14" stroke-width="3" />
           <path
             d="M13 32C13 24.5 19 20 25 24C28.2 26.1 30.5 29.5 32 32C33.5 34.5 35.8 37.9 39 40C45 44 51 39.5 51 32C51 24.5 45 20 39 24C35.8 26.1 33.5 29.5 32 32C30.5 34.5 28.2 37.9 25 40C19 44 13 39.5 13 32Z"
-            stroke="#22D3EE" stroke-width="3.6" />
-          <path d="M32 22L37.5 32L32 42L26.5 32Z" fill="#818CF8" />
+            stroke="#0A0D14" stroke-width="3.6" />
+          <path d="M32 20L39 32L32 44L25 32Z" fill="#FFFFFF" stroke="#0A0D14" stroke-width="2" />
+          <path d="M32 24L36.5 32L32 40L27.5 32Z" fill="#0A0D14" />
         </svg>
         <span>Soul Loop Soul（自循環降靈）· MIT License</span>
       </div>

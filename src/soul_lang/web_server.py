@@ -48,6 +48,8 @@ _WEB_UI_HTML = """<!DOCTYPE html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>✦ Soul Loop Soul — 自循環降靈 Web Studio</title>
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='6' fill='%23FFFFFF' stroke='%230A0D14' stroke-width='3'/%3E%3Cpath d='M13 32C13 24.5 19 20 25 24C28.5 26.3 30.5 29.5 32 32C33.5 34.5 35.5 37.7 39 40C45 44 51 39.5 51 32C51 24.5 45 20 39 24C35.5 26.3 33.5 29.5 32 32C30.5 34.5 28.5 37.7 25 40C19 44 13 39.5 13 32Z' stroke='%230A0D14' stroke-width='3.2' fill='none'/%3E%3Cpath d='M32 19L40 32L32 45L24 32Z' fill='%23FFFFFF' stroke='%230A0D14' stroke-width='2'/%3E%3Cpath d='M32 24L37 32L32 40L27 32Z' fill='%230A0D14'/%3E%3Ccircle cx='32' cy='32' r='1.8' fill='%23FFFFFF'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #ffffff;

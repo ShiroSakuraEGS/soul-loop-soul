@@ -1,42 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="Soul Loop Soul Logo">
-  <defs>
-    <linearGradient id="soulBg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0F172A"/>
-      <stop offset="100%" stop-color="#060A12"/>
-    </linearGradient>
-    <linearGradient id="loopGradA" x1="16" y1="64" x2="112" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#22D3EE"/>
-      <stop offset="50%" stop-color="#818CF8"/>
-      <stop offset="100%" stop-color="#22D3EE"/>
-    </linearGradient>
-    <linearGradient id="coreGrad" x1="64" y1="36" x2="64" y2="92" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#E0F2FE"/>
-      <stop offset="45%" stop-color="#22D3EE"/>
-      <stop offset="100%" stop-color="#6366F1"/>
-    </linearGradient>
-    <linearGradient id="sparkGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FDE68A"/>
-      <stop offset="100%" stop-color="#F59E0B"/>
-    </linearGradient>
-  </defs>
+  <!-- 工業位移陰影底板 -->
+  <rect x="10" y="10" width="112" height="112" rx="6" fill="#0A0D14"/>
 
-  <!-- 深邃圓角徽章基底 -->
-  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#soulBg)" stroke="#1E293B" stroke-width="2"/>
+  <!-- 純白製圖主框體 × 精準純黑框線 -->
+  <rect x="6" y="6" width="112" height="112" rx="6" fill="#FFFFFF" stroke="#0A0D14" stroke-width="2.6"/>
 
-  <!-- 外圈精細軌道線 -->
-  <circle cx="64" cy="64" r="46" stroke="#1E293B" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <!-- 四角科幻定位角標 -->
+  <path d="M16 24V16H24M108 24V16H100M16 100V108H24M108 100V108H100" stroke="#0A0D14" stroke-width="1.6" stroke-linecap="square"/>
 
-  <!-- 無限自循環莫比烏斯絲帶（Loop） -->
-  <path d="M26 64C26 49 38 40 50 48C56.5 52.3 61 59 64 64C67 69 71.5 75.7 78 80C90 88 102 79 102 64C102 49 90 40 78 48C71.5 52.3 67 59 64 64C61 69 56.5 75.7 50 80C38 88 26 79 26 64Z"
-        stroke="url(#loopGradA)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 精密十字軸線與虛線校正環 -->
+  <line x1="62" y1="16" x2="62" y2="108" stroke="#0A0D14" stroke-opacity="0.14" stroke-width="1"/>
+  <line x1="16" y1="62" x2="108" y2="62" stroke="#0A0D14" stroke-opacity="0.14" stroke-width="1"/>
+  <circle cx="62" cy="62" r="41" stroke="#0A0D14" stroke-opacity="0.32" stroke-width="1.2" stroke-dasharray="3 4"/>
 
-  <!-- 中央靈魂結晶核心（Soul Core） -->
-  <path d="M64 36L78 64L64 92L50 64L64 36Z" fill="url(#coreGrad)" fill-opacity="0.22" stroke="url(#coreGrad)" stroke-width="2.5" stroke-linejoin="round"/>
-  <path d="M64 47L72 64L64 81L56 64L64 47Z" fill="url(#coreGrad)"/>
+  <!-- 自循環莫比烏斯黑色主軌道（Soul Loop） -->
+  <path d="M26 62C26 48 37 39.5 48.5 47C54.8 51.1 59.2 57.5 62 62C64.8 66.5 69.2 72.9 75.5 77C87 84.5 98 76 98 62C98 48 87 39.5 75.5 47C69.2 51.1 64.8 57.5 62 62C59.2 66.5 54.8 72.9 48.5 77C37 84.5 26 76 26 62Z"
+        stroke="#0A0D14" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
 
-  <!-- 軌道節點（代表 Prompt / Model / MCP / Memory 四向匯聚） -->
-  <circle cx="64" cy="18" r="3.5" fill="#22D3EE"/>
-  <circle cx="64" cy="110" r="3.5" fill="#818CF8"/>
-  <circle cx="18" cy="64" r="3" fill="url(#sparkGrad)"/>
-  <circle cx="110" cy="64" r="3" fill="url(#sparkGrad)"/>
+  <!-- 細線雙軌科幻光環 -->
+  <path d="M31 62C31 52 39 46 47.5 51.5C52.5 54.8 57.5 59 62 62C66.5 65 71.5 69.2 76.5 72.5C85 78 93 72 93 62C93 52 85 46 76.5 51.5C71.5 54.8 66.5 59 62 62C57.5 65 52.5 69.2 47.5 72.5C39 78 31 72 31 62Z"
+        stroke="#0A0D14" stroke-opacity="0.28" stroke-width="1.1"/>
+
+  <!-- 中央靈魂結晶核心（白底遮罩 + 純黑稜鏡核心 + 中央星點） -->
+  <path d="M62 34L77 62L62 90L47 62L62 34Z" fill="#FFFFFF" stroke="#0A0D14" stroke-width="2.4" stroke-linejoin="miter"/>
+  <path d="M62 44L71.5 62L62 80L52.5 62L62 44Z" fill="#0A0D14"/>
+  <circle cx="62" cy="62" r="3.1" fill="#FFFFFF"/>
+
+  <!-- 四向資源節點（Prompt / Model / MCP / Memory） -->
+  <circle cx="62" cy="21" r="3.2" fill="#0A0D14"/>
+  <circle cx="62" cy="103" r="3.2" fill="#0A0D14"/>
+  <circle cx="21" cy="62" r="3.0" fill="#FFFFFF" stroke="#0A0D14" stroke-width="1.8"/>
+  <circle cx="103" cy="62" r="3.0" fill="#FFFFFF" stroke="#0A0D14" stroke-width="1.8"/>
 </svg>
