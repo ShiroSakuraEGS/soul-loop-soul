@@ -332,7 +332,7 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       <div class="brand-dot"></div>
       <div>
         <h1>Soul Loop Soul</h1>
-        <small>自循環降靈 v0.2 Web Studio</small>
+        <small>自循環降靈 Web Studio</small>
       </div>
     </div>
 
@@ -341,6 +341,7 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       <div class="entity-name" id="entityName">載入中...</div>
       <div class="entity-role" id="entityRole"></div>
       <div class="tags" id="traitTags"></div>
+      <div id="appearanceBox" style="display:none; margin-top:10px; padding-top:8px; border-top:1px dashed var(--border); font-size:12px; color:var(--muted); line-height:1.55;"></div>
     </div>
 
     <div class="card">
@@ -446,6 +447,14 @@ _WEB_UI_HTML = """<!DOCTYPE html>
           span.textContent = t;
           tagsEl.appendChild(span);
         });
+
+        const appBox = document.getElementById('appearanceBox');
+        if (data.appearance) {
+          appBox.style.display = 'block';
+          appBox.textContent = (data.style_archetype ? `【${data.style_archetype}】` : '') + data.appearance;
+        } else {
+          appBox.style.display = 'none';
+        }
 
         const badge = document.getElementById('providerBadge');
         if (data.active_provider) {
@@ -579,6 +588,9 @@ def create_soul_web_app(
                 "entity_type": runtime.entity.entity_type.value,
                 "role": runtime.entity.identity.role,
                 "language": runtime.entity.identity.language,
+                "style_archetype": runtime.entity.identity.style_archetype,
+                "appearance": runtime.entity.identity.appearance,
+                "generated_system_prompt": runtime.entity.identity.generated_system_prompt,
                 "traits": runtime.entity.identity.personality.traits,
                 "speaking_style": runtime.entity.identity.personality.speaking_style,
                 "knowledge_sources": runtime.entity.knowledge.sources,

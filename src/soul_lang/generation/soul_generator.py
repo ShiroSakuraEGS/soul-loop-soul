@@ -1,4 +1,4 @@
-"""Soul Generator — 由 Discovery + Interpretation + User Override 生成 SoulEntity 與 v0.2 `.souls`（Phase 03）。"""
+"""Soul Generator — 由探索、風格推導與使用者覆寫生成 SoulEntity 與 `.souls` 程式。"""
 
 from __future__ import annotations
 
@@ -6,17 +6,23 @@ import uuid
 from pathlib import Path
 
 from soul_lang.discovery.models import DiscoveryInventory, ResourceCategory
+from soul_lang.entities.prompt_renderer import render_system_prompt
 from soul_lang.entities.schemas import (
     CreationRequest,
+    EntityType,
     GovernanceSpec,
     IdentitySpec,
+    InferenceOrigin,
     KnowledgeSpec,
     MemorySpec,
     ModelSpec,
+    PersonalitySpec,
     RuntimeSpec,
     SoulEntity,
 )
+from soul_lang.interpretation.analyzers import load_safe_texts
 from soul_lang.interpretation.models import InterpretationResult
+from soul_lang.interpretation.persona_synthesizer import synthesize_persona_for_folder
 
 
 class SoulGenerator:
@@ -28,7 +34,7 @@ class SoulGenerator:
         inventory: DiscoveryInventory,
         interpretation: InterpretationResult,
     ) -> SoulEntity:
-        """建構完整的 Portable SoulEntity 物件。"""
+        """建構完整的 Portable SoulEntity 物件（AI 角色自動合成風格性格與外貌；AI Agent 維持任務導向）。"""
         knowledge_sources = [
             r.relative_path
             for r in inventory.resources
@@ -36,18 +42,54 @@ class SoulGenerator:
         ]
 
         entity_id = f"soul_{uuid.uuid5(uuid.NAMESPACE_URL, f'{inventory.root_path}:{interpretation.candidate_name}').hex[:8]}"
+        effective_type = request.preferred_entity_type or interpretation.candidate_entity_type
 
-        return SoulEntity(
+        # 依資料夾檔名與文本風格自動合成性格、語氣與外貌（若使用者已明確覆寫特質則予以保留）
+        texts = load_safe_texts(inventory)
+        synth = synthesize_persona_for_folder(inventory, effective_type, texts=texts)
+        has_user_traits = any(
+            a.attribute == "personality.traits" and a.origin == InferenceOrigin.USER_DEFINED
+            for a in interpretation.attributes
+        )
+        has_user_role = any(
+            a.attribute == "identity.role" and a.origin == InferenceOrigin.USER_DEFINED
+            for a in interpretation.attributes
+        )
+
+        # AI 角色若未由使用者覆寫，使用依資料夾風格隨機合成的性格與說話風格
+        if effective_type != EntityType.AGENT and not has_user_traits:
+            merged_traits = list(synth.traits)
+            merged_style = list(synth.speaking_style)
+        else:
+            merged_traits = list(interpretation.personality.traits or synth.traits)
+            merged_style = list(interpretation.personality.speaking_style or synth.speaking_style)
+
+        final_role = (
+            interpretation.candidate_role
+            if has_user_role or (interpretation.candidate_role and interpretation.candidate_role != "Knowledge-Grounded AI Character")
+            else synth.role_title
+        )
+
+        personality = PersonalitySpec(
+            traits=merged_traits,
+            speaking_style=merged_style,
+            values=list(interpretation.personality.values),
+            confidence=dict(interpretation.personality.confidence),
+        )
+
+        entity = SoulEntity(
             entity_id=entity_id,
             schema_version="0.2.0",
             name=interpretation.candidate_name,
-            entity_type=interpretation.candidate_entity_type,
+            entity_type=effective_type,
             identity=IdentitySpec(
-                role=interpretation.candidate_role,
+                role=final_role,
                 language=interpretation.language,
+                style_archetype=synth.style_archetype,
+                appearance=synth.appearance,
                 background=interpretation.background_points,
                 values=interpretation.personality.values,
-                personality=interpretation.personality,
+                personality=personality,
             ),
             capabilities=interpretation.capabilities,
             model=ModelSpec(provider="auto", model_id=None, fallback=True),
@@ -71,6 +113,9 @@ class SoulGenerator:
             ),
             evidence_trail=interpretation.attributes,
         )
+        # 預先渲染並保存角色／代理 System Prompt，供檢視與直接套用
+        entity.identity.generated_system_prompt = render_system_prompt(entity)
+        return entity
 
     def generate_souls_code(
         self,

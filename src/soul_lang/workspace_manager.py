@@ -23,6 +23,7 @@ from soul_lang.entities.schemas import (
     CreationMode,
     CreationRequest,
     DeploymentTarget,
+    EntityType,
     UserReviewOverride,
 )
 from soul_lang.errors import SoulError, SoulErrorCode
@@ -153,13 +154,13 @@ def _build_adaptive_souls_code(
     if profile.syntax_mode.lower() == "zh":
         return (
             f'PROJECT "{profile.project_name}"\n\n'
-            f"    # 1. 指定資料夾為靈魂起點（v0.2 自適應建角）\n\n"
+            f"    # 1. 指定資料夾為靈魂起點\n\n"
             f'    從「{folder_str}」建立靈魂。\n\n'
             f"    模式：\n"
             f"        {mode_zh}\n\n"
             f"    目標：\n"
             f'        "{goal_escaped}"\n\n'
-            f"    # 2. 探索、自動轉檔與安全分類（v0.1 資源管線）\n\n"
+            f"    # 2. 探索、自動轉檔與安全分類\n\n"
             f"    識別：\n"
             f"        所有語言模型\n"
             f"        所有 API\n"
@@ -182,7 +183,7 @@ def _build_adaptive_souls_code(
             f"{cats_block}\n\n"
             f"    未能識別的資源放入：\n"
             f'        "./unclassified"\n\n'
-            f"    # 3. 證據導向推導與人工審閱（v0.2）\n\n"
+            f"    # 3. 證據導向推導與人工審閱\n\n"
             f"    推導：\n"
             f"        身份\n"
             f"        人格\n"
@@ -228,13 +229,13 @@ def _build_adaptive_souls_code(
 
     return (
         f'PROJECT "{profile.project_name}"\n\n'
-        f"    # 1. Start Soul from Folder (v0.2 Adaptive Creation)\n\n"
+        f"    # 1. Start Soul from Folder\n\n"
         f'    CREATE SOUL FROM "{folder_str}"\n\n'
         f"    MODE:\n"
         f"        {mode_en}\n\n"
         f"    GOAL:\n"
         f'        "{goal_escaped}"\n\n'
-        f"    # 2. Discover, Transform & Safely Classify Resources (v0.1 Pipeline)\n\n"
+        f"    # 2. Discover, Transform & Safely Classify Resources\n\n"
         f"    IDENTIFY ALL:\n"
         f"        LANGUAGE_MODELS\n"
         f"        APIS\n"
@@ -257,7 +258,7 @@ def _build_adaptive_souls_code(
         f"{cats_block}\n\n"
         f"    MOVE UNKNOWN RESOURCES TO:\n"
         f'        "./unclassified"\n\n'
-        f"    # 3. Evidence-Based Interpretation & Review (v0.2)\n\n"
+        f"    # 3. Evidence-Based Interpretation & Review\n\n"
         f"    INTERPRET:\n"
         f"        IDENTITY\n"
         f"        PERSONALITY\n"
@@ -310,12 +311,17 @@ def adaptive_create_soul(
     folder: str | Path,
     *,
     syntax_mode: str = "zh",
+    entity_type: str = "character",
     goal: str | None = None,
     name: str | None = None,
     deploy_target: str = "local",
     approve: bool = False,
 ) -> AdaptiveCreateResult:
-    """在沒有 `.souls` 的資料夾中，自適應完成探索、自動轉檔、安全分類與建角組裝。"""
+    """在沒有 `.souls` 的資料夾中，自適應完成探索、自動轉檔、安全分類與建角組裝。
+
+    - `entity_type="character"`：AI 角色模式，自動依資料夾風格隨機生成性格、外貌與角色 System Prompt。
+    - `entity_type="agent"`：AI Agent 模式，聚焦任務與工具執行，不生成外貌人設。
+    """
     ws = Path(folder).resolve()
     if not ws.exists() or not ws.is_dir():
         raise SoulError(
@@ -346,10 +352,11 @@ def adaptive_create_soul(
     organization = organizer.organize(inventory, pkg_dir / "organized")
     report_path = generate_resource_report(inventory, pkg_dir / "resource_report.md")
 
-    # 4. 依偵測到的資源類別與語言，建立完整 Folder-to-Soul 實體封裝
+    # 4. 依偵測到的資源類別、語言與實體類型（AI 角色 / AI Agent），建立完整實體封裝
     mode = CreationMode.GOAL_DRIVEN if goal else CreationMode.AUTO
     dtarget = DeploymentTarget(deploy_target.lower())
-    clean_name = name or re.sub(r"\s+", "_", ws.name) + "_Soul"
+    etype = EntityType(entity_type.lower())
+    clean_name = name or re.sub(r"\s+", "_", ws.name) + ("_Agent" if etype == EntityType.AGENT else "_Soul")
     override = UserReviewOverride(
         name=clean_name,
         language=detected_lang,
@@ -360,6 +367,7 @@ def adaptive_create_soul(
         workspace=str(ws),
         mode=mode,
         user_goal=goal,
+        preferred_entity_type=etype,
         preferred_name=clean_name,
         deployment_target=dtarget,
         syntax_mode=syntax_mode.lower(),

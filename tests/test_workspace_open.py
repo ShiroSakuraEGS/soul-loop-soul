@@ -17,7 +17,7 @@ from soul_lang.workspace_manager import (
 def _create_sample_folder(tmp_path: Path) -> Path:
     """建立含繁體中文文件的測試資料夾。"""
     folder = tmp_path / "測試簡報資料夾"
-    folder.mkdir()
+    folder.mkdir(parents=True, exist_ok=True)
     (folder / "簡報摘要.txt").write_text(
         "這是一份 12/6 World Cafe 彩排簡報摘要，涵蓋 AI 應用與商業落地指標。",
         encoding="utf-8",
@@ -81,3 +81,33 @@ def test_soul_open_adaptive_create_run_edit_and_safe_delete(tmp_path: Path) -> N
     # 使用者的原始檔案必須 100% 保留
     assert (folder / "簡報摘要.txt").exists()
     assert (folder / "組別清單.csv").exists()
+
+
+def test_character_auto_persona_appearance_vs_agent_mode(tmp_path: Path) -> None:
+    """驗證 AI 角色會依資料夾風格自動生成性格、外貌與 System Prompt；AI Agent 則不生成外貌人設。"""
+    import json
+
+    runner = CliRunner()
+
+    # 1. AI 角色模式（商務簡報資料夾 -> 應推導為商務簡報與策略顧問風，且有外貌與角色 System Prompt）
+    char_folder = _create_sample_folder(tmp_path / "char_case")
+    res_char = runner.invoke(cli_app, ["open", str(char_folder), "--type", "character", "--offline"])
+    assert res_char.exit_code == 0, res_char.output
+
+    char_entity = json.loads((char_folder / ".soul_package" / "entity.json").read_text(encoding="utf-8"))
+    assert char_entity["entity_type"] == "character"
+    assert "商務簡報" in char_entity["identity"]["style_archetype"]
+    assert len(char_entity["identity"]["appearance"]) > 10
+    assert "角色外貌與視覺印象" in char_entity["identity"]["generated_system_prompt"]
+
+    # 2. AI Agent 模式（不生成外貌人設，System Prompt 為任務導向）
+    agent_folder = _create_sample_folder(tmp_path / "agent_case")
+    res_agent = runner.invoke(cli_app, ["open", str(agent_folder), "--type", "agent", "--offline"])
+    assert res_agent.exit_code == 0, res_agent.output
+
+    agent_entity = json.loads((agent_folder / ".soul_package" / "entity.json").read_text(encoding="utf-8"))
+    assert agent_entity["entity_type"] == "agent"
+    assert agent_entity["identity"]["appearance"] == ""
+    assert "AI Agent 執行準則" in agent_entity["identity"]["generated_system_prompt"]
+    assert "角色外貌與視覺印象" not in agent_entity["identity"]["generated_system_prompt"]
+

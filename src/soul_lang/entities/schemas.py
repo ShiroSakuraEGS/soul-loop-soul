@@ -77,10 +77,13 @@ class PersonalitySpec(BaseModel):
 
 
 class IdentitySpec(BaseModel):
-    """AI 個體核心身份與人格結構。"""
+    """AI 個體核心身份、外貌氣質與人格結構。"""
 
     role: str = "AI Character"
     language: str = "Traditional Chinese"
+    style_archetype: str = ""
+    appearance: str = ""
+    generated_system_prompt: str = ""
     background: list[str] = Field(default_factory=list)
     values: list[str] = Field(default_factory=list)
     personality: PersonalitySpec = Field(default_factory=PersonalitySpec)

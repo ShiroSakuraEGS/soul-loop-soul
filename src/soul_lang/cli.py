@@ -842,6 +842,9 @@ def cmd_open(
     action: Optional[str] = typer.Option(
         None, "--action", "-a", help="非互動模式指定動作：run | edit | delete（無 `.souls` 時自動建立）"
     ),
+    entity_type: Optional[str] = typer.Option(
+        None, "--type", "-t", help="建立類型：character（AI 角色，自動隨機生成風格性格與外貌）| agent（AI Agent，任務導向）"
+    ),
     syntax: str = typer.Option("zh", "--syntax", "-s", help="自動建立時的語法風格：zh | en"),
     goal: Optional[str] = typer.Option(None, "--goal", "-g", help="自動建立時的目標描述（可選）"),
     name: Optional[str] = typer.Option(None, "--name", "-n", help="自動建立時的專案／角色名稱（可選）"),
@@ -849,7 +852,7 @@ def cmd_open(
     offline: bool = typer.Option(False, "--offline", help="執行時不探測本地模型服務"),
     yes: bool = typer.Option(False, "--yes", "-y", help="刪除 Soul 專案時略過互動確認（僅刪 Soul 產物，絕不刪原始檔）"),
 ) -> None:
-    """[智慧資料夾入口] 檢查資料夾是否有 `.souls`：無則自適應建立（含自動轉檔與分類）；有則選運行／引導修改／刪除專案。"""
+    """[智慧資料夾入口] 檢查資料夾是否有 `.souls`：無則自適應建立（可選 AI 角色或 AI Agent，含自動轉檔與分類）；有則選運行／引導修改／刪除專案。"""
     try:
         ws = folder.resolve()
         souls_files = find_souls_files(ws)
@@ -857,16 +860,31 @@ def cmd_open(
         _handle_soul_error(exc)
         return
 
-    # 情況一：資料夾沒有 `.souls` → 自適應建立（探索 + 自動轉檔 + 安全分類 + 生成 .souls + 組裝）
+    # 情況一：資料夾沒有 `.souls` → 自適應建立（選擇 AI 角色或 AI Agent + 探索 + 自動轉檔 + 安全分類 + 組裝）
     if not souls_files:
+        chosen_type = (entity_type or "").lower().strip()
+        if not chosen_type:
+            if sys.stdin.isatty():
+                console.print("[bold cyan]請選擇要從此資料夾建立的個體類型：[/bold cyan]")
+                console.print("  [1] AI 角色（依檔案名與文字風格，自動隨機生成性格、外貌與角色 System Prompt）")
+                console.print("  [2] AI Agent（任務與工具導向，維持精簡作業提示詞，不生成外貌人設）")
+                pick_type = typer.prompt("請輸入編號 (1/2)", default="1").strip()
+                chosen_type = "agent" if pick_type == "2" else "character"
+            else:
+                chosen_type = "character"
+        elif chosen_type not in {"character", "agent", "character_agent", "composite"}:
+            console.print(f"[red]不支援的類型：`{chosen_type}`，請使用 character 或 agent。[/red]")
+            raise typer.Exit(code=1)
+
         console.print(
             Panel(
                 f"目標資料夾：`{ws}`\n"
+                f"建立類型：[bold]{'AI 角色（自動生成風格性格與外貌）' if chosen_type != 'agent' else 'AI Agent（任務導向）'}[/bold]\n"
                 "尚未偵測到 `.souls` 檔案，將自動執行：\n"
-                "1. 探索資料夾資源與自動語言偵測\n"
+                "1. 探索資料夾資源、自動偵測語言與風格原型\n"
                 "2. 自動轉換支援文件為 Markdown 並建立知識索引（保留原始檔）\n"
                 "3. Safe-by-Default 自動分類整理並產出資源報告\n"
-                "4. 生成 v0.1 簡潔風格的 `main.souls` 並組裝 `.soul_package`",
+                "4. 生成 `main.souls`、System Prompt 並組裝 `.soul_package`",
                 title="Soul 自適應建立啟動",
                 border_style="cyan",
             )
@@ -875,6 +893,7 @@ def cmd_open(
             created = adaptive_create_soul(
                 ws,
                 syntax_mode=syntax,
+                entity_type=chosen_type,
                 goal=goal,
                 name=name,
                 deploy_target=deploy,
@@ -885,16 +904,25 @@ def cmd_open(
 
         conv = created.conversion
         org = created.organization
+        ent = created.folder_result.entity
+        persona_lines = ""
+        if ent.identity.style_archetype:
+            persona_lines += f"\n推導風格：[magenta]{ent.identity.style_archetype}[/magenta]"
+        if ent.identity.personality.traits:
+            persona_lines += f"\n性格特質：{'、'.join(ent.identity.personality.traits)}"
+        if ent.identity.appearance:
+            persona_lines += f"\n自動外貌：{ent.identity.appearance}"
+
         console.print(
             Panel(
-                f"專案與角色：[bold]{created.folder_result.entity.name}[/bold]（偵測語言：{created.language}）\n"
+                f"專案與個體：[bold]{ent.name}[/bold]（類型：[cyan]{ent.entity_type.value}[/cyan]｜偵測語言：{created.language}）{persona_lines}\n"
                 f"生成 `.souls`：`{created.souls_file}`\n"
                 f"Entity Package：`{created.package_dir}`\n"
                 f"自動轉檔：成功 {conv.succeeded} 檔｜跳過 {conv.skipped}｜失敗 {conv.failed}\n"
                 f"自動分類：安全複製 {org.total_entries} 檔（已驗證 {org.verified_count}｜待分類 {org.unclassified_count}｜憑證保護 {org.secret_protected_count}）｜資源報告：`{created.resource_report_path}`\n\n"
                 f"[bold cyan]下一步：[/bold cyan]\n"
-                f"• 再次執行 `soul open \"{ws}\"` 即可選擇「運行 / 引導修改 / 刪除專案」\n"
-                f"• 立即開聊：`soul chat \"{created.package_dir}\"`",
+                f"• 啟動網頁對話：`soul web \"{created.package_dir}\"`\n"
+                f"• 再次執行 `soul open \"{ws}\"` 即可選擇「運行 / 引導修改 / 刪除專案」",
                 title="Soul 自適應建立完成",
                 border_style="green",
             )
