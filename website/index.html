@@ -31,9 +31,9 @@
         <ul class="nav-links">
           <li><a href="#philosophy">設計哲學</a></li>
           <li><a href="#playground">雙語語法展示</a></li>
+          <li><a href="#mcp-grimoire">星界 MCP 中樞</a></li>
           <li><a href="#architecture">三層架構與自循環</a></li>
           <li><a href="#codebase">程式碼導覽</a></li>
-          <li><a href="#security">安全與錯誤碼</a></li>
           <li><a href="#install">安裝與發佈</a></li>
         </ul>
       </nav>
@@ -265,6 +265,64 @@
       </div>
     </section>
 
+    <!-- 官方星界魔導 MCP Server（soul-mcp）中英雙語展示區 -->
+    <section id="mcp-grimoire" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Official MCP Server · soul-mcp · Bilingual Sci-Fi Arcane</span>
+          <h2 class="section-title">星界迴路魔導中樞（<code>soul-mcp</code>）— 讓所有 AI 按框架設計與降靈</h2>
+          <p class="section-subtitle">
+            支援 <strong>Antigravity、Claude Desktop、Cursor、Windsurf</strong> 等所有標準 MCP 客戶端。
+            外層搭載<strong>中／英雙語科幻奇幻中二儀式感</strong>，底層強制鎖定 Workspace 安全結界、零衝突 LALR(1) 校驗與遞迴 Secret 遮蔽。
+          </p>
+        </div>
+
+        <div class="showcase-controls">
+          <div class="tab-group" role="tablist" aria-label="切換 MCP 展示語系">
+            <button class="tab-btn active" role="tab" aria-selected="true" data-mcp-lang="both">中英雙語共鳴 (Both)</button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-mcp-lang="zh">繁體中文儀式版 (ZH)</button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-mcp-lang="en">English Arcane (EN)</button>
+          </div>
+          <div class="equivalence-badge">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+            <span>8 Resources × 7 Tools × 4 Prompts · Workspace 結界鎖定</span>
+          </div>
+        </div>
+
+        <div class="split-workbench">
+          <!-- 左側：MCP 接入設定與原語清單 -->
+          <div class="code-pane">
+            <div class="pane-header">
+              <div class="pane-title">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+                <span>mcpServers 接入設定（Antigravity / Claude / Cursor）</span>
+              </div>
+              <button class="btn btn-ghost" id="copy-mcp-config-btn" type="button">複製設定</button>
+            </div>
+            <pre class="pane-code" id="mcp-config-view"></pre>
+          </div>
+
+          <!-- 右側：科幻×奇幻中二 MCP 互動回應實況 -->
+          <div class="code-pane">
+            <div class="pane-header">
+              <div class="tab-group" role="tablist" aria-label="切換 MCP 工具預覽">
+                <button class="tab-btn active" role="tab" aria-selected="true" data-mcp-tool="discover">星域探索</button>
+                <button class="tab-btn" role="tab" aria-selected="false" data-mcp-tool="forge">術式鍛造</button>
+                <button class="tab-btn" role="tab" aria-selected="false" data-mcp-tool="verify">結界校驗</button>
+              </div>
+              <span style="font-family: var(--font-mono); font-size: 0.76rem; color: var(--accent-cyan);">JSON-RPC / stdio</span>
+            </div>
+            <pre class="pane-code" id="mcp-response-view"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- 三層架構與互動式自循環引擎 -->
     <section id="architecture" class="section">
       <div class="container">
@@ -364,7 +422,7 @@
 
         <div class="codebase-explorer">
           <div class="module-tree" id="module-tree" role="tablist" aria-label="程式碼模組清單">
-            <div class="tree-label">src/soul_lang/（8 大核心子系統）</div>
+            <div class="tree-label">src/soul_lang/（9 大核心子系統）</div>
           </div>
 
           <div class="module-detail-card" aria-live="polite">

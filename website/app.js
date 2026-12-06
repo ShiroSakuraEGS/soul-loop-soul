@@ -745,6 +745,33 @@ def check_limits_before_cycle(self) -> None:
         )`,
   },
   {
+    id: "mcp_server",
+    path: "mcp_server/",
+    short: "星界魔導 MCP Server（中英雙語）",
+    layer: "Protocol · MCP Server",
+    title: "mcp_server/ — 星界迴路魔導中樞（soul-mcp）",
+    summary:
+      "將整套 Soul Loop Soul 編譯器、探索器與安全引擎封裝為標準 Model Context Protocol 伺服器（同時相容 mcp 1.x 與 2.x），讓所有外部 AI 都能以科幻×奇幻雙語體驗按框架設計、自我編譯驗證並安全降靈。",
+    files: ["server.py", "handlers.py", "lore.py", "grimoire_docs.py"],
+    highlights: [
+      "暴露 8 份動態魔導典籍 Resources（直接讀取 grammar.lark 與 SoulIR Schema，零漂移）",
+      "提供 7 大確定性 Tools：探索、詠唱校驗、自動鍛造藍圖、知識煉成、Dry-Run 降靈、結界審計",
+      "內建 4 組中英雙語科幻奇幻 Prompts，支援 lang='both' | 'zh' | 'en' 自由切換",
+      "強制鎖定 --workspace 路徑結界（S009），且所有回傳 JSON 遞迴執行 Secret 遮蔽",
+    ],
+    snippet: `# src/soul_lang/mcp_server/handlers.py — 強制結界鎖定 + 雙語中二儀式回應
+def verify_incantation(self, souls_code: str, *, lang: str = "both") -> dict:
+    ir = compile_ir(souls_code, source_name="incantation.souls")
+    validation = validate_ir(ir)
+    return build_ritual_response(
+        codename="INCANTATION_RESONANCE_VERIFIED",
+        zh_narration=f"【詠唱術式校驗通過 // 零衝突法陣 100% 同步】編譯為 {len(ir.operations)} 步 IR。",
+        en_narration=f"[INCANTATION VERIFIED // LALR(1) MATRIX SYNCED] {len(ir.operations)} IR steps.",
+        lang=normalize_lang(lang),
+        data={"valid": True, "canonical_ir": ir.model_dump()},
+    )`,
+  },
+  {
     id: "cli",
     path: "cli.py & errors.py",
     short: "soul 命令列介面與 S001–S016",
@@ -1144,4 +1171,123 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   renderInstall();
+
+  // === 6. 官方 MCP Server（soul-mcp）中英雙語互動展示 ===
+  let currentMcpLang = "both";
+  let currentMcpTool = "discover";
+
+  const mcpConfigEl = document.getElementById("mcp-config-view");
+  const mcpRespEl = document.getElementById("mcp-response-view");
+
+  function buildMcpConfigObj(lang) {
+    return {
+      mcpServers: {
+        "soul-loop-soul": {
+          command: "soul-mcp",
+          args: ["--workspace", "C:/Users/YourName/My_AI_Project", "--lang", lang],
+        },
+      },
+    };
+  }
+
+  const MCP_TOOL_PREVIEWS = {
+    discover: {
+      codename: "ASTRAL_DISCOVERY_COMPLETE",
+      zh: "【星域掃描完畢 // 靈質共鳴鎖定】已於星域 `sample_ai_project` 捕獲 12 枚智能碎片，推導出 11 條靈魂連線與 1 組鏡像重複檔。⚠ 絕密封印已偵測 1 份含秘鑰檔案並強制遮蔽！🛡 已將 1 份外部腳本標記為禁忌術式（S016 預設封印）。",
+      en: "[ASTRAL SCAN COMPLETE // ETHERIC LOCK ESTABLISHED] Captured 12 intelligence shards in sector `sample_ai_project`, mapping 11 relational filaments and 1 duplicate cluster. Warning: 1 secret-bearing file sealed & redacted. Guard: 1 executable script quarantined under S016.",
+      data: {
+        total_files: 12,
+        category_counts: { SYSTEM_PROMPT: 1, CHARACTER: 1, MODEL: 1, API: 1, MCP: 2, KNOWLEDGE: 4, MEMORY: 1, UNKNOWN: 1 },
+        security_summary: {
+          secret_bearing_files: ["api_config.json"],
+          untrusted_code_files: ["mcp_research_tool.py"],
+          prompt_injection_flagged: [],
+        },
+      },
+    },
+    forge: {
+      codename: "BLUEPRINT_FORGED_AND_VERIFIED",
+      zh: "【靈魂術式鍛造完成 // 降靈契約已銘刻】依據星域 `sample_ai_project` 的 12 份真實資源，已為 `Aiko`（CHARACTER）鍛造 `zh` 模式 `.souls` 術式並通過零衝突編譯自檢（15 步 IR）。",
+      en: "[SOUL-SCRIPT FORGED // SUMMONING CONTRACT INSCRIBED] Forged a verified `.souls` blueprint for `Aiko` (CHARACTER) grounded on 12 real artifacts in `sample_ai_project` (15 validated IR operations).",
+      data: {
+        entity_name: "Aiko",
+        entity_kind: "CHARACTER",
+        operation_count: 15,
+        discovered_categories: ["API", "CHARACTER", "KNOWLEDGE", "MCP", "MEMORY", "MODEL", "SYSTEM_PROMPT"],
+        souls_code_preview: 'PROJECT "Aiko_Soul_Project" -> 探索 "./sample_ai_project" -> 召喚角色 "Aiko" -> END',
+      },
+    },
+    verify: {
+      codename: "WARD_ALERT_S009",
+      ok: false,
+      zh: "【越界結界拒止】權限防線攔截（代碼 S009）：偵測到角色定義中含有疑似明文 API Key，請改用 `SECRET \"ENV_NAME\"` 管理憑證。",
+      en: "[WARD BOUNDARY VIOLATION] Permission Denied (Code S009 at incantation.souls:4): Hardcoded credential blocked by Secret Shield; use `AUTH: SECRET \"ENV_NAME\"` instead.",
+      data: {
+        error: {
+          code: "S009",
+          error_type: "Permission Denied",
+          location: "incantation.souls:4",
+          resource: "CHARACTER:Unsafe",
+        },
+      },
+    },
+  };
+
+  function renderMcpPreview() {
+    const cfg = buildMcpConfigObj(currentMcpLang);
+    mcpConfigEl.innerHTML = highlightJson(cfg);
+
+    const sample = MCP_TOOL_PREVIEWS[currentMcpTool];
+    const narration =
+      currentMcpLang === "zh"
+        ? { zh: sample.zh }
+        : currentMcpLang === "en"
+          ? { en: sample.en }
+          : { zh: sample.zh, en: sample.en };
+
+    const payload = {
+      protocol: "SOUL-LOOP-GRIMOIRE/0.1",
+      ok: sample.ok !== undefined ? sample.ok : true,
+      codename: sample.codename,
+      ritual_narration: narration,
+      wards: {
+        workspace_sealed: true,
+        secrets_redacted: true,
+        safe_copy_only: true,
+        untrusted_code_blocked: true,
+      },
+      data: sample.data,
+    };
+    mcpRespEl.innerHTML = highlightJson(payload);
+  }
+
+  document.querySelectorAll("[data-mcp-lang]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentMcpLang = btn.dataset.mcpLang;
+      document.querySelectorAll("[data-mcp-lang]").forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      renderMcpPreview();
+    });
+  });
+
+  document.querySelectorAll("[data-mcp-tool]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentMcpTool = btn.dataset.mcpTool;
+      document.querySelectorAll("[data-mcp-tool]").forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      renderMcpPreview();
+    });
+  });
+
+  document.getElementById("copy-mcp-config-btn").addEventListener("click", (e) => {
+    copyTextWithFeedback(JSON.stringify(buildMcpConfigObj(currentMcpLang), null, 2), e.currentTarget, "複製設定");
+  });
+
+  renderMcpPreview();
 });
