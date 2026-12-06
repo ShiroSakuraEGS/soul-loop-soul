@@ -73,21 +73,20 @@ def test_prose_to_json_degradation_and_prompt_echo_filter() -> None:
     assert direct["_degraded_from_prose"] is True
 
 
-def test_gemini_gemma_five_tier_fallback_chain() -> None:
-    """驗證五層備援鏈嚴格依照 gemma-4-31b-it -> ... -> gemini-1.5-flash 順序輪替。"""
+def test_gemini_gemma_fallback_chain() -> None:
+    """驗證備援鏈嚴格依照 gemini-3.5-flash-lite -> gemini-3.1-flash-lite -> gemma-4-26b-a4b-it -> gemma-4-31b-it 順序輪替。"""
     assert GEMINI_FALLBACK_CHAIN == (
-        "gemma-4-31b-it",
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
         "gemma-4-26b-a4b-it",
-        "gemini-2.5-flash",
-        "gemini-2.0-flash",
-        "gemini-1.5-flash",
+        "gemma-4-31b-it",
     )
 
     called_models: list[str] = []
 
     def _mock_invoker(model_name: str, _prompt: str, _sys: str | None) -> dict:
         called_models.append(model_name)
-        if model_name in ("gemma-4-31b-it", "gemma-4-26b-a4b-it"):
+        if model_name in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite"):
             raise RuntimeError(f"Simulated 429 quota exceeded on {model_name}")
         return {
             "parts": [
@@ -100,6 +99,6 @@ def test_gemini_gemma_five_tier_fallback_chain() -> None:
     assert adapter.is_available()
     result = adapter.generate_json("分析這個模型設定")
 
-    assert called_models == ["gemma-4-31b-it", "gemma-4-26b-a4b-it", "gemini-2.5-flash"]
+    assert called_models == ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemma-4-26b-a4b-it"]
     assert isinstance(result, dict)
     assert result["category"] == "MODEL"

@@ -40,7 +40,7 @@ class ModelRegistry:
                 continue
             avail = adapter.is_available()
             if name == "google_gemini":
-                detail = "已設定 GEMINI_API_KEY / GOOGLE_API_KEY（啟用五層備援鏈）" if avail else "缺少 GEMINI_API_KEY"
+                detail = "已設定 GEMINI_API_KEY / GOOGLE_API_KEY（啟用四層備援鏈）" if avail else "缺少 GEMINI_API_KEY"
             elif name == "openai":
                 detail = "已設定 OPENAI_API_KEY" if avail else "缺少 OPENAI_API_KEY"
             else:

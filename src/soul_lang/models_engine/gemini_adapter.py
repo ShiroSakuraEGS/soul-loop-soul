@@ -1,7 +1,7 @@
-"""Google Gemini & Gemma 4 模型適配器（內建五層強制備援鏈與防彈解析）。
+"""Google Gemini & Gemma 4 模型適配器（內建四層自動備援鏈與防彈解析）。
 
 強制輪替備援鏈：
-gemma-4-31b-it -> gemma-4-26b-a4b-it -> gemini-2.5-flash -> gemini-2.0-flash -> gemini-1.5-flash
+gemini-3.5-flash-lite -> gemini-3.1-flash-lite -> gemma-4-26b-a4b-it -> gemma-4-31b-it
 """
 
 from __future__ import annotations
@@ -17,13 +17,12 @@ from soul_lang.models_engine.bulletproof import (
 )
 from soul_lang.security.secrets import SecretManager
 
-# 強制配置的多模型自動備援鏈
+# 多模型自動備援鏈：Gemini 3.5 Flash Lite -> Gemini 3.1 Flash Lite -> Gemma 4 26B -> Gemma 4 31B
 GEMINI_FALLBACK_CHAIN: tuple[str, ...] = (
-    "gemma-4-31b-it",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
     "gemma-4-26b-a4b-it",
-    "gemini-2.5-flash",
-    "gemini-2.0-flash",
-    "gemini-1.5-flash",
+    "gemma-4-31b-it",
 )
 
 
