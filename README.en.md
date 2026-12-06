@@ -2,7 +2,7 @@
   <img src="https://raw.githubusercontent.com/ShiroSakuraEGS/soul-loop-soul/main/docs/assets/soul-logo.svg" alt="Soul Loop Soul Logo" width="92" />
 </p>
 
-<h1 align="center">Soul Loop Soul v0.2</h1>
+<h1 align="center">Soul Loop Soul</h1>
 
 <p align="center">
   <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/README.md">繁體中文</a> &nbsp;|&nbsp; <strong>English</strong>
@@ -24,8 +24,8 @@
   <a href="https://shirosakuraegs.github.io/soul-loop-soul/">Interactive Website</a> &nbsp;·&nbsp;
   <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/releases/latest/download/soul.exe">Direct Download soul.exe (Windows)</a> &nbsp;·&nbsp;
   <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/MCP_GUIDE.md">Official MCP Guide</a> &nbsp;·&nbsp;
-  <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SPEC_0.2.md">v0.2 Architecture Spec</a> &nbsp;·&nbsp;
-  <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SPEC_0.1.md">v0.1 Language Spec &amp; EBNF</a>
+  <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SPEC_0.2.md">Language &amp; Architecture Spec</a> &nbsp;·&nbsp;
+  <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/CHANGELOG.md">Changelog</a>
 </p>
 
 ---
@@ -36,18 +36,17 @@ Rather than reinventing LLMs or replacing Python, Soul Loop Soul lets human deve
 
 ---
 
-## v0.2 Folder-to-Soul Architecture
+## Folder-to-Soul Adaptive Architecture
 
 **"Any folder can become the birthplace of an AI Entity."**
 
-Soul Loop Soul v0.2 connects a 6-phase Folder-to-Soul pipeline with strict separation between **Soul Entity identity** and **deployment target**:
+Soul Loop Soul connects an end-to-end Folder-to-Soul pipeline with strict separation between **Soul Entity identity** and **deployment target**:
 
-- **3 Unified Creation Modes (`CreationRequest`)**: `auto` (Mode A), `guided` (Mode B), and `goal_driven` (Mode C) all converge into the same Interpretation, 4-Layer Validation, and Assembly pipeline.
-- **Evidence-Based Soul Interpretation (`interpretation/`)**: 5 dedicated analyzers (**Identity / Personality / Knowledge / Capability / Relationship**) tracking `observed`, `inferred`, and `user_defined` origins—preserving `user_override.json` across re-scans.
-- **4-Layer Validation & 3-State Approval (`generation/validator.py`)**: Enforces **Syntax → Semantic → Resource → Permission** checks yielding `AUTO_APPROVED`, `USER_APPROVAL_REQUIRED`, or `BLOCKED`.
-- **SQLite Persistent Memory & Interactive Runtime (`memory/`, `assembly/`, `runtime/entity_runtime.py`)**: Packages `entity.json`, `main.souls`, `entity.manifest.json`, `knowledge/chunks.json`, and `memory/memory.sqlite` with restart recovery and source citations.
-- **Local / Cloud / Embodied Device Adapters (`deployment/`)**: Includes `LocalDeploymentAdapter`, privacy-guarded `CloudDeploymentAdapter`, and `SimulatedDeviceAdapter` with capability whitelisting (`S009` on unauthorized hardware actions) and instant `emergency_stop()`.
-- **Unified `SoulCoreAPI`**: Shared identically by `soul create` / `soul deploy` CLI, the 12-tool `soul-mcp` server, and the Python SDK.
+- **Adaptive Folder Entry (`soul open <folder>`)**: Automatically discovers, converts, safely classifies, and builds a Soul package if no `.souls` exists; otherwise offers **Run / Guided Edit / Safe Delete** (originals are never touched).
+- **AI Character Style Synthesis vs. AI Agent Mode**: Choose `--type character` to auto-synthesize style-matched personality traits, speaking style, visual appearance, and a Character System Prompt from folder names & texts—or `--type agent` for focused task/tool execution without persona theatrics.
+- **Built-in Web Studio (`soul web <target>`)**: Zero extra dependencies; launches an interactive web chat UI + REST API (`GET /api/status`, `POST /api/chat`) with live citations and persistent SQLite memory.
+- **12+ Mainstream AI API Prefix Auto-Binding**: Automatically detects folder API keys (Google AI `AIza` / `AQ.`, OpenAI, Anthropic, OpenRouter, xAI, Groq, Perplexity, etc.) and binds them **strictly in memory** without exposing plaintext to disk or frontend.
+- **Evidence-Based Interpretation, 4-Layer Validation & Cross-Environment Deployment**: 5 analyzers with `user_override.json` preservation, `AUTO_APPROVED` / `USER_APPROVAL_REQUIRED` / `BLOCKED` governance, and Local / Cloud / Embodied Device adapters sharing one `SoulCoreAPI`.
 
 ---
 
@@ -166,13 +165,17 @@ soul chat Aiko --offline-preview
 
 | Command | Description |
 |---|---|
+| `soul open <folder>` | Adaptive folder entry (auto-create + convert + classify, or Run / Guided Edit / Safe Delete) |
+| `soul web <target>` | Launch built-in Web Studio UI & REST API with automatic in-memory API key binding |
+| `soul create <folder>` | Build a Portable Soul Entity Package with chosen mode and deployment target |
+| `soul deploy <pkg>` | Check compatibility or deploy to Local / Cloud / Device simulator |
 | `soul init [dir]` | Scaffold a standard project directory and starter `main.souls` |
 | `soul parse <file.souls>` | Parse `.souls`, run static safety checks, and inspect Canonical IR (`--json`) |
 | `soul discover <folder>` | Run 4-layer read-only discovery, duplicate detection & security scan |
 | `soul convert <folder>` | Convert 10+ formats into AI-Readable Markdown, Metadata & index |
 | `soul assemble <file.souls>` | Compile and assemble AI Character / Agent specification bundles |
 | `soul run <file.souls>` | Execute full pipeline (discover → convert → organize → assemble → verify) |
-| `soul chat <name>` | Launch built-in terminal chat (or honestly report missing model/resources) |
+| `soul chat <target>` | Launch built-in terminal chat (supports `--offline-preview` and `--auto-api`) |
 | `soul status` / `soul stop` | Inspect or cleanly stop runtime state |
 | `soul mcp` / `soul-mcp` | Launch the official MCP Server (`--workspace`, `--lang both\|zh\|en`) |
 
@@ -188,7 +191,7 @@ src/soul_lang/
 ├── discovery/           # 4-layer hybrid resource discovery & relationship graph
 ├── transform/           # 10+ format conversion to AI-Readable Markdown & indexing
 ├── organize/            # Safe Copy + SHA-256 verified organizer, manifest & report generator
-├── models_engine/       # Gemini/Gemma 4 (5-tier fallback + bulletproof JSON), OpenAI & Ollama adapters
+├── models_engine/       # Gemini/Gemma 4 (4-tier fallback + bulletproof JSON), OpenAI & Ollama adapters
 ├── mcp_server/          # Official MCP Server (8 Resources, 7 Tools, 4 bilingual Prompts)
 ├── runtime/             # 15-state Loop controller, resource orchestrator & state persistence
 └── cli.py               # Typer + Rich CLI

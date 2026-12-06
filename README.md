@@ -2,7 +2,7 @@
   <img src="https://raw.githubusercontent.com/ShiroSakuraEGS/soul-loop-soul/main/docs/assets/soul-logo.svg" alt="Soul Loop Soul Logo" width="92" />
 </p>
 
-<h1 align="center">Soul Loop Soul（自循環降靈）v0.2</h1>
+<h1 align="center">Soul Loop Soul（自循環降靈）</h1>
 
 <p align="center">
   <strong>繁體中文</strong> &nbsp;|&nbsp; <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/README.en.md">English</a>
@@ -24,8 +24,8 @@
   <a href="https://shirosakuraegs.github.io/soul-loop-soul/">官方互動網頁</a> &nbsp;·&nbsp;
   <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/releases/latest/download/soul.exe">直接下載 soul.exe (Windows)</a> &nbsp;·&nbsp;
   <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/MCP_GUIDE.md">官方 MCP 指南</a> &nbsp;·&nbsp;
-  <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SPEC_0.2.md">v0.2 完整架構規格</a> &nbsp;·&nbsp;
-  <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SPEC_0.1.md">v0.1 語法與 EBNF</a>
+  <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SPEC_0.2.md">完整語言與架構規格</a> &nbsp;·&nbsp;
+  <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/CHANGELOG.md">更新紀錄</a>
 </p>
 
 ---
@@ -36,33 +36,31 @@
 
 ---
 
-## v0.2 Folder-to-Soul 核心體系
+## Folder-to-Soul 自適應降靈體系
 
 **「任何資料夾，都可以成為一個 AI 個體的起點。」**
 
-Soul Loop Soul v0.2 打通了從資料夾到可運行實體的六階段端到端管線，並落實「**Soul Entity 與部署環境分離**」：
+Soul Loop Soul 打通了從資料夾到可運行實體與網頁介面的完整端到端管線，並落實「**Soul Entity 與部署環境分離**」：
 
-1. **三種統一建角模式（`CreationRequest`）**：
-   - **Mode A (`auto`)**：指定資料夾，全自動探索、推導並建立最合適的 AI 個體（`character` / `agent` / `character_agent` / `composite`）。
-   - **Mode B (`guided`)**：先進行證據導向分析與提問，由使用者確認並修改身份、性格與能力後再生成。
-   - **Mode C (`goal_driven`)**：由使用者先描述目標，系統從資料夾匹配可用知識、API 與 MCP 工具。
-2. **Evidence-Based 五面向人格與能力推導（`interpretation/`）**：
-   - 拆分為 **Identity / Personality / Knowledge / Capability / Relationship** 五大分析器。
-   - 嚴格區分 `observed`（文件直接證實）、`inferred`（推導特徵）與 `user_defined`（使用者覆寫），並透過 `user_override.json` 確保未來重掃資料夾時**絕不覆蓋人工設定**。
-3. **四層驗證與三態審批（`generation/validator.py`）**：
-   - 所有 AI 或人類撰寫的 `.souls` 必經 **Syntax → Semantic → Resource → Permission** 四層檢查，產出 `AUTO_APPROVED` / `USER_APPROVAL_REQUIRED` / `BLOCKED`（語法合法不等於外部工具已獲授權）。
-4. **SQLite 持久化記憶與互動執行期（`memory/`、`assembly/`、`runtime/entity_runtime.py`）**：
-   - 封裝標準 **Portable Soul Entity Package**（`entity.json`、`main.souls`、`entity.manifest.json`、`knowledge/chunks.json`、`memory/memory.sqlite`），支援來源引用檢索與重啟後狀態／記憶完整回復。
-5. **本機、雲端與實體裝置模擬器部署（`deployment/`）**：
-   - 同一份 Entity Package 無需重寫人格，即可透過 `LocalDeploymentAdapter`、`CloudDeploymentAdapter`（預設禁止未授權上傳本機記憶）與 `SimulatedDeviceAdapter`（支援硬體能力註冊、白名單阻斷 `S009` 與 `emergency_stop()` 緊急停止）部署運行。
+1. **一鍵自適應資料夾入口（`soul open <資料夾>`）**：
+   - 沒有 `.souls` 時：自動探索、轉檔為 Markdown + 索引、Safe-by-Default 安全分類並組裝 `.soul_package`。
+   - 已有 `.souls` 時：提供「**運行 / 引導式修改 / 安全刪除（僅清 Soul 產物、絕不刪原始檔）**」。
+2. **AI 角色自動風格性格與外貌 vs AI Agent 分流**：
+   - 建立時可選擇 **AI 角色（`--type character`）**，依資料夾檔名與文本氛圍自動隨機合成契合風格的性格特質、說話風格、外貌視覺印象與角色 System Prompt；或選擇 **AI Agent（`--type agent`）**，聚焦任務與工具執行。
+3. **內建自循環降靈 Web Studio（`soul web <資料夾或封裝>`）**：
+   - 零額外依賴啟動本機網頁對話介面與 REST API（`GET /api/status`、`POST /api/chat`），支援即時引用來源、記憶分組與點擊檔案快速提問。
+4. **12+ 家主流 AI API 金鑰前綴自動安全綁定**：
+   - 啟動 `soul web` / `soul chat` 時自動掃描資料夾內 Google AI（`AIza` / `AQ.`）、OpenAI、Anthropic、OpenRouter、xAI、Groq、Perplexity 等金鑰並**僅於後端記憶體中綁定**，絕不寫入專案檔或暴露給前端。
+5. **證據導向推導、四層驗證與跨環境部署**：
+   - 整合五大分析器（Identity / Personality / Knowledge / Capability / Relationship）、`user_override.json` 覆寫保留、四層驗證審批、SQLite 持久記憶，以及本機／雲端／實體裝置模擬器部署。
 6. **統一核心 API（`SoulCoreAPI`）× CLI × 官方 MCP（12 Tools）**：
-   - `soul create`、`soul deploy`、`soul-mcp` 與 Python SDK 共用同一套核心管線。
+   - `soul open`、`soul web`、`soul create`、`soul deploy`、`soul-mcp` 與 Python SDK 共用同一套核心管線。
 
 ### 官方技術規格書（`docs/`）
-- [SPEC_0.2.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SPEC_0.2.md) — v0.2 七層系統架構與產品決策
+- [SPEC_0.2.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SPEC_0.2.md) — 完整雙語語言與七層系統架構規格
 - [FOLDER_TO_SOUL_SPEC.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/FOLDER_TO_SOUL_SPEC.md) — 六階段 Folder-to-Soul 規格與驗收標準（AC01–AC15）
 - [ENTITY_SCHEMA.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/ENTITY_SCHEMA.md) — Portable Soul Entity 與結構化人格 Schema
-- [SOUL_IR_SPEC.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SOUL_IR_SPEC.md) — v0.2 Canonical IR 操作節點規範
+- [SOUL_IR_SPEC.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SOUL_IR_SPEC.md) — Canonical IR 操作節點規範
 - [DEPLOYMENT_SPEC.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/DEPLOYMENT_SPEC.md) — Local / Cloud / DeviceAdapter 協定規格
 - [SECURITY_SPEC.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SECURITY_SPEC.md) — Safe-by-Default、三態審批與緊急停止治理規格
 
@@ -87,7 +85,7 @@ Soul Loop Soul v0.2 打通了從資料夾到可運行實體的六階段端到端
 5. **官方雙語 MCP Server（`soul-mcp`）**：
    - 讓 **Antigravity、Claude Desktop、Cursor、Windsurf** 等所有 AI 客戶端依本語言框架探索、鍛造藍圖、迴路校驗並安全降靈，支援 `--lang both | zh | en` 與強制 `--workspace` 結界鎖定。
 6. **多模型適配與防彈解析**：
-   - 支援 Google Gemini / Gemma 4（五層備援鏈、Reasoning Shield、防彈 JSON 修復與散文降級）、OpenAI 與本地 Ollama；離線時誠實回報缺件，絕不假裝啟動成功。
+   - 支援 Google Gemini / Gemma 4（四層備援鏈：`gemini-3.5-flash-lite → gemini-3.1-flash-lite → gemma-4-26b-a4b-it → gemma-4-31b-it`，內建 Reasoning Shield、防彈 JSON 修復與散文降級）、OpenAI 與本地 Ollama；離線時誠實回報缺件，絕不假裝啟動成功。
 
 ---
 
@@ -163,13 +161,17 @@ soul chat Aiko --offline-preview
 
 | 指令 | 說明 |
 |---|---|
+| `soul open <folder>` | 自適應資料夾入口（無 `.souls` 自動建立轉檔分類＋角色/Agent 分流；有則選運行／引導修改／安全刪除） |
+| `soul web <target>` | 啟動內建自循環降靈 Web Studio 網頁介面與 REST API（自動偵測資料夾主流 API 金鑰） |
+| `soul create <folder>` | 指定建角模式與部署目標建立 Portable Soul Entity Package |
+| `soul deploy <pkg>` | 檢查相容性或部署至 Local / Cloud / Device 模擬器 |
 | `soul init [dir]` | 建立標準專案目錄結構與範本 `main.souls` |
 | `soul parse <file.souls>` | 解析 `.souls`、靜態安全檢查並輸出 Canonical IR（支援 `--json`） |
 | `soul discover <folder>` | 執行四層混合資源探索、重複檢測與安全預警（支援 `--report` / `--llm`） |
 | `soul convert <folder>` | 將 10+ 格式轉為 AI-Readable Markdown、Metadata 與知識索引 |
 | `soul assemble <file.souls>` | 編譯並組裝 AI Character / Agent 規格包 |
 | `soul run <file.souls>` | 完整執行探索 → 轉換 → 安全整理 → 組裝 → 驗證流程 |
-| `soul chat <name>` | 開啟內建終端互動介面（缺件時誠實列出缺少資源） |
+| `soul chat <target>` | 開啟內建終端互動介面（支援 `--offline-preview` 與 `--auto-api`） |
 | `soul status` / `soul stop` | 檢查或安全停止執行期狀態 |
 | `soul mcp` / `soul-mcp` | 啟動自循環降靈官方 MCP Server（支援 `--workspace`、`--lang both\|zh\|en`） |
 
@@ -199,6 +201,13 @@ src/soul_lang/
 pip install -e ".[all,dev]"
 pytest -v
 ```
+
+## 更新紀錄（Changelog）
+
+完整歷史請參閱 [CHANGELOG.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/CHANGELOG.md)：
+- **0.2.1**：新增 `soul open` 自適應入口、`soul web` 內建網頁介面、AI 角色自動風格性格外貌 vs AI Agent 分流、12+ 主流 API 金鑰前綴自動綁定、統一簡潔雙語語法、四層 Gemini/Gemma 備援鏈、終端視覺主題與索引自癒。
+- **0.2.0**：建立 Folder-to-Soul 七層架構、五大證據分析器、四層驗證審批、SQLite 持久記憶與 Local / Cloud / Device 部署適配器。
+- **0.1.0**：發佈零衝突 LALR(1) 雙語編譯器、10+ 格式轉 Markdown、Safe-by-Default 安全整理與官方 MCP Server。
 
 ## 授權條款
 

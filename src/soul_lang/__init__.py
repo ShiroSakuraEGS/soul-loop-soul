@@ -1,4 +1,4 @@
-"""Soul Loop Soul（自循環降靈）程式語言核心套件（v0.2 Folder-to-Soul）。"""
+"""Soul Loop Soul（自循環降靈）程式語言與自適應降靈核心套件。"""
 
 from soul_lang.core_api import FolderToSoulResult, SoulCoreAPI
 from soul_lang.entities.schemas import (
@@ -12,7 +12,7 @@ from soul_lang.entities.schemas import (
 )
 from soul_lang.errors import SoulError, SoulErrorCode
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 __all__ = [
     "__version__",

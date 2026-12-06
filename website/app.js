@@ -243,68 +243,96 @@ function initSoulLoopCanvas() {
 // ---------------------------------------------------------------------------
 const CODE_EXAMPLES = {
   v02: {
-    filename: "examples/folder_to_soul_v02.souls",
-    note: "✓ v0.2 Folder-to-Soul 正式語法：單一資料夾輸入 -> 證據推導 -> 使用者審查 -> 四層驗證 -> 可移植部署（Local / Cloud / Device）。",
-    source: `PROJECT "Folder_To_Soul_v02_Demo"
+    filename: "examples/main_v02_zh.souls",
+    note: "✓ 統一簡潔雙語語法：無需重複 END，單一資料夾即可完成自動轉檔、安全分類、證據推導、角色／Agent 召喚與本機／網頁啟動。",
+    source: `PROJECT "My_Unified_Soul"
 
-    # Phase 01：指定資料夾作為 AI 個體起點
-    CREATE SOUL FROM "./sample_ai_project"
+    # 1. 指定資料夾為靈魂起點
+    從「./sample_ai_project」建立靈魂。
 
-    MODE:
-        AUTO
-    END
+    模式：
+        目標導向
 
-    # Phase 02：五面向可追溯證據推導
-    INTERPRET:
-        IDENTITY
-        PERSONALITY
+    目標：
+        "成為熟悉專案文件與工具邊界的 AI 角色顧問"
+
+    # 2. 自動轉檔與 Safe-by-Default 安全分類
+    轉換所有支援的文件。
+    格式：
+        MARKDOWN
+    保留原始文件。
+
+    將資源分類為：
+        SYSTEM_PROMPT
+        MODEL
         KNOWLEDGE
-        CAPABILITIES
-        RELATIONSHIPS
-    END
+        MEMORY
 
-    REVIEW:
-        require_confirmation = true
-        allow_edit = true
-    END
+    # 3. 證據導向推導與人工審閱
+    推導：
+        身份
+        人格
+        知識
+        能力
+        關係
 
-    DEPLOY:
-        target = "LOCAL"
-        offline_capable = true
-    END
+    審閱：
+        需要使用者確認
+        顯示證據
+        允許覆寫
 
-    SECURITY:
-        code_execution = "DISABLED"
-        external_tools = "APPROVAL_REQUIRED"
-    END
+    # 4. 召喚角色、部署與安全治理
+    召喚角色 "Aiko"
+    設定：
+        身份 = "知識型 AI 角色"
+        性格 = "敏銳犀利、溫和好奇"
+        說話風格 = "條理分明、必附來源引用"
+        語言 = "繁體中文"
+        記憶 = 持久記憶
 
-    ASSEMBLE SOUL
-    VERIFY SOUL
-    OPEN CHAT
+    部署：
+        目標 = 本機
+        離線可用 = 是
+
+    安全：
+        檔案存取 = 僅限讀取
+        外部工具 = 需人工審批
+        程式碼執行 = 停用
+
+    組裝靈魂。
+    驗證靈魂。
+    開啟角色 "Aiko" 的聊天介面。
 
 END`,
     ir: {
       ir_version: "0.2.0",
-      project_name: "Folder_To_Soul_v02_Demo",
+      project_name: "My_Unified_Soul",
       operations: [
         { operation: "CREATE_SOUL", source_folder: "./sample_ai_project" },
-        { operation: "CREATION_MODE", mode: "AUTO" },
+        { operation: "CREATION_MODE", mode: "GOAL_DRIVEN" },
+        { operation: "USER_GOAL", goal: "成為熟悉專案文件與工具邊界的 AI 角色顧問" },
+        { operation: "CONVERT", target: "ALL_SUPPORTED", output_format: "MARKDOWN", preserve_original: true },
+        { operation: "ORGANIZE", categories: ["SYSTEM_PROMPT", "MODEL", "KNOWLEDGE", "MEMORY"], safe_copy_only: true },
         { operation: "INTERPRET_SOUL", dimensions: ["IDENTITY", "PERSONALITY", "KNOWLEDGE", "CAPABILITIES", "RELATIONSHIPS"] },
-        { operation: "REVIEW_INFERENCE", require_user_confirmation: true, allow_override: true },
+        { operation: "REVIEW_INFERENCE", require_user_confirmation: true, show_evidence: true, allow_override: true },
+        { operation: "CHARACTER_DEFINE", name: "Aiko", language: "繁體中文", memory: { enabled: true, type: "PERSISTENT" } },
         { operation: "DEPLOY_ENTITY", target: "LOCAL", options: { offline_capable: true } },
-        { operation: "SECURITY_PROFILE", code_execution: "DISABLED", external_tools: "APPROVAL_REQUIRED" },
+        { operation: "SECURITY_PROFILE", file_access: "READ_ONLY", external_tools: "REQUIRE_APPROVAL", code_execution: "DISABLED" },
         { operation: "ASSEMBLE", target_type: "SOUL" },
         { operation: "VERIFY", target: "SOUL" },
-        { operation: "OPEN_CHAT", target: "DEFAULT" },
+        { operation: "OPEN_CHAT", target: "Aiko" },
       ],
     },
-    runtimeLog: `$ soul create ./hk_literature_archive --mode guided --deploy local
-[Phase 01] Discovery 完成：5 個檔案（全數標記 trust_level=untrusted）
-[Phase 02] 5 大分析器推導完成：候選「香港文學研究者」（12 條可追溯證據）
-[Phase 03] 已生成 v0.2 .souls 規格檔並保留 user_override.json
-[Phase 04] 四層驗證通過（Syntax / Semantic / Resource / Permission -> AUTO_APPROVED）
-[Phase 05] Entity Package 組裝完成：knowledge/chunks.json + memory/memory.sqlite
-[Phase 06] 相容性報告：local=READY · cloud=READY · device=READY`,
+    runtimeLog: `$ soul open "./my_presentations" --type character
+✦ 偵測到資料夾尚未建立 .souls，啟動自適應降靈流程...
+▸ 探索與語言偵測完成：繁體中文｜風格原型「商務簡報與策略顧問風」
+▸ 自動轉檔：9 份 PDF → Markdown + 134 條可檢索知識片段（保留原檔）
+▸ 自動安全分類：Safe Copy & SHA-256 驗證通過
+▸ 自動生成角色性格、外貌描寫與 System Prompt → .soul_package/entity.json
+
+$ soul web "./my_presentations"
+✦ 已自動載入資料夾內 Google AI API 金鑰（僅存於後端記憶體）
+✦ Web Studio 啟動於 http://127.0.0.1:8000`,
   },
   zh: {
     filename: "examples/main_zh.souls",
@@ -749,15 +777,15 @@ dev.execute_action("motion", {"angle": 15})  # -> allowed=False (S009)
 dev.emergency_stop("使用者按下實體緊急停止鍵")`,
   },
   {
-    path: "core_api.py & cli.py",
-    short: "統一 Core API 與 CLI",
+    path: "workspace_manager.py & web_server.py",
+    short: "自適應入口、Web Studio 與 CLI",
     layer: "Layer 1 · Interface",
-    title: "core_api.py & cli.py — CLI / MCP / SDK 共用核心與命令列",
-    summary: "提供 soul create / soul deploy / soul run / soul mcp 等指令，三種建角模式全數匯流進同一套 SoulCoreAPI。",
-    files: ["core_api.py", "cli.py", "errors.py"],
-    snippet: `# 一條指令讓任意資料夾變成可移植 AI 個體
-$ soul create ./my_folder --mode auto --deploy local
-$ soul deploy ./my_folder/.soul_package --target device`,
+    title: "workspace_manager.py / web_server.py / cli.py — 一鍵開箱與網頁介面",
+    summary: "提供 soul open（無 .souls 自動建立轉檔分類；有則選運行／引導修改／安全刪除）與 soul web（自循環降靈 Web Studio + REST API），並支援 AI 角色風格外貌自動生成與主流 API 前綴自動綁定。",
+    files: ["workspace_manager.py", "web_server.py", "cli.py", "cli_theme.py"],
+    snippet: `# 一行指令讓任意資料夾變成 AI 角色並開網頁對話
+$ soul open ./my_folder --type character
+$ soul web ./my_folder`,
   },
 ];
 
@@ -770,7 +798,7 @@ const ERROR_CODES = [
   ["S003", "Resource Identification Failed", "資源識別失敗，可檢查編碼或啟用可選 LLM。"],
   ["S004", "Resource Classification Ambiguous", "可信度偏低，自動歸入 unclassified/ 待人工確認。"],
   ["S005", "Conversion Failed", "單檔轉換失敗並記錄錯誤，不刪除原檔、不中斷整批。"],
-  ["S006", "Model Connection Failed", "所有模型供應商或五層備援鏈皆無法連線。"],
+  ["S006", "Model Connection Failed", "所有模型供應商或四層備援鏈（Gemini 3.5/3.1 Flash Lite → Gemma 4）皆無法連線。"],
   ["S007", "API Authentication Failed", "缺少環境憑證或 Secret Manager 認證失敗。"],
   ["S008", "MCP Connection Failed", "MCP Server 設定錯誤或尚未授權連線。"],
   ["S009", "Permission Denied", "安全結界攔截：越界路徑存取、未授權刪改原檔或硬編碼明文金鑰。"],
@@ -785,30 +813,30 @@ const ERROR_CODES = [
 
 const INSTALL_GUIDES = {
   pypi: {
-    desc: "正式上架 PyPI，支援 Python 3.11+；加裝 [all] 一次啟用 PDF/DOCX/XLSX/PPTX 與 Gemini/OpenAI 支援。",
+    desc: "正式上架 PyPI，支援 Python 3.11+；加裝 [all] 一次啟用 PDF/DOCX/XLSX/PPTX 轉檔、Web Studio 與 Gemini/OpenAI 支援。",
     cmd: `pip install "soul-loop-soul[all]"
-soul version
-soul init ./My_Soul_Project`,
+soul open ./my_folder --type character
+soul web ./my_folder`,
   },
   exe: {
     desc: "Windows 免安裝獨立執行檔（免裝 Python），點擊連結即自動開始下載，適合 AI 角色設計師與一般使用者。",
     cmd: `# 直接下載：https://github.com/ShiroSakuraEGS/soul-loop-soul/releases/latest/download/soul.exe
-.\\soul.exe version
-.\\soul.exe run examples\\main_zh.souls --offline`,
+.\\soul.exe open .\\my_folder --type character
+.\\soul.exe web .\\my_folder`,
   },
   github: {
-    desc: "從 GitHub 安裝最新開發版（含官方 soul-mcp 伺服器）。",
+    desc: "從 GitHub 安裝最新開發版（含官方 soul-mcp 伺服器與內建 Web Studio）。",
     cmd: `pip install "soul-loop-soul[all] @ git+https://github.com/ShiroSakuraEGS/soul-loop-soul.git"
 soul-mcp --workspace ./ --lang both`,
   },
   python: {
-    desc: "直接嵌入現有 Python 應用程式或 AI Agent 管線。",
-    cmd: `from soul_lang.language import compile_file
-from soul_lang.runtime import SoulRuntime
+    desc: "直接嵌入現有 Python 應用程式或 AI Agent 管線（支援一鍵偵測資料夾 API 金鑰）。",
+    cmd: `from soul_lang.workspace_manager import adaptive_create_soul
+from soul_lang.security.secrets import auto_discover_and_bind_api_keys
 
-ir = compile_file("examples/main_zh.souls")
-res = SoulRuntime(probe_local_models=False).execute_ir(ir, output_dir="./soul_output")
-print(res.final_state, list(res.characters.keys()))`,
+res = adaptive_create_soul("./my_folder", entity_type="character")
+sm, keys = auto_discover_and_bind_api_keys("./my_folder")
+print(res.folder_result.entity.name, res.folder_result.entity.identity.appearance)`,
   },
 };
 
