@@ -38,6 +38,14 @@ for _stream in (sys.stdout, sys.stderr):
             pass
 
 from soul_lang import __version__
+from soul_lang.cli_theme import (
+    arcane_panel,
+    arcane_rule,
+    arcane_status,
+    arcane_table,
+    render_soul_banner,
+    soul_console,
+)
 from soul_lang.core_api import SoulCoreAPI
 from soul_lang.discovery.engine import DiscoveryEngine
 from soul_lang.entities.schemas import CreationMode, CreationRequest, DeploymentTarget, EntityType
@@ -63,23 +71,33 @@ from soul_lang.workspace_manager import (
 
 app = typer.Typer(
     name="soul",
-    help="Soul Loop Soul（自循環降靈）v0.2 — Give a Folder a Soul. AI Character & Agent DSL CLI",
+    help="✦ Soul Loop Soul（自循環降靈）— Give a Folder a Soul · 科幻×奇幻 AI 角色與 Agent 降靈核心 CLI",
     no_args_is_help=True,
 )
-console = Console()
+console = soul_console
+
+
+@app.callback()
+def _cli_entry(ctx: typer.Context) -> None:
+    """啟動任何子指令前（非 `--json` 與非 `version`），顯示精簡版星穹降靈光束標頭。"""
+    if "--json" in sys.argv or "--help" in sys.argv or "-h" in sys.argv:
+        return
+    if ctx.invoked_subcommand and ctx.invoked_subcommand not in ("version", "mcp"):
+        render_soul_banner(__version__, compact=True)
 
 
 def _handle_soul_error(exc: SoulError) -> None:
-    """以美觀且結構化的方式呈現標準 S001–S016 錯誤資訊並以非零結束碼離開。"""
-    console.print(Panel(exc.detail.format_human(), title=f"Soul 錯誤 {exc.code.value}", border_style="red"))
+    """以科幻×奇幻警示光框呈現標準 S001–S016 錯誤資訊並以非零結束碼離開。"""
+    console.print(arcane_panel(exc.detail.format_human(), title=f"Soul 錯誤 {exc.code.value}", tone="crimson"))
     raise typer.Exit(code=1)
 
 
 @app.command("version")
 def cmd_version() -> None:
-    """顯示 Soul Loop Soul 目前版本資訊。"""
-    console.print(f"[bold cyan]Soul Loop Soul（自循環降靈）[/bold cyan] v{__version__}")
-    console.print("[italic]Give intelligence a structure. Give structure a life.[/italic]")
+    """顯示 Soul Loop Soul 科幻×奇幻啟動橫幅與版本資訊。"""
+    render_soul_banner(__version__, compact=False)
+    console.print(f"[soul.cyan]✦ Soul Loop Soul（自循環降靈）[/soul.cyan] [soul.gold]v{__version__}[/soul.gold]")
+    console.print("[soul.dim]  Give intelligence a structure. Give structure a life.[/soul.dim]")
 
 
 @app.command("init")
@@ -662,19 +680,21 @@ def cmd_create(
     traits = "、".join(ent.identity.personality.traits[:6]) or "無"
     pkg_dir = res.assembly.package_dir if res.assembly else "未組裝"
     console.print(
-        Panel(
-            f"實體名稱：[bold]{ent.name}[/bold]（類型：[cyan]{ent.entity_type.value}[/cyan]）\n"
+        arcane_panel(
+            f"實體名稱：[soul.gold]{ent.name}[/soul.gold]（類型：[soul.cyan]{ent.entity_type.value}[/soul.cyan]）\n"
             f"建角模式：{cmode.value}｜部署目標：{dtarget.value}\n"
             f"角色定位：{ent.identity.role}\n"
             f"推導特質：{traits}\n"
-            f"證據條數：{len(res.interpretation.attributes)}｜四層驗證狀態：[bold]{res.validation.approval_status.value}[/bold]\n"
+            f"證據條數：{len(res.interpretation.attributes)}｜四層驗證狀態：[soul.purple]{res.validation.approval_status.value}[/soul.purple]\n"
             f"Entity Package：`{pkg_dir}`\n\n"
-            f"[bold cyan]下一步指令：[/bold cyan]\n"
-            f"• 立即開聊（接 Gemini/OpenAI/Ollama）：`soul chat \"{pkg_dir}\"`\n"
-            f"• 離線體驗（免 API Key 檢索簡報/文件）：`soul chat \"{pkg_dir}\" --offline-preview`\n"
+            f"[soul.cyan]▸ 下一步指令：[/soul.cyan]\n"
+            f"• 啟動網頁對話：`soul web \"{pkg_dir}\"`\n"
+            f"• 立即終端開聊：`soul chat \"{pkg_dir}\"`\n"
+            f"• 離線檢索體驗：`soul chat \"{pkg_dir}\" --offline-preview`\n"
             f"• 部署或檢查相容環境：`soul deploy \"{pkg_dir}\" --target local|cloud|device`",
-            title="Soul Loop Soul v0.2 — Folder-to-Soul 完成",
-            border_style="green" if res.validation.valid else "yellow",
+            title="Soul Loop Soul — 降靈建角完成",
+            subtitle="星穹封裝就緒",
+            tone="emerald" if res.validation.valid else "gold",
         )
     )
     if res.interpretation.questions_for_user:
@@ -877,27 +897,29 @@ def cmd_open(
             raise typer.Exit(code=1)
 
         console.print(
-            Panel(
+            arcane_panel(
                 f"目標資料夾：`{ws}`\n"
-                f"建立類型：[bold]{'AI 角色（自動生成風格性格與外貌）' if chosen_type != 'agent' else 'AI Agent（任務導向）'}[/bold]\n"
-                "尚未偵測到 `.souls` 檔案，將自動執行：\n"
-                "1. 探索資料夾資源、自動偵測語言與風格原型\n"
-                "2. 自動轉換支援文件為 Markdown 並建立知識索引（保留原始檔）\n"
-                "3. Safe-by-Default 自動分類整理並產出資源報告\n"
-                "4. 生成 `main.souls`、System Prompt 並組裝 `.soul_package`",
+                f"建立類型：[soul.gold]{'AI 角色（自動生成風格性格與外貌）' if chosen_type != 'agent' else 'AI Agent（任務導向）'}[/soul.gold]\n"
+                "尚未偵測到 `.souls` 檔案，正在啟動降靈矩陣：\n"
+                "[soul.cyan]▸ 1.[/soul.cyan] 探索資料夾資源、自動偵測語言與風格原型\n"
+                "[soul.cyan]▸ 2.[/soul.cyan] 自動轉換支援文件為 Markdown 並建立知識索引（保留原始檔）\n"
+                "[soul.cyan]▸ 3.[/soul.cyan] Safe-by-Default 自動分類整理並產出資源報告\n"
+                "[soul.cyan]▸ 4.[/soul.cyan] 生成 `main.souls`、System Prompt 並組裝 `.soul_package`",
                 title="Soul 自適應建立啟動",
-                border_style="cyan",
+                subtitle="CYBER-ARCANE SUMMONING",
+                tone="arcane",
             )
         )
         try:
-            created = adaptive_create_soul(
-                ws,
-                syntax_mode=syntax,
-                entity_type=chosen_type,
-                goal=goal,
-                name=name,
-                deploy_target=deploy,
-            )
+            with arcane_status("正在掃描星穹資源、轉檔分類並凝聚靈魂核心..."):
+                created = adaptive_create_soul(
+                    ws,
+                    syntax_mode=syntax,
+                    entity_type=chosen_type,
+                    goal=goal,
+                    name=name,
+                    deploy_target=deploy,
+                )
         except SoulError as exc:
             _handle_soul_error(exc)
             return
@@ -907,24 +929,25 @@ def cmd_open(
         ent = created.folder_result.entity
         persona_lines = ""
         if ent.identity.style_archetype:
-            persona_lines += f"\n推導風格：[magenta]{ent.identity.style_archetype}[/magenta]"
+            persona_lines += f"\n推導風格：[soul.purple]{ent.identity.style_archetype}[/soul.purple]"
         if ent.identity.personality.traits:
-            persona_lines += f"\n性格特質：{'、'.join(ent.identity.personality.traits)}"
+            persona_lines += f"\n性格特質：[soul.gold]{'、'.join(ent.identity.personality.traits)}[/soul.gold]"
         if ent.identity.appearance:
             persona_lines += f"\n自動外貌：{ent.identity.appearance}"
 
         console.print(
-            Panel(
-                f"專案與個體：[bold]{ent.name}[/bold]（類型：[cyan]{ent.entity_type.value}[/cyan]｜偵測語言：{created.language}）{persona_lines}\n"
+            arcane_panel(
+                f"專案與個體：[soul.gold]{ent.name}[/soul.gold]（類型：[soul.cyan]{ent.entity_type.value}[/soul.cyan]｜偵測語言：{created.language}）{persona_lines}\n"
                 f"生成 `.souls`：`{created.souls_file}`\n"
                 f"Entity Package：`{created.package_dir}`\n"
                 f"自動轉檔：成功 {conv.succeeded} 檔｜跳過 {conv.skipped}｜失敗 {conv.failed}\n"
                 f"自動分類：安全複製 {org.total_entries} 檔（已驗證 {org.verified_count}｜待分類 {org.unclassified_count}｜憑證保護 {org.secret_protected_count}）｜資源報告：`{created.resource_report_path}`\n\n"
-                f"[bold cyan]下一步：[/bold cyan]\n"
+                f"[soul.cyan]▸ 下一步：[/soul.cyan]\n"
                 f"• 啟動網頁對話：`soul web \"{created.package_dir}\"`\n"
                 f"• 再次執行 `soul open \"{ws}\"` 即可選擇「運行 / 引導修改 / 刪除專案」",
                 title="Soul 自適應建立完成",
-                border_style="green",
+                subtitle="SUMMONING COMPLETE",
+                tone="emerald",
             )
         )
         return
@@ -946,13 +969,14 @@ def cmd_open(
         return
 
     console.print(
-        Panel(
+        arcane_panel(
             f"目標資料夾：`{ws}`\n"
             f"偵測到 `.souls`：`{target_souls}`\n"
-            f"專案名稱：[bold]{profile.project_name}[/bold]｜角色：[cyan]{profile.character_name}[/cyan]\n"
+            f"專案名稱：[soul.gold]{profile.project_name}[/soul.gold]｜角色：[soul.cyan]{profile.character_name}[/soul.cyan]\n"
             f"建角模式：{profile.mode}｜部署目標：{profile.deploy_target}｜語言：{profile.language}",
             title="已偵測到現有 Soul 專案",
-            border_style="blue",
+            subtitle="SOUL MATRIX READY",
+            tone="cyber",
         )
     )
 
@@ -1082,15 +1106,16 @@ def cmd_web(
         else "[yellow]尚未偵測到 API Key / Ollama（將以離線知識檢索模式回應，可設定 GEMINI_API_KEY 或 OPENAI_API_KEY）[/yellow]"
     )
     console.print(
-        Panel(
-            f"網址：[bold cyan]{url}[/bold cyan]\n"
-            f"AI 實體：[bold]{rt.entity.name}[/bold]（{rt.entity.identity.role}）\n"
+        arcane_panel(
+            f"網址：[soul.cyan]{url}[/soul.cyan]\n"
+            f"AI 個體：[soul.gold]{rt.entity.name}[/soul.gold]（{rt.entity.identity.role}）\n"
             f"知識來源：{len(rt.entity.knowledge.sources)} 份（{len(rt.knowledge.chunks)} 個檢索片段）\n"
             f"模型狀態：{model_info}{auto_key_lines}\n"
             f"API 端點：`GET /api/status` ｜ `POST /api/chat`\n"
             f"按 `Ctrl+C` 可安全停止伺服器。",
             title="Soul Loop Soul — Web Studio 啟動中",
-            border_style="cyan",
+            subtitle="STARLIGHT INTERFACE ONLINE",
+            tone="arcane",
         )
     )
 
