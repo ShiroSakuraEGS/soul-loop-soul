@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "soul-loop-soul"
-version = "0.1.0"
+version = "0.2.0"
 description = "Soul Loop Soul（自循環降靈）程式語言 0.1 核心引擎與 CLI — Give intelligence a structure. Give structure a life."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -1,4 +1,4 @@
-name: Release — 發佈 PyPI 與 Windows 獨立執行檔
+name: Release — 全自動發佈 PyPI（OIDC）與 Windows soul.exe
 
 on:
   push:
@@ -11,8 +11,8 @@ permissions:
   id-token: write
 
 jobs:
-  build-pypi:
-    name: 建置與發佈至 PyPI
+  build-dist:
+    name: 測試並建置 Python 套件（sdist + wheel）
     runs-on: ubuntu-latest
     steps:
       - name: 簽出程式碼
@@ -23,28 +23,41 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: 安裝建置工具並跑測試
+      - name: 安裝依賴並執行全套測試
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[all,dev]"
           pytest -v
 
-      - name: 打包 sdist 與 wheel
+      - name: 打包 sdist 與 wheel 並檢查中繼資料
         run: |
           python -m build
           python -m twine check dist/*
 
-      - name: 上傳封裝檔案為 Artifact
+      - name: 上傳封裝檔 Artifact
         uses: actions/upload-artifact@v4
         with:
           name: python-package-distributions
           path: dist/
 
-      - name: 發佈至 PyPI（需於倉庫設定 PYPI_API_TOKEN 或 Trusted Publisher）
-        if: startsWith(github.ref, 'refs/tags/v') && secrets.PYPI_API_TOKEN != ''
+  publish-pypi:
+    name: 自動發佈至 PyPI（Trusted Publishing OIDC）
+    needs: [build-dist]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - name: 下載套件封裝檔
+        uses: actions/download-artifact@v4
+        with:
+          name: python-package-distributions
+          path: dist/
+
+      - name: 透過 PyPI Trusted Publisher（免 API Token）自動上架
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          password: ${{ secrets.PYPI_API_TOKEN }}
+          skip-existing: true
 
   build-windows-exe:
     name: 打包 Windows 免安裝 soul.exe
@@ -58,36 +71,39 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: 安裝相依與 PyInstaller
+      - name: 安裝依賴與 PyInstaller
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[all,dev]"
 
-      - name: 建置單檔 soul.exe
+      - name: 建置並驗證單檔 soul.exe
         shell: pwsh
         run: |
           ./scripts/build_exe.ps1
           ./dist/soul.exe version
           ./dist/soul.exe parse examples/main_zh.souls
+          ./dist/soul.exe mcp --help
 
-      - name: 上傳 soul.exe 至 Artifact
+      - name: 上傳 soul.exe Artifact
         uses: actions/upload-artifact@v4
         with:
           name: soul-windows-x64
           path: dist/soul.exe
 
   publish-github-release:
-    name: 建立 GitHub Release 並附加安裝檔案
-    needs: [build-pypi, build-windows-exe]
+    name: 建立 GitHub Release 並附加 soul.exe 與套件檔
+    needs: [build-dist, build-windows-exe]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - name: 下載所有建置產物
+      - name: 下載所有發佈產物
         uses: actions/download-artifact@v4
         with:
           path: release-assets
 
-      - name: 發佈 GitHub Release
+      - name: 自動發佈 GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true

@@ -669,8 +669,8 @@ soul version
 soul init ./My_Soul_Project`,
   },
   exe: {
-    desc: "Windows 免安裝獨立執行檔（免裝 Python），適合 AI 角色設計師與一般使用者直接執行。",
-    cmd: `# 下載：https://github.com/ShiroSakuraEGS/soul-loop-soul/releases/latest
+    desc: "Windows 免安裝獨立執行檔（免裝 Python），點擊連結即自動開始下載，適合 AI 角色設計師與一般使用者。",
+    cmd: `# 直接下載：https://github.com/ShiroSakuraEGS/soul-loop-soul/releases/latest/download/soul.exe
 .\\soul.exe version
 .\\soul.exe run examples\\main_zh.souls --offline`,
   },

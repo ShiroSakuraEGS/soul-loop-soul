@@ -37,6 +37,7 @@ python -m PyInstaller `
     --add-data "src/soul_lang/language/grammar.lark;soul_lang/language" `
     --collect-submodules lark `
     --collect-data lark `
+    --collect-submodules mcp `
     --hidden-import soul_lang.cli `
     --hidden-import soul_lang.language.parser `
     --hidden-import soul_lang.discovery.engine `
@@ -45,6 +46,7 @@ python -m PyInstaller `
     --hidden-import soul_lang.models_engine.gemini_adapter `
     --hidden-import soul_lang.models_engine.openai_adapter `
     --hidden-import soul_lang.models_engine.ollama_adapter `
+    --hidden-import soul_lang.mcp_server.server `
     @IconArgs `
     @ExcludeArgs `
     scripts/soul_entrypoint.py
