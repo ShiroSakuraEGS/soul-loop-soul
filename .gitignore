@@ -29,6 +29,7 @@ ENV/
 soul_output/
 examples/soul_output/
 soul_knowledge_output/
+My_Soul_Project/
 
 # 作業系統與編輯器雜訊
 .DS_Store
