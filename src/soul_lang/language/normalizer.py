@@ -35,6 +35,19 @@ class NormalizationResult:
 # 單行指令／標題的確定性正規化規則（由最具體到最通用依序比對）
 # 注意：所有規則皆僅作用於去除了前導縮排與行尾註解後的指令本體
 _STATEMENT_RULES: list[tuple[re.Pattern[str], str]] = [
+    # --- 0. v0.2 Folder-to-Soul 核心指令（CREATE SOUL FROM）---
+    (re.compile(r'^(?:從|由)\s*(".*")\s*(?:建立靈魂|降靈建立角色|降靈|建立角色)$'), r"CREATE SOUL FROM \1"),
+    (re.compile(r'^(?:建立靈魂|建立\s*SOUL)\s*(".*")$', re.IGNORECASE), r"CREATE SOUL FROM \1"),
+    (re.compile(r"^CREATE\s+SOUL\s+FROM\s+(\".*\")$", re.IGNORECASE), r"CREATE SOUL FROM \1"),
+    (re.compile(r"^(?:模式|建角模式)\s*:$"), "MODE:"),
+    (re.compile(r"^(?:推導|理解分析|解讀)\s*:$"), "INTERPRET:"),
+    (re.compile(r"^(?:審閱|人工審閱|確認規則)\s*:$"), "REVIEW:"),
+    (re.compile(r"^(?:部署|部署目標)\s*:$"), "DEPLOY:"),
+    (re.compile(r"^(?:安全|安全設定|權限設定)\s*:$"), "SECURITY:"),
+    (re.compile(r"^(?:組裝靈魂|建立靈魂個體)$"), "ASSEMBLE SOUL"),
+    (re.compile(r"^ASSEMBLE\s+SOUL$", re.IGNORECASE), "ASSEMBLE SOUL"),
+    (re.compile(r"^(?:驗證靈魂|校驗靈魂)$"), "VERIFY SOUL"),
+    (re.compile(r"^VERIFY\s+SOUL$", re.IGNORECASE), "VERIFY SOUL"),
     # --- 1. 資源探索（DISCOVER）---
     (re.compile(r'^(?:探索資料夾|探索目錄|掃描資料夾|探索)\s*(".*")$'), r"DISCOVER \1"),
     # --- 2. 資源識別（IDENTIFY）---
@@ -77,7 +90,7 @@ _STATEMENT_RULES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^USE\s+DISCOVERED\s*:$", re.IGNORECASE), "USE_DISCOVERED:"),
     (re.compile(r"^格式\s*:$"), "FORMAT:"),
     (re.compile(r"^建立\s*:$"), "CREATE:"),
-    (re.compile(r"^目標\s*:$"), "TARGET:"),
+    (re.compile(r"^目標\s*:$"), "GOAL:"),
     (re.compile(r"^輸出\s*:$"), "OUTPUT:"),
     (re.compile(r"^保留\s*:$"), "PRESERVE:"),
     (re.compile(r"^分類\s*:$"), "CATEGORY:"),
@@ -225,6 +238,12 @@ _RESERVED_HEAD_KEYWORDS: set[str] = {
     "GENERATE",
     "CONFIG",
     "USE_DISCOVERED",
+    "MODE",
+    "GOAL",
+    "INTERPRET",
+    "REVIEW",
+    "DEPLOY",
+    "SECURITY",
     "END",
 }
 

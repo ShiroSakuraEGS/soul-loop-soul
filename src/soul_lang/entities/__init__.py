@@ -1,0 +1,45 @@
+"""Soul Loop Soul v0.2 Portable Soul Entity 套件。"""
+
+from soul_lang.entities.prompt_renderer import render_system_prompt
+from soul_lang.entities.schemas import (
+    CapabilitiesSpec,
+    CreationMode,
+    CreationRequest,
+    DeploymentTarget,
+    EntityManifest,
+    EntityType,
+    EvidenceRef,
+    GovernanceSpec,
+    IdentitySpec,
+    InferenceOrigin,
+    InferredAttribute,
+    KnowledgeSpec,
+    MemorySpec,
+    ModelSpec,
+    PersonalitySpec,
+    RuntimeSpec,
+    SoulEntity,
+    UserReviewOverride,
+)
+
+__all__ = [
+    "render_system_prompt",
+    "CapabilitiesSpec",
+    "CreationMode",
+    "CreationRequest",
+    "DeploymentTarget",
+    "EntityManifest",
+    "EntityType",
+    "EvidenceRef",
+    "GovernanceSpec",
+    "IdentitySpec",
+    "InferenceOrigin",
+    "InferredAttribute",
+    "KnowledgeSpec",
+    "MemorySpec",
+    "ModelSpec",
+    "PersonalitySpec",
+    "RuntimeSpec",
+    "SoulEntity",
+    "UserReviewOverride",
+]

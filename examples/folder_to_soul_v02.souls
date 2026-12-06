@@ -1,0 +1,43 @@
+PROJECT "Folder_To_Soul_v02_Demo"
+
+    # Phase 01：指定資料夾作為 AI 個體起點
+    CREATE SOUL FROM "./sample_ai_project"
+
+    # 三種建角模式之一（AUTO / GUIDED / GOAL_DRIVEN）
+    MODE:
+        AUTO
+    END
+
+    # Phase 02：可追溯證據推導（不直接覆蓋原始資料）
+    INTERPRET:
+        IDENTITY
+        PERSONALITY
+        KNOWLEDGE
+        CAPABILITIES
+        RELATIONSHIPS
+    END
+
+    # Phase 02.5：使用者審查與覆寫政策
+    REVIEW:
+        require_confirmation = true
+        allow_edit = true
+    END
+
+    # Phase 06：可移植部署目標宣告（與人格定義分離）
+    DEPLOY:
+        target = "LOCAL"
+        offline_capable = true
+    END
+
+    # Layer 7：Safe-by-Default 安全治理邊界
+    SECURITY:
+        code_execution = "DISABLED"
+        external_tools = "APPROVAL_REQUIRED"
+    END
+
+    # Phase 05：組裝、驗證並評估互動就緒度
+    ASSEMBLE SOUL
+    VERIFY SOUL
+    OPEN CHAT
+
+END

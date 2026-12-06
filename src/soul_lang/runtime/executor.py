@@ -19,7 +19,9 @@ from pydantic import BaseModel, Field
 
 from soul_lang.discovery.engine import DiscoveryEngine
 from soul_lang.discovery.models import DiscoveryInventory, ResourceCategory
+from soul_lang.entities.schemas import CreationMode, CreationRequest, DeploymentTarget
 from soul_lang.errors import SoulError, SoulErrorCode
+from soul_lang.interpretation.engine import SoulInterpretationEngine
 from soul_lang.language.ir import (
     AgentDefineOp,
     AnalyzeOp,
@@ -28,9 +30,13 @@ from soul_lang.language.ir import (
     ConnectOp,
     ControlOp,
     ConvertOp,
+    CreateSoulOp,
+    CreationModeOp,
+    DeployOp,
     DiscoverOp,
     GenerateReportOp,
     IdentifyOp,
+    InterpretOp,
     IROperation,
     KnowledgeDefineOp,
     LoopOp,
@@ -39,7 +45,10 @@ from soul_lang.language.ir import (
     OpenChatOp,
     OrganizeOp,
     ResourceConfigOp,
+    ReviewPolicyOp,
+    SecurityProfileOp,
     SoulIR,
+    UserGoalOp,
     VerifyOp,
 )
 from soul_lang.language.semantic import validate_ir
@@ -80,6 +89,9 @@ class ExecutionResult(BaseModel):
     connections: list[dict[str, Any]] = Field(default_factory=list)
     verifications: list[VerificationCheck] = Field(default_factory=list)
     chat_readiness: dict[str, Any] | None = None
+    interpretation: dict[str, Any] | None = None
+    deployment_plan: dict[str, Any] | None = None
+    security_profile: dict[str, Any] | None = None
     logs: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     state_history: list[dict[str, Any]] = Field(default_factory=list)
@@ -159,6 +171,12 @@ class SoulRuntime:
             "chat_readiness": None,
             "active_adapter": None,
             "provider_statuses": [],
+            "creation_mode": CreationMode.AUTO.value,
+            "user_goal": None,
+            "interpretation": None,
+            "review_policy": None,
+            "deployment_plan": None,
+            "security_profile": None,
         }
 
         def _exec_ops(ops: list[IROperation]) -> None:
@@ -176,6 +194,74 @@ class SoulRuntime:
                         strategy=op.strategy,
                     )
                     logs.append(f"套用運算資源策略：{op.strategy}（CPU={op.cpu}, GPU={op.gpu}, MAX_MEM={op.memory_max}）")
+
+                elif isinstance(op, CreateSoulOp):
+                    loop.transition(LoopState.DISCOVERING, f"Folder-to-Soul 啟動：{op.source_folder}")
+                    target_path = self._resolve_target_path(op.source_folder, resolved_base)
+                    adapter = (
+                        self.model_registry.select_adapter(
+                            strategy=self.orchestrator.policy.strategy,
+                            probe_local=self.probe_local_models,
+                        )
+                        if self.enable_llm
+                        else None
+                    )
+                    engine = DiscoveryEngine(policy=self.policy, model_adapter=adapter)
+                    inv = engine.discover(target_path, enable_llm=self.enable_llm)
+                    ctx["discovered_root"] = target_path
+                    ctx["inventory"] = inv
+                    warnings.extend(inv.warnings)
+                    logs.append(
+                        f"CREATE SOUL FROM `{target_path.name}`：已完成資源探索（{inv.total_files} 個檔案）。"
+                    )
+
+                elif isinstance(op, CreationModeOp):
+                    ctx["creation_mode"] = op.mode.lower()
+                    logs.append(f"設定建角模式：`{op.mode}`")
+
+                elif isinstance(op, UserGoalOp):
+                    ctx["user_goal"] = op.goal
+                    logs.append(f"記錄使用者目標：`{op.goal}`")
+
+                elif isinstance(op, InterpretOp):
+                    loop.transition(LoopState.OBSERVING, "證據導向人格與能力推導")
+                    inv = ctx["inventory"]
+                    if inv is None:
+                        warnings.append(f"第 {op.source_line} 行：執行 INTERPRET 前尚未探索資料夾。")
+                    else:
+                        interp_engine = SoulInterpretationEngine()
+                        mode_str = str(ctx.get("creation_mode") or "auto").lower()
+                        try:
+                            cmode = CreationMode(mode_str)
+                        except ValueError:
+                            cmode = CreationMode.AUTO
+                        req = CreationRequest(
+                            workspace=str(inv.root_path),
+                            mode=cmode,
+                            user_goal=ctx.get("user_goal"),
+                        )
+                        interp_res = interp_engine.interpret(inv, req)
+                        ctx["interpretation"] = interp_res.model_dump(mode="json")
+                        logs.append(
+                            f"推導完成：候選實體「{interp_res.candidate_name}」（類型：{interp_res.candidate_entity_type.value}，"
+                            f"證據筆數：{len(interp_res.attributes)}）。"
+                        )
+
+                elif isinstance(op, ReviewPolicyOp):
+                    ctx["review_policy"] = op.model_dump()
+                    logs.append(
+                        f"已套用使用者審查政策（require_user_confirmation={op.require_user_confirmation}, allow_override={op.allow_override}）。"
+                    )
+
+                elif isinstance(op, DeployOp):
+                    ctx["deployment_plan"] = op.model_dump()
+                    logs.append(f"設定部署目標：`{op.target}`（options={op.options}）")
+
+                elif isinstance(op, SecurityProfileOp):
+                    ctx["security_profile"] = op.model_dump()
+                    logs.append(
+                        f"套用安全治理設定檔（code_execution={op.code_execution}, external_tools={op.external_tools}）。"
+                    )
 
                 elif isinstance(op, DiscoverOp):
                     loop.transition(LoopState.DISCOVERING, f"探索 {op.target}")
@@ -307,15 +393,20 @@ class SoulRuntime:
 
                 elif isinstance(op, AssembleOp):
                     loop.transition(LoopState.ASSEMBLING, f"執行組裝 {op.target_type}")
-                    if op.target_type == "CHARACTER" and not ctx["characters"]:
+                    if op.target_type in ("CHARACTER", "SOUL") and not ctx["characters"]:
+                        interp_name = (
+                            ctx["interpretation"].get("candidate_name")
+                            if isinstance(ctx.get("interpretation"), dict)
+                            else None
+                        )
                         auto_char = CharacterDefineOp(
-                            name=op.name or (ir.project_name or "Soul_Character"),
+                            name=op.name or interp_name or (ir.project_name or "Soul_Character"),
                             use_discovered=["SYSTEM_PROMPT", "MODEL", "KNOWLEDGE", "MEMORY"],
                             source_line=op.source_line,
                         )
                         assembled = self._assemble_character(auto_char, ctx["inventory"], ctx["conversion"], out_root)
                         ctx["characters"][auto_char.name] = assembled
-                        logs.append(f"已依探索資源自動組裝角色 `{auto_char.name}`")
+                        logs.append(f"已依探索與推導資源自動組裝實體 `{auto_char.name}`")
                     else:
                         logs.append(f"完成 {op.target_type} 架構組裝確認。")
 
@@ -418,6 +509,9 @@ class SoulRuntime:
             connections=ctx["connections"],
             verifications=ctx["verifications"],
             chat_readiness=ctx["chat_readiness"],
+            interpretation=ctx["interpretation"],
+            deployment_plan=ctx["deployment_plan"],
+            security_profile=ctx["security_profile"],
             logs=logs,
             warnings=warnings,
             state_history=[t.model_dump() for t in loop.history],
@@ -582,23 +676,31 @@ class SoulRuntime:
         """執行 VERIFY 驗證並回傳缺少資源明細。"""
         target = op.target.upper()
 
-        if target == "CHARACTER":
+        if target in ("CHARACTER", "SOUL"):
             chars = ctx["characters"]
-            if not chars:
+            if not chars and not ctx["agents"]:
                 return VerificationCheck(
                     target=target,
                     passed=False,
-                    detail="尚未定義或組裝任何 AI 角色。",
+                    detail="尚未定義或組裝任何 AI 角色或實體。",
                     missing_items=["CHARACTER_DEFINITION"],
                 )
             missing: list[str] = []
             for cname, cdata in chars.items():
-                if not cdata.get("linked_resources", {}).get("system_prompts") and not cdata.get("system_prompt_source"):
+                has_prompt = bool(
+                    cdata.get("linked_resources", {}).get("system_prompts")
+                    or cdata.get("system_prompt_source")
+                    or ctx.get("interpretation") is not None
+                    or cdata.get("identity")
+                )
+                if not has_prompt:
                     missing.append(f"角色 `{cname}` 缺少 System Prompt")
             return VerificationCheck(
                 target=target,
                 passed=len(missing) == 0,
-                detail=f"已驗證 {len(chars)} 個角色設定。" if not missing else "部分角色缺少必要提示詞資源。",
+                detail=f"已驗證 {len(chars) + len(ctx['agents'])} 個 AI 實體設定。"
+                if not missing
+                else "部分角色缺少必要提示詞資源。",
                 missing_items=missing,
             )
 

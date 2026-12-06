@@ -242,6 +242,70 @@ function initSoulLoopCanvas() {
 // 2. 雙語範例與真實 Canonical IR
 // ---------------------------------------------------------------------------
 const CODE_EXAMPLES = {
+  v02: {
+    filename: "examples/folder_to_soul_v02.souls",
+    note: "✓ v0.2 Folder-to-Soul 正式語法：單一資料夾輸入 -> 證據推導 -> 使用者審查 -> 四層驗證 -> 可移植部署（Local / Cloud / Device）。",
+    source: `PROJECT "Folder_To_Soul_v02_Demo"
+
+    # Phase 01：指定資料夾作為 AI 個體起點
+    CREATE SOUL FROM "./sample_ai_project"
+
+    MODE:
+        AUTO
+    END
+
+    # Phase 02：五面向可追溯證據推導
+    INTERPRET:
+        IDENTITY
+        PERSONALITY
+        KNOWLEDGE
+        CAPABILITIES
+        RELATIONSHIPS
+    END
+
+    REVIEW:
+        require_confirmation = true
+        allow_edit = true
+    END
+
+    DEPLOY:
+        target = "LOCAL"
+        offline_capable = true
+    END
+
+    SECURITY:
+        code_execution = "DISABLED"
+        external_tools = "APPROVAL_REQUIRED"
+    END
+
+    ASSEMBLE SOUL
+    VERIFY SOUL
+    OPEN CHAT
+
+END`,
+    ir: {
+      ir_version: "0.2.0",
+      project_name: "Folder_To_Soul_v02_Demo",
+      operations: [
+        { operation: "CREATE_SOUL", source_folder: "./sample_ai_project" },
+        { operation: "CREATION_MODE", mode: "AUTO" },
+        { operation: "INTERPRET_SOUL", dimensions: ["IDENTITY", "PERSONALITY", "KNOWLEDGE", "CAPABILITIES", "RELATIONSHIPS"] },
+        { operation: "REVIEW_INFERENCE", require_user_confirmation: true, allow_override: true },
+        { operation: "DEPLOY_ENTITY", target: "LOCAL", options: { offline_capable: true } },
+        { operation: "SECURITY_PROFILE", code_execution: "DISABLED", external_tools: "APPROVAL_REQUIRED" },
+        { operation: "ASSEMBLE", target_type: "SOUL" },
+        { operation: "VERIFY", target: "SOUL" },
+        { operation: "OPEN_CHAT", target: "DEFAULT" },
+      ],
+    },
+    runtimeLog: `$ soul create ./hk_literature_archive --mode guided --deploy local
+[Phase 01] Discovery 完成：5 個檔案（全數標記 trust_level=untrusted）
+[Phase 02] 5 大分析器推導完成：候選「香港文學研究者」（12 條可追溯證據）
+[Phase 03] 已生成 v0.2 .souls 規格檔並保留 user_override.json
+[Phase 04] 四層驗證通過（Syntax / Semantic / Resource / Permission -> AUTO_APPROVED）
+[Phase 05] Entity Package 組裝完成：knowledge/chunks.json + memory/memory.sqlite
+[Phase 06] 相容性報告：local=READY · cloud=READY · device=READY`,
+  },
   zh: {
     filename: "examples/main_zh.souls",
     note: "✓ Mode A（中文）與 Mode B（英文）編譯後產出完全等價的 15 步 Canonical IR。",
@@ -627,15 +691,73 @@ if self.cycles_completed >= self.limits.max_cycles:
     raise SoulError(SoulErrorCode.S014, reason="已達最大循環次數上限。")`,
   },
   {
-    path: "cli.py",
-    short: "命令列與錯誤碼",
-    layer: "CLI / UX",
-    title: "cli.py & errors.py — soul 指令列與 S001–S016 錯誤系統",
-    summary: "提供 init / parse / discover / convert / assemble / run / chat / status / stop / mcp 全部指令與 Windows 單檔打包。",
-    files: ["cli.py", "errors.py", "scripts/build_exe.ps1"],
-    snippet: `# 透過一條指令完成探索、轉換、整理、角色組裝與驗證
-$ soul run examples/main_zh.souls --offline
-$ soul mcp --workspace ./ --lang both`,
+    path: "entities/",
+    short: "Portable Soul Entity",
+    layer: "Layer 2 / Schema",
+    title: "entities/ — 結構化人格與跨環境可移植實體模型",
+    summary: "將 Identity、PersonalitySpec（不等於單一 System Prompt）、Capabilities、Knowledge、Memory 與 Governance 解耦。",
+    files: ["schemas.py", "prompt_renderer.py"],
+    snippet: `# entities/schemas.py — Soul Entity 與部署環境完全解耦
+class SoulEntity(BaseModel):
+    entity_id: str
+    entity_type: EntityType  # character / agent / character_agent / composite
+    identity: IdentitySpec   # 內含結構化 PersonalitySpec`,
+  },
+  {
+    path: "interpretation/",
+    short: "五面向證據推導",
+    layer: "Layer 3 · Intelligence",
+    title: "interpretation/ — Evidence-Based 五大分析器與覆寫保護",
+    summary: "拆分 Identity / Personality / Knowledge / Capability / Relationship 分析器，嚴格區分 Observed / Inferred / User-defined。",
+    files: ["engine.py", "analyzers.py", "models.py"],
+    snippet: `# interpretation/engine.py — 保留原始推導，重掃絕不覆蓋人工修改
+reviewed = engine.apply_override(result, UserReviewOverride(
+    name="維港文學觀察者", traits=["理性", "細膩"], confirmed=True
+))`,
+  },
+  {
+    path: "generation/",
+    short: "生成與四層驗證",
+    layer: "Layer 4 & 7",
+    title: "generation/ — .souls 自動生成與四層驗證審批引擎",
+    summary: "AI 產生的 .souls 必須通過 Syntax / Semantic / Resource / Permission 四層驗證，產出 AUTO_APPROVED / USER_APPROVAL_REQUIRED / BLOCKED。",
+    files: ["soul_generator.py", "validator.py"],
+    snippet: `# generation/validator.py — 語法合法不代表外部工具獲授權
+report = FourLayerSoulValidator().validate(souls_code, entity=entity)
+# -> ApprovalStatus.USER_APPROVAL_REQUIRED / AUTO_APPROVED / BLOCKED`,
+  },
+  {
+    path: "memory/ & assembly/",
+    short: "SQLite 記憶與封裝",
+    layer: "Layer 4–5",
+    title: "memory/ & assembly/ — 持久化 SQLite 記憶、知識切片與 Manifest",
+    summary: "建立可檢索 knowledge/chunks.json、本機 SQLite 記憶庫與完整 EntityManifest，支援重啟狀態回復與顯式記憶刪除。",
+    files: ["memory/manager.py", "assembly/builder.py", "runtime/entity_runtime.py"],
+    snippet: `# runtime/entity_runtime.py — 重啟後自動從 SQLite 恢復對話輪數與記憶
+rt = SoulEntityRuntime.from_package("./out_soul_pkg")
+turn = rt.chat("請引用資料夾內的評論段落說明城市敘事")`,
+  },
+  {
+    path: "deployment/",
+    short: "Local / Cloud / Device",
+    layer: "Layer 6 · Adapters",
+    title: "deployment/ — 本機、雲端與實體裝置模擬器（含緊急停止）",
+    summary: "實作 LocalDeploymentAdapter、CloudDeploymentAdapter（隱私保護）與 SimulatedDeviceAdapter（白名單權限阻斷 S009 + emergency_stop）。",
+    files: ["base.py", "local.py", "cloud.py", "device.py"],
+    snippet: `# deployment/device.py — 未授權硬體動作立即阻斷，緊急停止一鍵凍結
+dev.execute_action("motion", {"angle": 15})  # -> allowed=False (S009)
+dev.emergency_stop("使用者按下實體緊急停止鍵")`,
+  },
+  {
+    path: "core_api.py & cli.py",
+    short: "統一 Core API 與 CLI",
+    layer: "Layer 1 · Interface",
+    title: "core_api.py & cli.py — CLI / MCP / SDK 共用核心與命令列",
+    summary: "提供 soul create / soul deploy / soul run / soul mcp 等指令，三種建角模式全數匯流進同一套 SoulCoreAPI。",
+    files: ["core_api.py", "cli.py", "errors.py"],
+    snippet: `# 一條指令讓任意資料夾變成可移植 AI 個體
+$ soul create ./my_folder --mode auto --deploy local
+$ soul deploy ./my_folder/.soul_package --target device`,
   },
 ];
 
@@ -701,7 +823,8 @@ function highlightSouls(source) {
   const enKw = new Set([
     "PROJECT", "DISCOVER", "IDENTIFY", "ALL", "ANALYZE", "RESOURCE", "PURPOSES", "AND",
     "RELATIONSHIPS", "GENERATE", "REPORT", "CONVERT", "SUPPORTED", "DOCUMENTS", "FORMAT",
-    "CREATE", "PRESERVE", "ORIGINAL", "FILES", "ORGANIZE", "RESOURCES", "CHARACTER", "AGENT",
+    "CREATE", "SOUL", "FROM", "MODE", "GOAL", "INTERPRET", "REVIEW", "DEPLOY", "SECURITY",
+    "ASSEMBLE", "PRESERVE", "ORIGINAL", "FILES", "ORGANIZE", "RESOURCES", "CHARACTER", "AGENT",
     "IDENTITY", "PERSONALITY", "LANGUAGE", "USE", "DISCOVERED", "CONNECT", "AVAILABLE",
     "MODELS", "VERIFY", "KNOWLEDGE", "BASE", "OPEN", "CHAT", "END", "MEMBER", "WORKFLOW",
     "OUTPUT", "API", "ENDPOINT", "AUTH", "SECRET", "METHOD", "MCP", "SOURCE", "PERMISSIONS", "LOOP",
@@ -771,8 +894,8 @@ function fallbackCopy(text, cb) {
 document.addEventListener("DOMContentLoaded", () => {
   initSoulLoopCanvas();
 
-  // 1. 雙語工作台
-  let exKey = "zh";
+  // 1. 雙語工作台（預設展示 v0.2 Folder-to-Soul）
+  let exKey = "v02";
   let outMode = "ir";
   const srcNameEl = document.getElementById("source-filename");
   const srcViewEl = document.getElementById("souls-source-view");
@@ -860,13 +983,33 @@ document.addEventListener("DOMContentLoaded", () => {
     ([c, t, d]) => `<tr><td>${escapeHtml(c)}</td><td><code>${escapeHtml(t)}</code></td><td>${escapeHtml(d)}</td></tr>`
   ).join("");
 
-  // 4. 官方 MCP 預覽
+  // 4. 官方 MCP 預覽（含 v0.2 Core API 工具）
   let mcpLang = "both";
-  let mcpTool = "discover";
+  let mcpTool = "interpret";
   const mcpCfgEl = document.getElementById("mcp-config-view");
   const mcpRespEl = document.getElementById("mcp-response-view");
 
   const MCP_SAMPLES = {
+    interpret: {
+      event: "INTERPRETATION_COMPLETE",
+      zh: "[自循環降靈] 證據推導完成：候選實體「香港文學研究者」（character），依據 12 條可追溯證據，建議確認 3 個問題。",
+      en: "[Soul Loop Soul] Interpretation complete: candidate `HK Literature Researcher` (character) with 12 evidence-backed attributes and 3 clarification questions.",
+      data: {
+        candidate_entity_type: "character",
+        origins: { observed: 2, inferred: 10, user_defined: 0 },
+        questions_for_user: ["是否採用批判性語氣？", "是否需要模仿特定文本風格？"],
+      },
+    },
+    create: {
+      event: "SOUL_CREATE_DRY_RUN",
+      zh: "[自循環降靈] Folder-to-Soul 預演完成（dry_run=True）：推導實體「Lumi」，四層驗證狀態 `AUTO_APPROVED`；確認後設 dry_run=False 即可落地封裝。",
+      en: "[Soul Loop Soul] Folder-to-Soul dry-run complete: `Lumi` validated with status `AUTO_APPROVED`. Set dry_run=False to assemble.",
+      data: {
+        mode: "auto",
+        validation: { valid: true, approval_status: "AUTO_APPROVED" },
+        compatible_targets: ["local", "cloud", "device"],
+      },
+    },
     discover: {
       event: "DISCOVERY_COMPLETE",
       zh: "[自循環降靈] 探索完成：於 `sample_ai_project` 掃描 12 項資源、11 條關聯與 1 組重複檔（已遮蔽 1 份憑證、封印 1 份腳本）。",

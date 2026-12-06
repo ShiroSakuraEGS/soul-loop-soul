@@ -34,12 +34,15 @@ for _stream in (sys.stdout, sys.stderr):
             pass
 
 from soul_lang import __version__
+from soul_lang.core_api import SoulCoreAPI
 from soul_lang.discovery.engine import DiscoveryEngine
+from soul_lang.entities.schemas import CreationMode, CreationRequest, DeploymentTarget, EntityType
 from soul_lang.errors import SoulError
 from soul_lang.language.parser import compile_file
 from soul_lang.language.semantic import validate_ir
 from soul_lang.models_engine.registry import ModelRegistry
 from soul_lang.organize.reporter import generate_resource_report
+from soul_lang.runtime.entity_runtime import SoulEntityRuntime
 from soul_lang.runtime.executor import SoulRuntime
 from soul_lang.runtime.orchestrator import ResourceOrchestrator
 from soul_lang.runtime.state_store import RuntimeStateStore
@@ -47,7 +50,7 @@ from soul_lang.transform.converter import DataTransformationEngine
 
 app = typer.Typer(
     name="soul",
-    help="Soul Loop Soul（自循環降靈）0.1 — AI Character & Agent Orchestration Language CLI",
+    help="Soul Loop Soul（自循環降靈）v0.2 — Give a Folder a Soul. AI Character & Agent DSL CLI",
     no_args_is_help=True,
 )
 console = Console()
@@ -363,10 +366,97 @@ def cmd_run(
 
 @app.command("chat")
 def cmd_chat(
-    name: str = typer.Argument(..., help="要啟動對話的角色或代理名稱"),
-    offline_preview: bool = typer.Option(False, "--offline-preview", help="無模型連線時，以唯讀組裝資訊預覽對話介面"),
+    target: str = typer.Argument(..., help="Entity Package 目錄（或含 .soul_package 的資料夾）或 v0.1 角色名稱"),
+    offline_preview: bool = typer.Option(False, "--offline-preview", help="無模型連線時，改用離線知識檢索與記憶模式互動"),
+    ask: Optional[str] = typer.Option(None, "--ask", "-q", help="直接送出單次提問並印出回應後結束（免進入互動迴圈）"),
+    session_id: str = typer.Option("cli_session", "--session", help="對話工作階段 ID（寫入 SQLite 持久化記憶）"),
 ) -> None:
-    """啟動內建終端互動聊天介面（若缺少模型或角色資源則誠實提示缺件）。"""
+    """啟動內建終端互動聊天介面（支援 v0.2 Entity Package 與 v0.1 角色名稱）。"""
+    # 優先判斷是否為 v0.2 Portable Soul Entity Package（含 entity.json 或其下有 .soul_package）
+    candidate = Path(target)
+    pkg_dir: Optional[Path] = None
+    if (candidate / "entity.json").exists():
+        pkg_dir = candidate.resolve()
+    elif (candidate / ".soul_package" / "entity.json").exists():
+        pkg_dir = (candidate / ".soul_package").resolve()
+
+    if pkg_dir is not None:
+        try:
+            rt = SoulEntityRuntime.from_package(pkg_dir, probe_local_models=not offline_preview)
+        except SoulError as exc:
+            _handle_soul_error(exc)
+            return
+
+        adapter = (
+            None
+            if offline_preview
+            else rt.model_registry.select_adapter(
+                preferred=rt.entity.model.provider if rt.entity.model.provider != "auto" else None,
+                probe_local=True,
+            )
+        )
+        if adapter is None and not offline_preview:
+            console.print(
+                Panel(
+                    f"AI 實體「[bold]{rt.entity.name}[/bold]」已載入完成（知識片段：{len(rt.knowledge.chunks)} 條｜歷史記憶：{rt.memory.stats()['persistent_count']} 筆），\n"
+                    "但目前環境尚未偵測到語言模型連線：\n"
+                    "- 未設定 `GEMINI_API_KEY`（支援 Gemma 4 / Gemini 5 階備援）\n"
+                    "- 未設定 `OPENAI_API_KEY`\n"
+                    "- 本機未啟動 Ollama 服務\n\n"
+                    "解決方式（二選一）：\n"
+                    "1. 設定 API Key 後再執行：`$env:GEMINI_API_KEY=\"你的金鑰\"`\n"
+                    f"2. 立即離線測試（含知識檢索與 SQLite 記憶）：`soul chat \"{pkg_dir}\" --offline-preview`",
+                    title="尚未連接語言模型（可加 --offline-preview 立即體驗）",
+                    border_style="yellow",
+                )
+            )
+            raise typer.Exit(code=1)
+
+        model_label = adapter.provider_name if adapter else "OFFLINE_GROUNDED（本機知識檢索模式）"
+        if ask:
+            turn = rt.chat(ask, session_id=session_id, use_model=not offline_preview)
+            console.print(f"[bold magenta]{rt.entity.name} ({turn.model or turn.mode}) > [/bold magenta]{turn.reply}")
+            if turn.citations:
+                console.print(f"[dim]引用來源：{', '.join(dict.fromkeys(turn.citations))}[/dim]")
+            rt.stop()
+            return
+
+        console.print(
+            Panel(
+                f"實體名稱：[bold cyan]{rt.entity.name}[/bold cyan]（{rt.entity.entity_type.value}）\n"
+                f"角色定位：{rt.entity.identity.role}\n"
+                f"知識片段：{len(rt.knowledge.chunks)} 條｜已累積記憶：{rt.memory.stats()['persistent_count']} 筆（SQLite 持久化）\n"
+                f"模型模式：{model_label}\n"
+                f"輸入 `/status` 查看狀態、`/exit` 或 `quit` 安全停止並保存記憶。",
+                title="Soul Loop Soul v0.2 — 互動對話介面",
+                border_style="green",
+            )
+        )
+
+        while True:
+            try:
+                user_input = console.input("[bold cyan]你 > [/bold cyan]").strip()
+            except (EOFError, KeyboardInterrupt):
+                break
+            if not user_input:
+                continue
+            if user_input.lower() in {"/exit", "exit", "quit", "停止"}:
+                break
+            if user_input.lower() == "/status":
+                console.print_json(json.dumps(rt.status(), ensure_ascii=False))
+                continue
+
+            turn = rt.chat(user_input, session_id=session_id, use_model=not offline_preview)
+            console.print(f"[bold magenta]{rt.entity.name} ({turn.model or turn.mode}) > [/bold magenta]{turn.reply}")
+            if turn.citations:
+                console.print(f"[dim]引用來源：{', '.join(dict.fromkeys(turn.citations))}[/dim]")
+
+        rt.stop()
+        console.print("[dim]已安全停止並將對話記憶寫入 memory/memory.sqlite。[/dim]")
+        return
+
+    # 向後相容 v0.1：依角色名稱載入 RuntimeStateStore
+    name = target
     store = RuntimeStateStore()
     snap = store.load()
     if snap is None:
@@ -491,6 +581,120 @@ def cmd_stop() -> None:
     store = RuntimeStateStore()
     snap = store.mark_stopped()
     console.print(Panel(f"Runtime 已安全停止（狀態：`{snap.state}`）。", title="soul stop", border_style="yellow"))
+
+
+@app.command("create")
+def cmd_create(
+    folder: Path = typer.Argument(..., help="來源資料夾（Folder-to-Soul 入口）"),
+    mode: str = typer.Option("auto", "--mode", "-m", help="建角模式：auto | guided | goal_driven"),
+    goal: Optional[str] = typer.Option(None, "--goal", "-g", help="目標描述（goal_driven 模式適用）"),
+    entity_type: Optional[str] = typer.Option(
+        None, "--type", "-t", help="指定實體類型：character | agent | character_agent | composite"
+    ),
+    name: Optional[str] = typer.Option(None, "--name", "-n", help="自訂實體名稱"),
+    deploy: str = typer.Option("local", "--deploy", "-d", help="目標部署環境：local | cloud | device"),
+    syntax: str = typer.Option("zh", "--syntax", "-s", help="生成的 `.souls` 語法：zh | en | mixed"),
+    output: Optional[Path] = typer.Option(None, "--output", "-o", help="Portable Entity Package 輸出目錄"),
+    approve: bool = typer.Option(False, "--approve", help="明確核准外部工具或裝置權限"),
+    as_json: bool = typer.Option(False, "--json", help="以 JSON 格式輸出完整建角結果"),
+) -> None:
+    """[v0.2 Folder-to-Soul] 指定資料夾，自動探索、推導人格與能力、生成 `.souls`、通過四層驗證並組裝為可移植 AI 個體。"""
+    try:
+        cmode = CreationMode(mode.lower())
+        dtarget = DeploymentTarget(deploy.lower())
+        etype = EntityType(entity_type.lower()) if entity_type else None
+        req = CreationRequest(
+            workspace=str(folder.resolve()),
+            mode=cmode,
+            user_goal=goal,
+            preferred_entity_type=etype,
+            preferred_name=name,
+            deployment_target=dtarget,
+            syntax_mode=syntax.lower(),
+        )
+        api = SoulCoreAPI()
+        res = api.create_soul(
+            req,
+            output_dir=output,
+            auto_assemble=True,
+            auto_deploy=False,
+            approved_by_user=approve,
+        )
+    except ValueError as exc:
+        console.print(Panel(f"無效的參數選項：{exc}", title="參數錯誤", border_style="red"))
+        raise typer.Exit(code=1)
+    except SoulError as exc:
+        _handle_soul_error(exc)
+        return
+
+    if as_json:
+        console.print_json(json.dumps(res.model_dump(mode="json"), ensure_ascii=False))
+        return
+
+    ent = res.entity
+    traits = "、".join(ent.identity.personality.traits[:6]) or "無"
+    pkg_dir = res.assembly.package_dir if res.assembly else "未組裝"
+    console.print(
+        Panel(
+            f"實體名稱：[bold]{ent.name}[/bold]（類型：[cyan]{ent.entity_type.value}[/cyan]）\n"
+            f"建角模式：{cmode.value}｜部署目標：{dtarget.value}\n"
+            f"角色定位：{ent.identity.role}\n"
+            f"推導特質：{traits}\n"
+            f"證據條數：{len(res.interpretation.attributes)}｜四層驗證狀態：[bold]{res.validation.approval_status.value}[/bold]\n"
+            f"Entity Package：`{pkg_dir}`\n\n"
+            f"[bold cyan]下一步指令：[/bold cyan]\n"
+            f"• 立即開聊（接 Gemini/OpenAI/Ollama）：`soul chat \"{pkg_dir}\"`\n"
+            f"• 離線體驗（免 API Key 檢索簡報/文件）：`soul chat \"{pkg_dir}\" --offline-preview`\n"
+            f"• 部署或檢查相容環境：`soul deploy \"{pkg_dir}\" --target local|cloud|device`",
+            title="Soul Loop Soul v0.2 — Folder-to-Soul 完成",
+            border_style="green" if res.validation.valid else "yellow",
+        )
+    )
+    if res.interpretation.questions_for_user:
+        console.print("[bold yellow]建議使用者確認的問題：[/bold yellow]")
+        for q in res.interpretation.questions_for_user:
+            console.print(f"  • {q}")
+
+
+@app.command("deploy")
+def cmd_deploy(
+    package_dir: Path = typer.Argument(..., help="已組裝的 Portable Soul Entity Package 目錄"),
+    target: str = typer.Option("local", "--target", "-t", help="部署目標：local | cloud | device"),
+    check_only: bool = typer.Option(False, "--check-only", help="僅檢查相容性，不實際啟動部署"),
+    approve: bool = typer.Option(False, "--approve", help="明確授權外部雲端或硬體部署"),
+    as_json: bool = typer.Option(False, "--json", help="以 JSON 格式輸出部署報告"),
+) -> None:
+    """[v0.2 Deployment] 檢查相容性或將 Portable Soul Entity Package 部署至本機、雲端或實體裝置模擬器。"""
+    try:
+        dtarget = DeploymentTarget(target.lower())
+        api = SoulCoreAPI()
+        if check_only:
+            report = api.deployment_manager.get_adapter(dtarget).check_compatibility(package_dir)
+        else:
+            report = api.deploy(package_dir, target=dtarget, approved_by_user=approve)
+    except ValueError as exc:
+        console.print(Panel(f"無效的部署目標：{exc}", title="參數錯誤", border_style="red"))
+        raise typer.Exit(code=1)
+    except SoulError as exc:
+        _handle_soul_error(exc)
+        return
+
+    if as_json:
+        console.print_json(json.dumps(report.model_dump(mode="json"), ensure_ascii=False))
+        return
+
+    console.print(
+        Panel(
+            f"實體：[bold]{report.entity_name}[/bold]（{report.entity_id}）\n"
+            f"目標環境：[cyan]{report.target.value}[/cyan]｜狀態：[bold]{report.status}[/bold]\n"
+            f"相容：{report.compatible}｜已部署：{report.deployed}\n"
+            f"端點：{report.runtime_endpoint or '尚未啟動'}\n"
+            f"啟用能力：{', '.join(report.capabilities_enabled) or '無'}\n"
+            f"缺件提醒：{report.missing_requirements or '無'}",
+            title="soul deploy 報告",
+            border_style="green" if report.deployed or report.compatible else "yellow",
+        )
+    )
 
 
 @app.command("mcp")

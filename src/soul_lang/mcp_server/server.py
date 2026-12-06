@@ -264,6 +264,109 @@ def create_mcp_server(
         """
         return json.dumps(service.status(lang=lang), ensure_ascii=False, indent=2)
 
+    @mcp.tool()
+    def soul_interpret(
+        folder_path: str = ".",
+        mode: str = "auto",
+        user_goal: str | None = None,
+        preferred_entity_type: str | None = None,
+        preferred_name: str | None = None,
+        deployment_target: str = "local",
+        lang: str = "both",
+    ) -> str:
+        """[自循環降靈 v0.2 // Interpret] 對資料夾執行五面向證據導向人格與能力推導（Observed / Inferred），輸出依據與待確認問題。"""
+        return json.dumps(
+            service.interpret(
+                folder_path,
+                mode=mode,
+                user_goal=user_goal,
+                preferred_entity_type=preferred_entity_type,
+                preferred_name=preferred_name,
+                deployment_target=deployment_target,
+                lang=lang,
+            ),
+            ensure_ascii=False,
+            indent=2,
+        )
+
+    @mcp.tool()
+    def soul_create(
+        folder_path: str = ".",
+        mode: str = "auto",
+        user_goal: str | None = None,
+        preferred_entity_type: str | None = None,
+        preferred_name: str | None = None,
+        deployment_target: str = "local",
+        syntax_mode: str = "zh",
+        output_dir: str | None = None,
+        override_traits: list[str] | None = None,
+        override_role: str | None = None,
+        dry_run: bool = True,
+        approved_by_user: bool = False,
+        lang: str = "both",
+    ) -> str:
+        """[自循環降靈 v0.2 // Folder-to-Soul] 透過統一 Core API 執行探索、推導、生成 `.souls`、四層驗證與實體封裝（預設 dry_run=True 安全預演）。"""
+        return json.dumps(
+            service.create_soul(
+                folder_path,
+                mode=mode,
+                user_goal=user_goal,
+                preferred_entity_type=preferred_entity_type,
+                preferred_name=preferred_name,
+                deployment_target=deployment_target,
+                syntax_mode=syntax_mode,
+                output_dir=output_dir,
+                override_traits=override_traits,
+                override_role=override_role,
+                dry_run=dry_run,
+                approved_by_user=approved_by_user,
+                lang=lang,
+            ),
+            ensure_ascii=False,
+            indent=2,
+        )
+
+    @mcp.tool()
+    def soul_deploy(
+        package_dir: str,
+        target: str = "local",
+        check_only: bool = True,
+        approved_by_user: bool = False,
+        lang: str = "both",
+    ) -> str:
+        """[自循環降靈 v0.2 // Deploy] 檢查 Portable Soul Entity Package 相容性或部署至 local / cloud / device 模擬器。"""
+        return json.dumps(
+            service.deploy(
+                package_dir,
+                target=target,
+                check_only=check_only,
+                approved_by_user=approved_by_user,
+                lang=lang,
+            ),
+            ensure_ascii=False,
+            indent=2,
+        )
+
+    @mcp.tool()
+    def soul_chat(
+        package_dir: str,
+        message: str,
+        session_id: str = "mcp_session",
+        use_model: bool = False,
+        lang: str = "both",
+    ) -> str:
+        """[自循環降靈 v0.2 // Chat] 與已組裝的 Soul Entity 進行對話，檢索知識庫並持久化儲存於 SQLite 記憶。"""
+        return json.dumps(
+            service.chat(package_dir, message, session_id=session_id, use_model=use_model, lang=lang),
+            ensure_ascii=False,
+            indent=2,
+        )
+
+    @mcp.tool()
+    def soul_stop(package_dir: str, lang: str = "both") -> str:
+        """[自循環降靈 v0.2 // Stop] 安全停止指定實體執行期並持久化最終狀態快照。"""
+        return json.dumps(service.stop_entity(package_dir, lang=lang), ensure_ascii=False, indent=2)
+
     # =======================================================================
     # 3. MCP Prompts — 四組中英雙語設計引導模板（冷靜克制 + 微微降靈儀式感）
     # =======================================================================

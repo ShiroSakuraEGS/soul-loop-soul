@@ -11,9 +11,17 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from soul_lang.core_api import SoulCoreAPI
 from soul_lang.discovery.engine import DiscoveryEngine
 from soul_lang.discovery.models import ResourceCategory
-from soul_lang.errors import SoulError
+from soul_lang.entities.schemas import (
+    CreationMode,
+    CreationRequest,
+    DeploymentTarget,
+    EntityType,
+    UserReviewOverride,
+)
+from soul_lang.errors import SoulError, SoulErrorCode
 from soul_lang.language.parser import compile_file, compile_ir
 from soul_lang.language.semantic import validate_ir
 from soul_lang.mcp_server.lore import (
@@ -42,6 +50,7 @@ class SoulMCPService:
         self.workspace_root = Path(workspace_root or Path.cwd()).resolve()
         self.default_lang: LangMode = normalize_lang(default_lang)
         self.policy = PermissionPolicy(allowed_roots=[str(self.workspace_root)])
+        self.core_api = SoulCoreAPI(policy=self.policy, probe_local_models=False)
 
     def _resolve_in_workspace(self, raw_path: str, *, operation: str = "read") -> Path:
         """將路徑解析並嚴格校驗是否位於工作區安全結界內（越界拋出 S009）。"""
@@ -630,3 +639,259 @@ class SoulMCPService:
                 ],
             },
         )
+
+    # -----------------------------------------------------------------------
+    # Tool 8: 證據導向人格與能力推導（soul_interpret）
+    # -----------------------------------------------------------------------
+    def interpret(
+        self,
+        folder_path: str = ".",
+        *,
+        mode: str = "auto",
+        user_goal: str | None = None,
+        preferred_entity_type: str | None = None,
+        preferred_name: str | None = None,
+        deployment_target: str = "local",
+        lang: str | None = None,
+    ) -> dict[str, Any]:
+        """對資料夾執行 Phase 01+02 探索與五面向證據推導，不修改原始資料。"""
+        lmode = self._pick_lang(lang)
+        try:
+            target = self._resolve_in_workspace(folder_path, operation="scan")
+            inv, interp = self.core_api.interpret(
+                target,
+                mode=mode,
+                user_goal=user_goal,
+                preferred_entity_type=preferred_entity_type,
+                preferred_name=preferred_name,
+                deployment_target=deployment_target,
+            )
+            zh = (
+                f"[自循環降靈] 證據推導完成：候選實體「{interp.candidate_name}」（{interp.candidate_entity_type.value}），"
+                f"依據 {len(interp.attributes)} 條可追溯證據，建議確認 {len(interp.questions_for_user)} 個問題。"
+            )
+            en = (
+                f"[Soul Loop Soul] Interpretation complete: candidate `{interp.candidate_name}` ({interp.candidate_entity_type.value}) "
+                f"with {len(interp.attributes)} evidence-backed attributes and {len(interp.questions_for_user)} clarification question(s)."
+            )
+            return build_ritual_response(
+                codename="INTERPRETATION_COMPLETE",
+                zh_narration=zh,
+                en_narration=en,
+                lang=lmode,
+                data={
+                    "workspace": str(target),
+                    "total_files": inv.total_files,
+                    "interpretation": interp.model_dump(mode="json"),
+                },
+            )
+        except ValueError as exc:
+            return build_error_response(
+                SoulError(SoulErrorCode.S010, reason=f"無效的推導參數：{exc}", resource=folder_path),
+                lang=lmode,
+            )
+        except SoulError as exc:
+            return build_error_response(exc, lang=lmode)
+
+    # -----------------------------------------------------------------------
+    # Tool 9: Folder-to-Soul 建角管線（soul_create）
+    # -----------------------------------------------------------------------
+    def create_soul(
+        self,
+        folder_path: str = ".",
+        *,
+        mode: str = "auto",
+        user_goal: str | None = None,
+        preferred_entity_type: str | None = None,
+        preferred_name: str | None = None,
+        deployment_target: str = "local",
+        syntax_mode: str = "zh",
+        output_dir: str | None = None,
+        override_traits: list[str] | None = None,
+        override_role: str | None = None,
+        dry_run: bool = True,
+        approved_by_user: bool = False,
+        lang: str | None = None,
+    ) -> dict[str, Any]:
+        """統一執行 Folder-to-Soul（Auto / Guided / Goal-Driven），預設 dry_run=True 安全預演。"""
+        lmode = self._pick_lang(lang)
+        try:
+            target = self._resolve_in_workspace(folder_path, operation="scan")
+            out_path = (
+                self._resolve_in_workspace(output_dir, operation="write")
+                if output_dir
+                else self._resolve_in_workspace(str(target / ".soul_package"), operation="write")
+            )
+            cmode = CreationMode(mode.lower())
+            dtarget = DeploymentTarget(deployment_target.lower())
+            etype = EntityType(preferred_entity_type.lower()) if preferred_entity_type else None
+
+            override = None
+            if override_traits is not None or override_role is not None:
+                override = UserReviewOverride(
+                    name=preferred_name,
+                    entity_type=etype,
+                    role=override_role,
+                    traits=override_traits,
+                    confirmed=True,
+                )
+
+            req = CreationRequest(
+                workspace=str(target),
+                mode=cmode,
+                user_goal=user_goal,
+                preferred_entity_type=etype,
+                preferred_name=preferred_name,
+                deployment_target=dtarget,
+                syntax_mode=syntax_mode.lower(),
+            )
+            res = self.core_api.create_soul(
+                req,
+                output_dir=out_path,
+                user_override=override,
+                auto_assemble=not dry_run,
+                auto_deploy=False,
+                approved_by_user=approved_by_user,
+            )
+            ent = res.entity
+            if dry_run:
+                zh = (
+                    f"[自循環降靈] Folder-to-Soul 預演完成（dry_run=True）：推導實體「{ent.name}」，"
+                    f"四層驗證狀態 `{res.validation.approval_status.value}`；確認後設 dry_run=False 即可落地封裝。"
+                )
+                en = (
+                    f"[Soul Loop Soul] Folder-to-Soul dry-run complete: `{ent.name}` validated with "
+                    f"status `{res.validation.approval_status.value}`. Set dry_run=False to assemble."
+                )
+            else:
+                zh = (
+                    f"[自循環降靈] Folder-to-Soul 組裝完成：已將 `{target.name}` 封裝為可移植 AI 實體「{ent.name}」"
+                    f"（輸出：`{out_path}`）。"
+                )
+                en = (
+                    f"[Soul Loop Soul] Folder-to-Soul assembly complete: `{ent.name}` packaged from `{target.name}` "
+                    f"at `{out_path}`."
+                )
+
+            return build_ritual_response(
+                codename="SOUL_CREATE_DRY_RUN" if dry_run else "SOUL_CREATED",
+                zh_narration=zh,
+                en_narration=en,
+                lang=lmode,
+                data={
+                    "dry_run": dry_run,
+                    "entity": ent.model_dump(mode="json"),
+                    "souls_code": res.souls_source,
+                    "validation": res.validation.model_dump(mode="json"),
+                    "clarification_questions": res.interpretation.questions_for_user,
+                    "assembly": res.assembly.model_dump(mode="json") if res.assembly else None,
+                    "compatibility": {k: v.model_dump(mode="json") for k, v in res.compatibility.items()},
+                },
+            )
+        except ValueError as exc:
+            return build_error_response(
+                SoulError(SoulErrorCode.S010, reason=f"無效的建角參數：{exc}", resource=folder_path),
+                lang=lmode,
+            )
+        except SoulError as exc:
+            return build_error_response(exc, lang=lmode)
+
+    # -----------------------------------------------------------------------
+    # Tool 10: 部署與相容性檢查（soul_deploy）
+    # -----------------------------------------------------------------------
+    def deploy(
+        self,
+        package_dir: str,
+        *,
+        target: str = "local",
+        check_only: bool = True,
+        approved_by_user: bool = False,
+        lang: str | None = None,
+    ) -> dict[str, Any]:
+        """檢查 Portable Soul Entity Package 相容性或部署至 local / cloud / device。"""
+        lmode = self._pick_lang(lang)
+        try:
+            pkg = self._resolve_in_workspace(package_dir, operation="read")
+            dtarget = DeploymentTarget(target.lower())
+            if check_only:
+                report = self.core_api.deployment_manager.get_adapter(dtarget).check_compatibility(pkg)
+            else:
+                report = self.core_api.deploy(pkg, target=dtarget, approved_by_user=approved_by_user)
+
+            zh = (
+                f"[自循環降靈] 部署{'相容性檢查' if check_only else '作業'}完成："
+                f"實體「{report.entity_name}」-> `{report.target.value}`（狀態：{report.status}）。"
+            )
+            en = (
+                f"[Soul Loop Soul] Deployment {'compatibility check' if check_only else 'execution'} complete: "
+                f"`{report.entity_name}` -> `{report.target.value}` (status={report.status})."
+            )
+            return build_ritual_response(
+                codename="DEPLOY_CHECK" if check_only else "DEPLOY_COMPLETE",
+                zh_narration=zh,
+                en_narration=en,
+                lang=lmode,
+                data={"report": report.model_dump(mode="json")},
+            )
+        except ValueError as exc:
+            return build_error_response(
+                SoulError(SoulErrorCode.S010, reason=f"無效的部署目標：{exc}", resource=package_dir),
+                lang=lmode,
+            )
+        except SoulError as exc:
+            return build_error_response(exc, lang=lmode)
+
+    # -----------------------------------------------------------------------
+    # Tool 11: 與已組裝實體互動對話（soul_chat）
+    # -----------------------------------------------------------------------
+    def chat(
+        self,
+        package_dir: str,
+        message: str,
+        *,
+        session_id: str = "mcp_session",
+        use_model: bool = False,
+        lang: str | None = None,
+    ) -> dict[str, Any]:
+        """向已組裝的 Soul Entity 發送訊息，檢索工作區知識並寫入 SQLite 持久化記憶。"""
+        lmode = self._pick_lang(lang)
+        try:
+            pkg = self._resolve_in_workspace(package_dir, operation="write")
+            turn = self.core_api.chat(pkg, message, session_id=session_id, use_model=use_model)
+            zh = f"[自循環降靈] 「{turn.entity_name}」完成第 {turn.turn_number} 輪回應（模式：{turn.mode}）。"
+            en = f"[Soul Loop Soul] `{turn.entity_name}` completed turn #{turn.turn_number} (mode={turn.mode})."
+            return build_ritual_response(
+                codename="CHAT_TURN_COMPLETE",
+                zh_narration=zh,
+                en_narration=en,
+                lang=lmode,
+                data={"turn": turn.model_dump(mode="json")},
+            )
+        except SoulError as exc:
+            return build_error_response(exc, lang=lmode)
+
+    # -----------------------------------------------------------------------
+    # Tool 12: 安全停止實體（soul_stop）
+    # -----------------------------------------------------------------------
+    def stop_entity(
+        self,
+        package_dir: str,
+        *,
+        lang: str | None = None,
+    ) -> dict[str, Any]:
+        """安全停止指定 Portable Entity Package 並保存最終 SQLite 狀態快照。"""
+        lmode = self._pick_lang(lang)
+        try:
+            pkg = self._resolve_in_workspace(package_dir, operation="write")
+            st = self.core_api.stop(pkg)
+            zh = f"[自循環降靈] 實體「{st['name']}」已安全停止並寫入狀態快照。"
+            en = f"[Soul Loop Soul] Entity `{st['name']}` safely stopped and snapshot persisted."
+            return build_ritual_response(
+                codename="ENTITY_STOPPED",
+                zh_narration=zh,
+                en_narration=en,
+                lang=lmode,
+                data={"status": st},
+            )
+        except SoulError as exc:
+            return build_error_response(exc, lang=lmode)

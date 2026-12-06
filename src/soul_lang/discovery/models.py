@@ -57,7 +57,8 @@ class ResourceItem(BaseModel):
     inferred_by_llm: bool = False
     human_confirmed: bool = False
 
-    # 安全性標記（Safe by Default）
+    # 安全性標記（Safe by Default；v0.2 明確要求所有外部檔案預設標記為 untrusted）
+    trust_level: str = "untrusted"
     has_secrets: bool = False
     secret_types: list[str] = Field(default_factory=list)
     untrusted_executable: bool = False

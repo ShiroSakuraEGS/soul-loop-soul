@@ -27,7 +27,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_mcp_server_registers_all_primitives() -> None:
-    """驗證 create_mcp_server 正確註冊 8 Resources、7 Tools 與 4 Prompts。"""
+    """驗證 create_mcp_server 正確註冊 8 Resources、12 Tools（v0.1+v0.2）與 4 Prompts。"""
     mcp, _service = create_mcp_server(workspace_root=REPO_ROOT, default_lang="both")
 
     async def _inspect() -> tuple[int, int, int]:
@@ -37,7 +37,7 @@ def test_mcp_server_registers_all_primitives() -> None:
         return len(tools), len(resources), len(prompts)
 
     tool_cnt, res_cnt, prompt_cnt = asyncio.run(_inspect())
-    assert tool_cnt == 7
+    assert tool_cnt == 12
     assert res_cnt == 8
     assert prompt_cnt == 4
 

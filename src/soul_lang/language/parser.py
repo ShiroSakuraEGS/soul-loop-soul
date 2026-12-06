@@ -31,9 +31,13 @@ from soul_lang.language.ir import (
     ConnectOp,
     ControlOp,
     ConvertOp,
+    CreateSoulOp,
+    CreationModeOp,
+    DeployOp,
     DiscoverOp,
     GenerateReportOp,
     IdentifyOp,
+    InterpretOp,
     IROperation,
     KnowledgeDefineOp,
     LoopOp,
@@ -42,7 +46,10 @@ from soul_lang.language.ir import (
     OpenChatOp,
     OrganizeOp,
     ResourceConfigOp,
+    ReviewPolicyOp,
+    SecurityProfileOp,
     SoulIR,
+    UserGoalOp,
     VerifyOp,
 )
 from soul_lang.language.normalizer import normalize_source
@@ -341,9 +348,22 @@ def _apply_character_section(char_op: CharacterDefineOp, block: BlockNode) -> bo
 
 
 def _compile_character_block(block: BlockNode) -> CharacterDefineOp:
-    """編譯獨立的 `CHARACTER "Name" ... END` 區塊。"""
-    name = str(block.header[1]) if len(block.header) >= 2 else "Unnamed_Character"
+    """編譯 `CHARACTER "Name" ... END` 或 v0.2 屬性型 `CHARACTER: ... END` 區塊。"""
+    name = str(block.header[1]) if len(block.header) >= 2 else "Auto_Soul_Character"
     char_op = CharacterDefineOp(name=name, source_line=block.span.line)
+    # 同時支援巢狀子區塊（v0.1）與直接屬性賦值（v0.2）
+    flat_props = _extract_assignments([s for s in block.body if isinstance(s, AssignmentNode)])
+    if flat_props:
+        if "personality" in flat_props:
+            char_op.personality["mode"] = flat_props["personality"]
+        if "speaking_style" in flat_props:
+            char_op.personality["speaking_style"] = flat_props["speaking_style"]
+        if "memory" in flat_props:
+            char_op.memory["type"] = flat_props["memory"]
+            char_op.memory["enabled"] = True
+        for k, v in flat_props.items():
+            if k not in {"personality", "speaking_style", "memory"}:
+                char_op.identity[k] = v
     for stmt in block.body:
         if isinstance(stmt, BlockNode):
             _apply_character_section(char_op, stmt)
@@ -351,9 +371,12 @@ def _compile_character_block(block: BlockNode) -> CharacterDefineOp:
 
 
 def _compile_agent_block(block: BlockNode) -> AgentDefineOp:
-    """編譯 `AGENT "Name" ... END` 區塊（含單 Agent 與多 Agent 團隊）。"""
-    name = str(block.header[1]) if len(block.header) >= 2 else "Unnamed_Agent"
+    """編譯 `AGENT "Name" ... END`（v0.1）或屬性型 `AGENT: ENABLE = TRUE ... END`（v0.2）。"""
+    name = str(block.header[1]) if len(block.header) >= 2 else "Auto_Soul_Agent"
     agent_op = AgentDefineOp(name=name, source_line=block.span.line)
+    flat_props = _extract_assignments([s for s in block.body if isinstance(s, AssignmentNode)])
+    if flat_props:
+        agent_op.permissions.update(flat_props)
 
     for stmt in block.body:
         if not isinstance(stmt, BlockNode):
@@ -426,9 +449,14 @@ def _compile_connect_block(block: BlockNode) -> ConnectOp:
 
 
 def _compile_model_block(block: BlockNode) -> ModelDefineOp:
-    """編譯 `MODEL "Name" ... END` 區塊。"""
+    """編譯 `MODEL "Name" ... END`（v0.1）或屬性型 `MODEL: PROVIDER = AUTO ... END`（v0.2）。"""
     name = str(block.header[1]) if len(block.header) >= 2 else "Primary_Model"
     model_op = ModelDefineOp(name=name, source_line=block.span.line)
+    flat_props = _extract_assignments([s for s in block.body if isinstance(s, AssignmentNode)])
+    if flat_props:
+        if "provider" in flat_props:
+            model_op.provider = str(flat_props["provider"])
+        model_op.selection.update(flat_props)
     for stmt in block.body:
         if not isinstance(stmt, BlockNode) or not stmt.header:
             continue
@@ -530,6 +558,59 @@ def _compile_statements(statements: list[ASTStatement], *, source_name: str) -> 
 
             if head0 == "IDENTIFY":
                 ops.append(IdentifyOp(targets=_extract_items(stmt.body), source_line=stmt.span.line))
+                continue
+
+            # v0.2 Folder-to-Soul 新增區塊（MODE / GOAL / INTERPRET / REVIEW / DEPLOY / SECURITY）
+            if head0 == "MODE":
+                if ops and isinstance(ops[-1], OpenChatOp):
+                    ops[-1].mode = str(_extract_single_value(stmt.body) or "CHARACTER")
+                else:
+                    mode_val = str(_extract_single_value(stmt.body) or "AUTO").upper()
+                    ops.append(CreationModeOp(mode=mode_val, source_line=stmt.span.line))
+                continue
+
+            if head0 == "GOAL":
+                if ops and isinstance(ops[-1], ConvertOp):
+                    ops[-1].target_mode = str(_extract_single_value(stmt.body) or "AI_READABLE")
+                else:
+                    goal_val = str(_extract_single_value(stmt.body) or "")
+                    ops.append(UserGoalOp(goal=goal_val, source_line=stmt.span.line))
+                continue
+
+            if head0 == "INTERPRET":
+                dims = [d.upper() for d in _extract_items(stmt.body)]
+                ops.append(InterpretOp(dimensions=dims, source_line=stmt.span.line))
+                continue
+
+            if head0 == "REVIEW":
+                flags = {item.upper() for item in _extract_items(stmt.body)}
+                ops.append(
+                    ReviewPolicyOp(
+                        require_user_confirmation=("REQUIRE_USER_CONFIRMATION" in flags or not flags),
+                        show_evidence=("SHOW_EVIDENCE" in flags or not flags),
+                        allow_override=("ALLOW_OVERRIDE" in flags or not flags),
+                        source_line=stmt.span.line,
+                    )
+                )
+                continue
+
+            if head0 == "DEPLOY":
+                props = _extract_assignments(stmt.body)
+                target = str(props.get("target") or _extract_single_value(stmt.body) or "LOCAL").upper()
+                ops.append(DeployOp(target=target, options=props, source_line=stmt.span.line))
+                continue
+
+            if head0 == "SECURITY":
+                props = _extract_assignments(stmt.body)
+                ops.append(
+                    SecurityProfileOp(
+                        file_access=str(props.get("file_access", "READ_ONLY")).upper(),
+                        external_tools=str(props.get("external_tools", "REQUIRE_APPROVAL")).upper(),
+                        code_execution=str(props.get("code_execution", "DISABLED")).upper(),
+                        extra=props,
+                        source_line=stmt.span.line,
+                    )
+                )
                 continue
 
             if head0 == "CHARACTER":
@@ -697,6 +778,16 @@ def _compile_statements(statements: list[ASTStatement], *, source_name: str) -> 
 
             if cmd == "CREATE":
                 sub = _upper_token(arg1) if arg1 is not None else ""
+                if sub == "SOUL":
+                    # 支援 CREATE SOUL FROM "./dir" 與 CREATE SOUL "./dir"
+                    if len(stmt.tokens) >= 4 and _upper_token(stmt.tokens[2]) == "FROM":
+                        folder = str(stmt.tokens[3])
+                    elif arg2 is not None:
+                        folder = str(arg2)
+                    else:
+                        folder = "./"
+                    ops.append(CreateSoulOp(source_folder=folder, source_line=stmt.span.line))
+                    continue
                 if sub == "CHARACTER":
                     name = str(arg2) if arg2 is not None else "Unnamed_Character"
                     ops.append(CharacterDefineOp(name=name, source_line=stmt.span.line))

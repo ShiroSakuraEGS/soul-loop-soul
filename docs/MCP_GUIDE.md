@@ -72,7 +72,7 @@ pip install "soul-loop-soul[all]"
 | `soul://examples/mixed` | 中英混合 `.souls` 範例（Mode C） | Bilingual Mixed-Syntax `.souls` example |
 | `soul://examples/multi-agent` | 多 Agent 協作、MCP 權限與受控 `LOOP` 範例 | Multi-Agent workflow with permissions & bounded `LOOP` |
 
-### B. 核心安全工具（7 Tools）
+### B. 核心安全工具（12 Tools：v0.1 + v0.2 Folder-to-Soul Core API）
 
 | Tool Name | 功能說明 |
 |---|---|
@@ -83,6 +83,11 @@ pip install "soul-loop-soul[all]"
 | `soul_summon` | 執行 `.souls` 自循環降靈；預設 `dry_run=True` 預演，確認後設為 False 才安全落地組裝 |
 | `soul_security_audit` | 專項檢查明文憑證、未授權外部腳本（`S016`）與 Prompt Injection 風險 |
 | `soul_status` | 查詢目前執行期共鳴狀態、已組裝角色／代理與硬體資源概況 |
+| `soul_interpret` | **[v0.2]** 對資料夾執行五面向證據導向人格與能力推導（`observed`/`inferred` + 澄清問題） |
+| `soul_create` | **[v0.2]** 統一執行 Folder-to-Soul（`auto`/`guided`/`goal_driven`），預設 `dry_run=True` 預演並支援使用者覆寫 |
+| `soul_deploy` | **[v0.2]** 檢查 Portable Entity Package 相容性或部署至 `local` / `cloud` / `device` 模擬器 |
+| `soul_chat` | **[v0.2]** 與已組裝實體進行對話，檢索工作區知識並持久化寫入 SQLite 記憶 |
+| `soul_stop` | **[v0.2]** 安全停止指定實體並持久化最終狀態快照 |
 
 ### C. 設計引導模板（4 Prompts）
 1. `summon_character_zh` — 繁體中文：引導 AI 探索、起草、校驗並預演角色降靈

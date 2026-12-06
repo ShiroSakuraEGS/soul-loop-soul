@@ -199,6 +199,66 @@ class LoopOp(BaseIROp):
     max_errors: int = 3
 
 
+# ---------------------------------------------------------------------------
+# v0.2 Folder-to-Soul 新增 Canonical IR 操作節點（SPEC_0.2 第 7 節）
+# ---------------------------------------------------------------------------
+
+
+class CreateSoulOp(BaseIROp):
+    """從指定資料夾啟動 Folder-to-Soul 建角流程（CREATE SOUL FROM）。"""
+
+    operation: Literal["CREATE_SOUL"] = "CREATE_SOUL"
+    source_folder: str
+
+
+class CreationModeOp(BaseIROp):
+    """指定三種建角模式之一（AUTO / GUIDED / GOAL_DRIVEN）。"""
+
+    operation: Literal["CREATION_MODE"] = "CREATION_MODE"
+    mode: str = "AUTO"
+
+
+class UserGoalOp(BaseIROp):
+    """使用者描述的建角或代理核心目標（GOAL）。"""
+
+    operation: Literal["USER_GOAL"] = "USER_GOAL"
+    goal: str
+
+
+class InterpretOp(BaseIROp):
+    """指定 Evidence-Based Interpretation 分析維度（INTERPRET）。"""
+
+    operation: Literal["INTERPRET_SOUL"] = "INTERPRET_SOUL"
+    dimensions: list[str] = Field(default_factory=list)
+
+
+class ReviewPolicyOp(BaseIROp):
+    """指定推導結果的使用者審閱與覆寫規則（REVIEW）。"""
+
+    operation: Literal["REVIEW_INFERENCE"] = "REVIEW_INFERENCE"
+    require_user_confirmation: bool = True
+    show_evidence: bool = True
+    allow_override: bool = True
+
+
+class DeployOp(BaseIROp):
+    """宣告 Soul Entity 部署目標環境（LOCAL / CLOUD / DEVICE）。"""
+
+    operation: Literal["DEPLOY_ENTITY"] = "DEPLOY_ENTITY"
+    target: str = "LOCAL"
+    options: dict[str, Any] = Field(default_factory=dict)
+
+
+class SecurityProfileOp(BaseIROp):
+    """宣告安全治理設定（FILE_ACCESS / EXTERNAL_TOOLS / CODE_EXECUTION）。"""
+
+    operation: Literal["SECURITY_PROFILE"] = "SECURITY_PROFILE"
+    file_access: str = "READ_ONLY"
+    external_tools: str = "REQUIRE_APPROVAL"
+    code_execution: str = "DISABLED"
+    extra: dict[str, Any] = Field(default_factory=dict)
+
+
 IROperation = Annotated[
     Union[
         DiscoverOp,
@@ -219,6 +279,13 @@ IROperation = Annotated[
         OpenChatOp,
         ControlOp,
         LoopOp,
+        CreateSoulOp,
+        CreationModeOp,
+        UserGoalOp,
+        InterpretOp,
+        ReviewPolicyOp,
+        DeployOp,
+        SecurityProfileOp,
     ],
     Field(discriminator="operation"),
 ]
@@ -229,7 +296,7 @@ LoopOp.model_rebuild()
 class SoulIR(BaseModel):
     """整份 `.souls` 程式的 Canonical IR 根物件。"""
 
-    ir_version: str = "0.1.0"
+    ir_version: str = "0.2.0"
     source_name: str = "<memory>"
     project_name: str | None = None
     operations: list[IROperation] = Field(default_factory=list)

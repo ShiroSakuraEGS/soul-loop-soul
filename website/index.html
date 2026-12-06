@@ -1,41 +1,36 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Soul Loop Soul（自循環降靈）— .souls AI 編排語言</title>
-  <meta
-    name="description"
-    content="Soul Loop Soul（自循環降靈 .souls）：專為 AI Character 與 AI Agent 打造的雙語確定性編排語言、Runtime 與官方 MCP Server。"
-  />
+  <title>Soul Loop Soul（自循環降靈）v0.2 — Give a Folder a Soul.</title>
+  <meta name="description"
+    content="Soul Loop Soul（自循環降靈 .souls v0.2）：Give a Folder a Soul. 任何資料夾都能透過確定性 DSL 探索、證據導向人格推導、四層驗證，組裝為可部署於本機、雲端與實體裝置的 AI Entity。" />
   <!-- 純程式 SVG Favicon，不依賴任何點陣圖 -->
-  <link
-    rel="icon"
-    type="image/svg+xml"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070A10'/%3E%3Cpath d='M13 32C13 24.5 19 20 25 24C28.5 26.3 30.5 29.5 32 32C33.5 34.5 35.5 37.7 39 40C45 44 51 39.5 51 32C51 24.5 45 20 39 24C35.5 26.3 33.5 29.5 32 32C30.5 34.5 28.5 37.7 25 40C19 44 13 39.5 13 32Z' stroke='%2322D3EE' stroke-width='3.5' fill='none'/%3E%3Cpath d='M32 21L38 32L32 43L26 32Z' fill='%23818CF8'/%3E%3C/svg%3E"
-  />
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070A10'/%3E%3Cpath d='M13 32C13 24.5 19 20 25 24C28.5 26.3 30.5 29.5 32 32C33.5 34.5 35.5 37.7 39 40C45 44 51 39.5 51 32C51 24.5 45 20 39 24C35.5 26.3 33.5 29.5 32 32C30.5 34.5 28.5 37.7 25 40C19 44 13 39.5 13 32Z' stroke='%2322D3EE' stroke-width='3.5' fill='none'/%3E%3Cpath d='M32 21L38 32L32 43L26 32Z' fill='%23818CF8'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700;800&display=swap"
-    rel="stylesheet"
-  />
+    rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
+
 <body>
   <!-- 1. 極簡導覽列（Logo 全以內嵌 SVG 程式繪製） -->
   <header class="topbar">
     <div class="wrap topbar-inner">
       <a class="brand" href="#top" aria-label="Soul Loop Soul 首頁">
         <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <rect x="2" y="2" width="60" height="60" rx="14" fill="#0C111C" stroke="rgba(255,255,255,0.12)" stroke-width="1.5" />
+          <rect x="2" y="2" width="60" height="60" rx="14" fill="#0C111C" stroke="rgba(255,255,255,0.12)"
+            stroke-width="1.5" />
           <path
             d="M13 32C13 24.5 19 20 25 24C28.2 26.1 30.5 29.5 32 32C33.5 34.5 35.8 37.9 39 40C45 44 51 39.5 51 32C51 24.5 45 20 39 24C35.8 26.1 33.5 29.5 32 32C30.5 34.5 28.2 37.9 25 40C19 44 13 39.5 13 32Z"
-            stroke="url(#navLoopGrad)"
-            stroke-width="3.2"
-            stroke-linecap="round"
-          />
-          <path d="M32 20L38.5 32L32 44L25.5 32L32 20Z" fill="url(#navCoreGrad)" fill-opacity="0.28" stroke="#22D3EE" stroke-width="1.6" />
+            stroke="url(#navLoopGrad)" stroke-width="3.2" stroke-linecap="round" />
+          <path d="M32 20L38.5 32L32 44L25.5 32L32 20Z" fill="url(#navCoreGrad)" fill-opacity="0.28" stroke="#22D3EE"
+            stroke-width="1.6" />
           <circle cx="32" cy="32" r="2.2" fill="#F4F7FB" />
           <defs>
             <linearGradient id="navLoopGrad" x1="13" y1="32" x2="51" y2="32" gradientUnits="userSpaceOnUse">
@@ -63,20 +58,12 @@
       </nav>
 
       <div class="nav-right">
-        <a
-          class="btn btn-outline btn-sm"
-          href="https://github.com/ShiroSakuraEGS/soul-loop-soul"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+        <a class="btn btn-outline btn-sm" href="https://github.com/ShiroSakuraEGS/soul-loop-soul" target="_blank"
+          rel="noopener noreferrer">
           GitHub
         </a>
-        <a
-          class="btn btn-primary btn-sm"
-          href="https://pypi.org/project/soul-loop-soul/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+        <a class="btn btn-primary btn-sm" href="https://pypi.org/project/soul-loop-soul/" target="_blank"
+          rel="noopener noreferrer">
           PyPI
         </a>
       </div>
@@ -90,48 +77,47 @@
         <div>
           <div class="eyebrow">
             <span class="eyebrow-dot" aria-hidden="true"></span>
-            <span>自循環降靈 · .souls AI Orchestration DSL</span>
+            <span>自循環降靈 v0.2 · Folder-to-Soul DSL</span>
           </div>
 
-          <h1>讓智能有形，讓角色有魂，<br />讓任務持續運行。</h1>
-          <p class="hero-en">Give intelligence a structure. Give structure a life.</p>
+          <h1>讓資料夾擁有靈魂，<br />讓角色與代理持續運行。</h1>
+          <p class="hero-en">Give a Folder a Soul. Give intelligence a structure. Give structure a life.</p>
           <p class="hero-lead">
-            <strong>Soul Loop Soul</strong> 是一門以 <strong>AI Character</strong> 與 <strong>AI Agent</strong>
-            為核心的雙語領域程式語言。無須從零重寫 AI 系統，透過確定性 <code>.souls</code>
-            語法即可安全探索資料夾內的 Prompt、模型、API、MCP、知識與記憶，自動轉換並降靈組裝為持續運行的智能個體。
+            <strong>Soul Loop Soul v0.2</strong> 是專為 <strong>AI Character</strong> 與 <strong>AI Agent</strong>
+            打造的雙語領域程式語言（<code>.souls</code>）。指定任何資料夾，系統即透過
+            <strong>Auto / Guided / Goal-Driven</strong> 三種建角模式執行可追溯人格推導、四層驗證審批與 SQLite 記憶組裝，產出可於
+            <strong>本機、雲端與實體裝置</strong>間無縫遷移的 Portable Soul Entity。
           </p>
 
           <div class="hero-actions">
             <a class="btn btn-primary" href="#syntax">
-              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                aria-hidden="true">
                 <polyline points="16 18 22 12 16 6" />
                 <polyline points="8 6 2 12 8 18" />
               </svg>
-              試看雙語編譯
+              試看 v0.2 語法與 IR
             </a>
-            <a class="btn btn-outline" href="https://github.com/ShiroSakuraEGS/soul-loop-soul/releases/latest/download/soul.exe">
+            <a class="btn btn-outline"
+              href="https://github.com/ShiroSakuraEGS/soul-loop-soul/releases/latest/download/soul.exe">
               直接下載 soul.exe
             </a>
             <a class="btn btn-outline" href="#mcp">
-              接入 soul-mcp
+              接入 soul-mcp (12 Tools)
             </a>
           </div>
 
           <div class="spec-strip">
             <span><strong>LALR(1)</strong> 零衝突文法</span>
-            <span><strong>10+</strong> 格式轉 Markdown</span>
-            <span><strong>Safe Copy</strong> 原檔零改動</span>
-            <span><strong>28/28</strong> 自動化測試通過</span>
+            <span><strong>6 階段</strong> Folder-to-Soul</span>
+            <span><strong>Local · Cloud · Device</strong></span>
+            <span><strong>32/32</strong> AC01–AC15 驗收通過</span>
           </div>
         </div>
 
         <!-- 純程式碼繪製：自循環莫比烏斯幾何核心 Canvas -->
         <div class="hero-canvas-frame">
-          <canvas
-            id="soul-loop-canvas"
-            role="img"
-            aria-label="Soul Loop Soul 純程式碼繪製之自循環莫比烏斯軌道與靈魂結晶幾何視覺"
-          ></canvas>
+          <canvas id="soul-loop-canvas" role="img" aria-label="Soul Loop Soul 純程式碼繪製之自循環莫比烏斯軌道與靈魂結晶幾何視覺"></canvas>
           <div class="canvas-caption">
             <span>SOUL LOOP // LIVE PROCEDURAL GEOMETRY</span>
             <span>PURE CANVAS + SVG</span>
@@ -151,7 +137,8 @@
           </div>
 
           <div class="tabs" role="tablist" aria-label="切換 .souls 語法範例">
-            <button class="tab active" role="tab" aria-selected="true" data-example="zh">中文 (Mode A)</button>
+            <button class="tab active" role="tab" aria-selected="true" data-example="v02">Folder-to-Soul (v0.2)</button>
+            <button class="tab" role="tab" aria-selected="false" data-example="zh">中文 (Mode A)</button>
             <button class="tab" role="tab" aria-selected="false" data-example="en">英文 (Mode B)</button>
             <button class="tab" role="tab" aria-selected="false" data-example="mixed">混寫 (Mode C)</button>
             <button class="tab" role="tab" aria-selected="false" data-example="entities">Multi-Agent</button>
@@ -188,54 +175,67 @@
       <div class="wrap">
         <div class="section-head">
           <div>
-            <span class="section-kicker">02 / Architecture &amp; Codebase</span>
-            <h2>三層解耦架構與原始碼結構（<code>src/soul_lang/</code>）</h2>
-            <p>以下系統圖完全以內嵌 SVG 繪製；點選下方任一模組即可閱讀真實核心程式碼與安全設計。</p>
+            <span class="section-kicker">02 / v0.2 Architecture &amp; Codebase</span>
+            <h2>七層解耦體系與 Folder-to-Soul 核心模組（<code>src/soul_lang/</code>）</h2>
+            <p>核心架構確保「Soul Entity 與部署環境分離」：點選下方模組即可檢視證據推導、四層驗證、SQLite 記憶與裝置模擬器原始碼。</p>
           </div>
         </div>
 
-        <!-- 純 Coding 繪製三層架構與自循環 SVG 圖 -->
+        <!-- 純 Coding 繪製 v0.2 Folder-to-Soul 與三大部署目標 SVG 圖 -->
         <div class="arch-svg-card">
-          <svg class="arch-svg" viewBox="0 0 960 220" fill="none" role="img" aria-label="Soul Loop Soul 三層系統架構與自循環流向圖">
+          <svg class="arch-svg" viewBox="0 0 960 220" fill="none" role="img"
+            aria-label="Soul Loop Soul v0.2 七層解耦與 Folder-to-Soul 系統架構圖">
             <!-- 連線與流動光點 -->
             <path class="flow-line" d="M290 110 H330" stroke="#22D3EE" stroke-width="1.8" />
             <path class="flow-line" d="M630 110 H670" stroke="#818CF8" stroke-width="1.8" />
-            <!-- 自循環回授弧線（Loop） -->
-            <path
-              class="flow-line"
-              d="M810 170 C810 206, 150 206, 150 170"
-              stroke="rgba(34,211,238,0.45)"
-              stroke-width="1.4"
-            />
-            <text x="480" y="206" text-anchor="middle" fill="#8A99B0" font-family="JetBrains Mono, monospace" font-size="11">
-              SELF-LOOP FEEDBACK · 15 STATES · BOUNDED BY S014
+            <!-- 自循環回授弧線（Governance & Loop） -->
+            <path class="flow-line" d="M810 170 C810 206, 150 206, 150 170" stroke="rgba(34,211,238,0.45)"
+              stroke-width="1.4" />
+            <text x="480" y="206" text-anchor="middle" fill="#8A99B0" font-family="JetBrains Mono, monospace"
+              font-size="11">
+              LAYER 7 GOVERNANCE · 4-LAYER VALIDATION · USER APPROVAL · SAFE-BY-DEFAULT (S001–S016)
             </text>
 
-            <!-- Layer 1 -->
+            <!-- Layer 1-2 -->
             <g>
-              <rect x="20" y="34" width="270" height="136" rx="12" fill="#090D16" stroke="rgba(34,211,238,0.45)" stroke-width="1.2" />
-              <text x="40" y="64" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">LAYER 1 · LANGUAGE ENGINE</text>
-              <text x="40" y="92" fill="#F4F7FB" font-family="Inter, Noto Sans TC, sans-serif" font-size="15" font-weight="700">雙語確定性編譯前端</text>
-              <text x="40" y="118" fill="#B4C0D3" font-family="JetBrains Mono, monospace" font-size="11.5">Normalizer → LALR(1) → AST</text>
-              <text x="40" y="140" fill="#8A99B0" font-family="JetBrains Mono, monospace" font-size="11.5">Canonical IR + Semantic Ward</text>
+              <rect x="20" y="34" width="270" height="136" rx="12" fill="#090D16" stroke="rgba(34,211,238,0.45)"
+                stroke-width="1.2" />
+              <text x="40" y="64" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="11"
+                font-weight="600">L1–L2 · UI &amp; LANGUAGE</text>
+              <text x="40" y="92" fill="#F4F7FB" font-family="Inter, Noto Sans TC, sans-serif" font-size="15"
+                font-weight="700">統一入口與 .souls 編譯器</text>
+              <text x="40" y="118" fill="#B4C0D3" font-family="JetBrains Mono, monospace" font-size="11.5">CLI · MCP ·
+                SoulCoreAPI</text>
+              <text x="40" y="140" fill="#8A99B0" font-family="JetBrains Mono, monospace" font-size="11.5">LALR(1) · IR
+                v0.2 · Entities</text>
             </g>
 
-            <!-- Layer 2 -->
+            <!-- Layer 3-4 -->
             <g>
-              <rect x="330" y="34" width="300" height="136" rx="12" fill="#090D16" stroke="rgba(129,140,248,0.45)" stroke-width="1.2" />
-              <text x="350" y="64" fill="#818CF8" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">LAYER 2 · SOUL RUNTIME &amp; LOOP</text>
-              <text x="350" y="92" fill="#F4F7FB" font-family="Inter, Noto Sans TC, sans-serif" font-size="15" font-weight="700">探索・轉換・安全整理・降靈組裝</text>
-              <text x="350" y="118" fill="#B4C0D3" font-family="JetBrains Mono, monospace" font-size="11.5">4-Layer Discovery · 10+ → MD</text>
-              <text x="350" y="140" fill="#8A99B0" font-family="JetBrains Mono, monospace" font-size="11.5">Safe Copy (SHA-256) · S001–S016</text>
+              <rect x="330" y="34" width="300" height="136" rx="12" fill="#090D16" stroke="rgba(129,140,248,0.45)"
+                stroke-width="1.2" />
+              <text x="350" y="64" fill="#818CF8" font-family="JetBrains Mono, monospace" font-size="11"
+                font-weight="600">L3–L4 · INTELLIGENCE &amp; ASSEMBLY</text>
+              <text x="350" y="92" fill="#F4F7FB" font-family="Inter, Noto Sans TC, sans-serif" font-size="15"
+                font-weight="700">探索・證據推導・四層驗證・封裝</text>
+              <text x="350" y="118" fill="#B4C0D3" font-family="JetBrains Mono, monospace" font-size="11.5">5 Analyzers
+                · User Override</text>
+              <text x="350" y="140" fill="#8A99B0" font-family="JetBrains Mono, monospace" font-size="11.5">Knowledge
+                Index · EntityManifest</text>
             </g>
 
-            <!-- Layer 3 -->
+            <!-- Layer 5-6 -->
             <g>
-              <rect x="670" y="34" width="270" height="136" rx="12" fill="#090D16" stroke="rgba(52,211,153,0.4)" stroke-width="1.2" />
-              <text x="690" y="64" fill="#34D399" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">LAYER 3 · MODELS &amp; MCP</text>
-              <text x="690" y="92" fill="#F4F7FB" font-family="Inter, Noto Sans TC, sans-serif" font-size="15" font-weight="700">防彈模型備援與 MCP 協定層</text>
-              <text x="690" y="118" fill="#B4C0D3" font-family="JetBrains Mono, monospace" font-size="11.5">Gemma 4 / Gemini 5-Tier Chain</text>
-              <text x="690" y="140" fill="#8A99B0" font-family="JetBrains Mono, monospace" font-size="11.5">OpenAI · Ollama · soul-mcp</text>
+              <rect x="670" y="34" width="270" height="136" rx="12" fill="#090D16" stroke="rgba(52,211,153,0.4)"
+                stroke-width="1.2" />
+              <text x="690" y="64" fill="#34D399" font-family="JetBrains Mono, monospace" font-size="11"
+                font-weight="600">L5–L6 · RUNTIME &amp; DEPLOY</text>
+              <text x="690" y="92" fill="#F4F7FB" font-family="Inter, Noto Sans TC, sans-serif" font-size="15"
+                font-weight="700">互動執行期與跨環境部署</text>
+              <text x="690" y="118" fill="#B4C0D3" font-family="JetBrains Mono, monospace" font-size="11.5">SQLite
+                Memory · Gemma 4 / LLM</text>
+              <text x="690" y="140" fill="#8A99B0" font-family="JetBrains Mono, monospace" font-size="11.5">Local ·
+                Cloud · Device Adapter</text>
             </g>
           </svg>
         </div>
@@ -308,11 +308,12 @@
           <div class="pane">
             <div class="pane-bar">
               <div class="tabs" role="tablist" aria-label="切換 MCP 工具回應">
-                <button class="tab active" role="tab" aria-selected="true" data-mcp-tool="discover">探索</button>
-                <button class="tab" role="tab" aria-selected="false" data-mcp-tool="forge">鍛造藍圖</button>
+                <button class="tab active" role="tab" aria-selected="true" data-mcp-tool="interpret">證據推導</button>
+                <button class="tab" role="tab" aria-selected="false" data-mcp-tool="create">Folder建角</button>
+                <button class="tab" role="tab" aria-selected="false" data-mcp-tool="discover">探索</button>
                 <button class="tab" role="tab" aria-selected="false" data-mcp-tool="verify">結界校驗</button>
               </div>
-              <span class="pane-label">8 Resources · 7 Tools · 4 Prompts</span>
+              <span class="pane-label">8 Resources · 12 Tools · 4 Prompts</span>
             </div>
             <pre class="code-view" id="mcp-response-view"></pre>
           </div>
@@ -355,9 +356,7 @@
         <svg class="brand-mark" style="width: 22px; height: 22px;" viewBox="0 0 64 64" fill="none" aria-hidden="true">
           <path
             d="M13 32C13 24.5 19 20 25 24C28.2 26.1 30.5 29.5 32 32C33.5 34.5 35.8 37.9 39 40C45 44 51 39.5 51 32C51 24.5 45 20 39 24C35.8 26.1 33.5 29.5 32 32C30.5 34.5 28.2 37.9 25 40C19 44 13 39.5 13 32Z"
-            stroke="#22D3EE"
-            stroke-width="3.6"
-          />
+            stroke="#22D3EE" stroke-width="3.6" />
           <path d="M32 22L37.5 32L32 42L26.5 32Z" fill="#818CF8" />
         </svg>
         <span>Soul Loop Soul（自循環降靈）· MIT License</span>
@@ -373,4 +372,5 @@
 
   <script src="app.js"></script>
 </body>
+
 </html>

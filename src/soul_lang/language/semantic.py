@@ -10,9 +10,11 @@ from soul_lang.language.ir import (
     CharacterDefineOp,
     ConnectOp,
     ConvertOp,
+    DeployOp,
     LoopOp,
     OpenChatOp,
     OrganizeOp,
+    SecurityProfileOp,
     SoulIR,
 )
 from soul_lang.security.secrets import contains_secrets
@@ -121,6 +123,25 @@ def validate_ir(ir: SoulIR) -> SemanticValidationResult:
                         resource=op.name or "LOOP",
                     )
                 _walk(op.operations)
+
+            elif isinstance(op, DeployOp):
+                if op.target.upper() not in {"LOCAL", "CLOUD", "DEVICE"}:
+                    raise SoulError(
+                        SoulErrorCode.S010,
+                        error_type="Semantic Error",
+                        reason=f"不支援的部署目標 `{op.target}`，合法目標為 LOCAL、CLOUD 或 DEVICE。",
+                        location=f"{ir.source_name}:{op.source_line}",
+                        resource=op.target,
+                    )
+
+            elif isinstance(op, SecurityProfileOp):
+                if op.code_execution.upper() not in {"DISABLED", "FALSE", "SANDBOXED"}:
+                    raise SoulError(
+                        SoulErrorCode.S016,
+                        reason="v0.2 安全政策禁止在 `.souls` 中開啟未受限的 CODE_EXECUTION。",
+                        location=f"{ir.source_name}:{op.source_line}",
+                        resource="SECURITY.CODE_EXECUTION",
+                    )
 
             elif isinstance(op, OpenChatOp):
                 if op.target != "DEFAULT":
