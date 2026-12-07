@@ -272,7 +272,11 @@ class SoulAssemblyEngine:
         device_manifest_copied = False
         for item in inventory.resources:
             low = item.relative_path.lower()
-            if "device_manifest" in low or "hardware_manifest" in low or "embodied" in low and low.endswith(".json"):
+            if (
+                ("device_manifest" in low or "hardware_manifest" in low or "embodied" in low)
+                and low.endswith(".json")
+                and not low.startswith(".soul_package")
+            ):
                 src_dm = Path(item.path)
                 if src_dm.exists():
                     shutil.copy2(src_dm, pkg_dir / "device_manifest.json")

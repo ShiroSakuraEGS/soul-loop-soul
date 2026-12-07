@@ -1,0 +1,20 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "StarMist Inventory & Schedule API",
+    "version": "1.0.0",
+    "description": "查詢門市咖啡豆庫存與主題活動檔期的示範外部 API（預設需人工審批才可啟用工具執行）。"
+  },
+  "paths": {
+    "/stores/schedule": {
+      "get": {
+        "summary": "取得指定門市月度活動排程"
+      }
+    },
+    "/inventory/beans": {
+      "get": {
+        "summary": "查詢各門市咖啡豆安全庫存狀態"
+      }
+    }
+  }
+}

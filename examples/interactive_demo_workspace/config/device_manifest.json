@@ -1,0 +1,23 @@
+{
+  "device_id": "starmist-counter-companion-01",
+  "device_name": "StarMist Counter Companion",
+  "device_type": "desktop_companion",
+  "capabilities": {
+    "display": {
+      "enabled": true,
+      "max_chars": 240
+    },
+    "audio_output": {
+      "enabled": true,
+      "max_volume": 75
+    },
+    "motion": {
+      "enabled": false,
+      "requires_explicit_approval": true
+    }
+  },
+  "safety": {
+    "emergency_stop_supported": true,
+    "allow_unapproved_hardware_actions": false
+  }
+}

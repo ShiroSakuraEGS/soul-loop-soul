@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "starmist_ops": {
+      "command": "python",
+      "args": ["-m", "starmist_ops_mcp"],
+      "permissions": "APPROVAL_REQUIRED",
+      "description": "示範用 MCP Server 設定，用於體驗四層驗證與人工審批機制。"
+    }
+  }
+}
