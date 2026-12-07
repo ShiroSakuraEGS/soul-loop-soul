@@ -112,9 +112,9 @@ def render_soul_banner(version: str = "", *, compact: bool = False) -> None:
         body.append("\n")
 
     sub = Text(justify="center")
-    sub.append("  ◈ Give a Folder a Soul ", style="bold #38bdf8")
-    sub.append("· ", style="#7c8db5")
-    sub.append("自適應 × 自循環降靈編譯系統", style="bold #fbbf24")
+    sub.append("  ◈ 讓創造力擁有靈魂，讓智能擁有可能。", style="bold #38bdf8")
+    sub.append(" · ", style="#7c8db5")
+    sub.append("Giving Creativity a Soul. Giving Intelligence Possibilities.", style="bold #fbbf24")
     if version:
         sub.append(f" · v{version}", style="#94a3b8")
     sub.append(" ◈", style="bold #a78bfa")

@@ -799,31 +799,35 @@ const ERROR_CODES = [
 ];
 
 const INSTALL_GUIDES = {
+  colab: {
+    desc: "在 Google Colab 貼上以下三行程式碼即可自動下載示範資料夾、用免費算力跑輕量 LLM，並支援 bot.launch_web() 一鍵開 8000 埠網頁工作台。",
+    cmd: `!pip install -q "soul-loop-soul[all] @ git+https://github.com/ShiroSakuraEGS/soul-loop-soul.git" transformers accelerate
+
+from soul_lang import summon
+
+bot = summon(entity_type="character", model="colab_llm")  # 自動下載示範資料夾
+bot.chat("星霧咖啡館試點預算上限是多少？", print_reply=True)
+bot.launch_web(port=8000, mode="window")                  # 在 Colab 開啟 8000 埠網頁工作台`,
+  },
   pypi: {
-    desc: "正式上架 PyPI，支援 Python 3.11+；加裝 [all] 一次啟用 PDF/DOCX/XLSX/PPTX 轉檔、Web Studio 與 Gemini/OpenAI 支援。",
+    desc: "正式上架 PyPI，支援 Python 3.11+；加裝 [all] 一次啟用 PDF/DOCX/XLSX/PPTX 轉檔、網頁工作台與雲端模型支援。",
     cmd: `pip install "soul-loop-soul[all]"
 soul open ./my_folder --type character
 soul web ./my_folder`,
   },
   exe: {
-    desc: "Windows 免安裝獨立執行檔（免裝 Python），點擊連結即自動開始下載，適合 AI 角色設計師與一般使用者。",
+    desc: "Windows 免安裝獨立執行檔（免裝 Python），適合 AI 角色設計師與一般使用者。",
     cmd: `# 直接下載：https://github.com/ShiroSakuraEGS/soul-loop-soul/releases/latest/download/soul.exe
 .\\soul.exe open .\\my_folder --type character
 .\\soul.exe web .\\my_folder`,
   },
-  github: {
-    desc: "從 GitHub 安裝最新開發版（含官方 soul-mcp 伺服器與內建 Web Studio）。",
-    cmd: `pip install "soul-loop-soul[all] @ git+https://github.com/ShiroSakuraEGS/soul-loop-soul.git"
-soul-mcp --workspace ./ --lang both`,
-  },
   python: {
-    desc: "直接嵌入現有 Python 應用程式或 AI Agent 管線（支援一鍵偵測資料夾 API 金鑰）。",
-    cmd: `from soul_lang.workspace_manager import adaptive_create_soul
-from soul_lang.security.secrets import auto_discover_and_bind_api_keys
+    desc: "直接嵌入現有 Python 專案或 AI 代理管線（支援一鍵偵測資料夾 API 金鑰）。",
+    cmd: `from soul_lang import summon
 
-res = adaptive_create_soul("./my_folder", entity_type="character")
-sm, keys = auto_discover_and_bind_api_keys("./my_folder")
-print(res.folder_result.entity.name, res.folder_result.entity.identity.appearance)`,
+bot = summon("./my_folder", entity_type="character")
+print(bot.profile()["appearance"])
+bot.chat("幫我整理這個資料夾的核心重點", print_reply=True)`,
   },
 };
 
@@ -1099,8 +1103,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   renderMcp();
 
-  // 5. 安裝區塊
-  let instKey = "pypi";
+  // 5. 快速開始與安裝區塊（預設顯示 Google Colab）
+  let instKey = "colab";
   const instDescEl = document.getElementById("install-desc");
   const instCmdEl = document.getElementById("install-cmd-text");
 

@@ -71,7 +71,7 @@ from soul_lang.workspace_manager import (
 
 app = typer.Typer(
     name="soul",
-    help="✦ Soul Loop Soul（自循環降靈）— Give a Folder a Soul · 自適應 AI 角色與 Agent 召喚核心 CLI",
+    help="✦ Soul Loop Soul（自循環降靈）— 讓創造力擁有靈魂，讓智能擁有可能。",
     no_args_is_help=True,
 )
 console = soul_console
@@ -97,7 +97,7 @@ def cmd_version() -> None:
     """顯示 Soul Loop Soul 科幻×奇幻啟動橫幅與版本資訊。"""
     render_soul_banner(__version__, compact=False)
     console.print(f"[soul.cyan]✦ Soul Loop Soul（自循環降靈）[/soul.cyan] [soul.gold]v{__version__}[/soul.gold]")
-    console.print("[soul.dim]  Give intelligence a structure. Give structure a life.[/soul.dim]")
+    console.print("[soul.dim]  讓創造力擁有靈魂，讓智能擁有可能。 · Giving Creativity a Soul. Giving Intelligence Possibilities.[/soul.dim]")
 
 
 @app.command("init")

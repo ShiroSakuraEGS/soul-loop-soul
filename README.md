@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <em>Give a Folder a Soul. Give intelligence a structure. Give structure a life.</em><br/>
-  <strong>指定任何資料夾，自動推導人格、記憶與能力，組裝為可部署於本機、雲端與實體裝置的 AI Entity。</strong>
+  <strong>讓創造力擁有靈魂，讓智能擁有可能。</strong><br/>
+  <em>Giving Creativity a Soul. Giving Intelligence Possibilities.</em>
 </p>
 
 <p align="center">

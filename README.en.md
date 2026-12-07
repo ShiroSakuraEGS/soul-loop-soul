@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <em>Give a Folder a Soul. Give intelligence a structure. Give structure a life.</em><br/>
-  <strong>Turn any folder into a verifiable, portable AI Entity deployable across Local, Cloud, and Embodied Devices.</strong>
+  <em>Giving Creativity a Soul. Giving Intelligence Possibilities.</em><br/>
+  <strong>Turn any folder into a verifiable, portable AI Character or AI Agent across Local, Web Studio, Colab, Cloud, and Devices.</strong>
 </p>
 
 <p align="center">
