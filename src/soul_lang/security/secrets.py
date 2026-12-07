@@ -234,6 +234,7 @@ _ENV_PROVIDER_MAP: dict[str, str] = {
     "HUGGINGFACE_TOKEN": "huggingface",
     "BFL_API_KEY": "bfl_flux",
     "FAL_KEY": "fal_flux",
+    "POLLINATIONS_API_KEY": "pollinations",
     "GITHUB_TOKEN": "github_models",
 }
 

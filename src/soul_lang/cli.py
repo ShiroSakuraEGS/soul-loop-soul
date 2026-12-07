@@ -1125,6 +1125,134 @@ def cmd_web(
     uvicorn.run(web_app, host=host, port=port, log_level="warning")
 
 
+@app.command("upgrade")
+def cmd_upgrade(
+    target: Path = typer.Argument(Path("."), help="要自更新架構的 `.souls` 檔案或專案資料夾"),
+    to_dialect: Optional[str] = typer.Option(None, "--to", help="選填：順便轉譯目標方言（zh | en | elvish）"),
+    image_provider: str = typer.Option("POLLINATIONS", "--provider", help="預設生圖引擎（POLLINATIONS | FLUX | AUTO）"),
+    key: Optional[str] = typer.Option(None, "--key", help="選填：升級後同時以精靈語密鑰加密封印"),
+    decrypt_key: Optional[str] = typer.Option(None, "--decrypt-key", help="若原檔為精靈語加密封印，請提供原解密金鑰"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="僅預覽架構差異與升級內容，不寫入磁碟"),
+    backup: bool = typer.Option(True, "--backup/--no-backup", help="寫入前是否自動建立 `.bak` 備份檔"),
+    as_json: bool = typer.Option(False, "--json", help="以 JSON 格式輸出升級結果"),
+) -> None:
+    """[3.0] 函數式 `.souls` 架構自更新：讓舊版 Soul 自動演進至 3.0 架構並保留所有既有設定。"""
+    from soul_lang.language.evolution import upgrade_souls_project
+
+    try:
+        results = upgrade_souls_project(
+            target,
+            target_dialect=to_dialect.lower() if to_dialect else None,  # type: ignore[arg-type]
+            default_image_provider=image_provider.upper(),
+            key=key,
+            decryption_key=decrypt_key,
+            dry_run=dry_run,
+            backup=backup,
+        )
+    except SoulError as exc:
+        _handle_soul_error(exc)
+        return
+
+    if as_json:
+        print(json.dumps([r.model_dump() for r in results], ensure_ascii=False, indent=2))
+        return
+
+    for r in results:
+        status_txt = "預覽模式（未寫檔）" if r.dry_run else ("已升級並寫回" if r.upgraded else "已是最新 3.0 架構")
+        changes_txt = "\n".join(f"  • {c}" for c in r.changes) if r.changes else "  • 無須異動"
+        extra_lines = []
+        if r.backup_path:
+            extra_lines.append(f"備份檔：`{r.backup_path}`")
+        if r.entity_json_updated:
+            extra_lines.append("已同步更新 `.soul_package/entity.json` 至 3.0.0")
+        extra = ("\n" + "\n".join(extra_lines)) if extra_lines else ""
+        console.print(
+            arcane_panel(
+                f"檔案：`{r.source_path}`\n"
+                f"世代演進：{r.from_generation} ➔ [soul.gold]{r.to_version}[/soul.gold]（方言：{r.source_dialect} ➔ {r.target_dialect}）\n"
+                f"狀態：{status_txt}\n"
+                f"變更摘要：\n{changes_txt}{extra}",
+                title="Soul Loop Soul 3.0 — 架構自更新報告",
+                tone="arcane",
+            )
+        )
+
+
+@app.command("transpile")
+def cmd_transpile(
+    source_file: Path = typer.Argument(..., help="來源 `.souls` 檔案路徑"),
+    to_dialect: str = typer.Option(..., "--to", "-t", help="目標方言：zh（中文）| en（英文）| elvish（精靈語符號）"),
+    output: Optional[Path] = typer.Option(None, "--output", "-o", help="輸出檔案路徑（省略則列印至終端）"),
+    in_place: bool = typer.Option(False, "--in-place", help="直接覆寫原檔案"),
+    key: Optional[str] = typer.Option(None, "--key", help="選填：以指定金鑰輸出為精靈語加密封印（PBKDF2-HMAC-SHA256）"),
+    decrypt_key: Optional[str] = typer.Option(None, "--decrypt-key", help="若來源檔已精靈語加密封印，請提供解密金鑰"),
+) -> None:
+    """[3.0] `.souls` 三方言雙向無損互轉（`zh ⇄ en ⇄ elvish`）與精靈語符號加密封印。"""
+    from soul_lang.language.transpiler import translate_souls_file
+
+    out_target = source_file if in_place else output
+    try:
+        res, written = translate_souls_file(
+            source_file,
+            target_dialect=to_dialect.lower(),  # type: ignore[arg-type]
+            output_path=out_target,
+            key=key,
+            decryption_key=decrypt_key,
+        )
+    except SoulError as exc:
+        _handle_soul_error(exc)
+        return
+
+    if written is not None:
+        seal_note = "（已套用精靈語加密封印）" if res.encrypted else ""
+        console.print(
+            arcane_panel(
+                f"來源方言：{res.source_dialect} ➔ 目標方言：[soul.gold]{res.target_dialect}[/soul.gold]{seal_note}\n"
+                f"操作節點數：{res.operation_count} ｜ 往返無損驗證：{'通過 ✓' if res.roundtrip_verified else '略過'}\n"
+                f"輸出檔案：`{written}`",
+                title="Soul Loop Soul 3.0 — 方言轉譯完成",
+                tone="arcane",
+            )
+        )
+    else:
+        print(res.code)
+
+
+@app.command("unseal")
+def cmd_unseal(
+    sealed_file: Path = typer.Argument(..., help="受精靈語加密封印保護的 `.souls` 檔案"),
+    key: str = typer.Option(..., "--key", "-k", help="解密金鑰"),
+    to_dialect: Optional[str] = typer.Option(None, "--to", "-t", help="選填：解封後直接轉譯為 zh | en | elvish"),
+    output: Optional[Path] = typer.Option(None, "--output", "-o", help="輸出檔案路徑（省略則列印至終端）"),
+) -> None:
+    """[3.0] 驗證完整性並解封精靈語加密封印（Elvish Rune Seal）。"""
+    from soul_lang.language.elvish import unseal_souls_elvish
+    from soul_lang.language.transpiler import transpile_souls
+
+    try:
+        raw = sealed_file.read_text(encoding="utf-8")
+        if to_dialect:
+            res = transpile_souls(
+                raw,
+                target_dialect=to_dialect.lower(),  # type: ignore[arg-type]
+                decryption_key=key,
+                source_name=str(sealed_file),
+            )
+            plain = res.code
+        else:
+            plain = unseal_souls_elvish(raw, key)
+    except SoulError as exc:
+        _handle_soul_error(exc)
+        return
+
+    if output is not None:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(plain, encoding="utf-8")
+        console.print(f"[soul.cyan]✦ 已驗證並解封寫入至：`{output}`[/soul.cyan]")
+    else:
+        print(plain)
+
+
 @app.command("mcp")
 def cmd_mcp(
     workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="授權存取的工作區安全結界根目錄（預設當前目錄）"),

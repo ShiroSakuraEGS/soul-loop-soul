@@ -195,7 +195,8 @@ def test_flux_engine_missing_key_honesty_and_custom_invoker(tmp_path: Path, monk
     assert "anime-editorial sci-fi illustration" in p_char
     assert "technical visualization" in p_agent
 
-    # 無金鑰 -> 誠實回報 missing_api_key 與工程化 prompt
+    # 停用 Pollinations 免金鑰後援時，無金鑰應誠實回報 missing_api_key 與工程化 prompt
+    runtime.harness.flux_image.allow_pollinations_free = False
     missing_art = runtime.harness.flux_image.generate(
         runtime.entity,
         "畫出一張資料循環圖",

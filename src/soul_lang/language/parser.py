@@ -184,9 +184,14 @@ def _create_parser() -> Lark:
 _PARSER = _create_parser()
 
 
-def parse_ast(source: str, *, source_name: str = "<memory>") -> ProgramAST:
-    """將 `.souls` 原始碼解析為 ProgramAST。"""
-    norm = normalize_source(source, source_name=source_name)
+def parse_ast(
+    source: str,
+    *,
+    source_name: str = "<memory>",
+    decryption_key: str | None = None,
+) -> ProgramAST:
+    """將 `.souls` 原始碼解析為 ProgramAST（若為精靈語加密封印，須提供 `decryption_key`）。"""
+    norm = normalize_source(source, source_name=source_name, decryption_key=decryption_key)
     if not norm.normalized_text.strip():
         return ProgramAST(
             source_name=source_name,
@@ -889,9 +894,14 @@ def _compile_statements(statements: list[ASTStatement], *, source_name: str) -> 
     return ops
 
 
-def compile_ir(source: str, *, source_name: str = "<memory>") -> SoulIR:
-    """一步完成 `.souls` 原始碼解析與 Canonical IR 編譯。"""
-    ast = parse_ast(source, source_name=source_name)
+def compile_ir(
+    source: str,
+    *,
+    source_name: str = "<memory>",
+    decryption_key: str | None = None,
+) -> SoulIR:
+    """一步完成 `.souls` 原始碼解析與 Canonical IR 編譯（支援中文、英文、靈紋精靈語與加密封印）。"""
+    ast = parse_ast(source, source_name=source_name, decryption_key=decryption_key)
     project_name: str | None = None
     body_statements = ast.statements
 
@@ -915,7 +925,7 @@ def compile_ir(source: str, *, source_name: str = "<memory>") -> SoulIR:
     )
 
 
-def compile_file(path: str | Path) -> SoulIR:
+def compile_file(path: str | Path, *, decryption_key: str | None = None) -> SoulIR:
     """從磁碟讀取 `.souls` 檔案並編譯為 Canonical IR。"""
     file_path = Path(path)
     if not file_path.exists():
@@ -926,4 +936,4 @@ def compile_file(path: str | Path) -> SoulIR:
             resource=str(file_path),
         )
     source = file_path.read_text(encoding="utf-8")
-    return compile_ir(source, source_name=str(file_path))
+    return compile_ir(source, source_name=str(file_path), decryption_key=decryption_key)

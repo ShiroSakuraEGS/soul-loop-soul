@@ -1,9 +1,10 @@
-"""Flux 生圖引擎（支援 Hugging Face / Black Forest Labs / Together / Fal / Replicate，無金鑰時誠實回報）。"""
+"""Flux / Pollinations.ai 生圖引擎（支援 Pollinations.ai 免費 Flux、Hugging Face、BFL、Together、Fal、Replicate）。"""
 
 from __future__ import annotations
 
 import base64
 import time
+import urllib.parse
 import uuid
 from pathlib import Path
 from typing import Any, Callable
@@ -55,27 +56,46 @@ class FluxImageEngine:
         *,
         secret_manager: SecretManager | None = None,
         custom_invoker: Callable[[str, str], tuple[bytes, str]] | None = None,
+        allow_pollinations_free: bool = True,
     ) -> None:
         self.image_dir = artifacts_dir / "images"
         self.image_dir.mkdir(parents=True, exist_ok=True)
         self.secret_manager = secret_manager or SecretManager()
         # 允許測試注入自訂圖片產生器，無須消耗真實額度
         self._custom_invoker = custom_invoker
+        # 是否允許在無專屬金鑰時自動使用 Pollinations.ai 免費 Flux 端點
+        self.allow_pollinations_free = allow_pollinations_free
 
-    def _detect_flux_provider(self) -> tuple[str, str] | None:
-        """依序尋找已設定的 Flux 相容金鑰（僅讀取記憶體／環境變數）。"""
+    def _detect_flux_provider(self, preferred_provider: str = "flux") -> tuple[str, str] | None:
+        """依偏好引擎與已設定金鑰決定實際生圖供應商（僅讀取記憶體／環境變數）。"""
+        pref = (preferred_provider or "flux").strip().lower()
+
+        # 若 .souls 明確指定 POLLINATIONS，優先走 Pollinations.ai（有金鑰則帶 Bearer，無金鑰若允許則走免費 Flux）
+        if pref == "pollinations":
+            pol_key = self.secret_manager.get_secret("POLLINATIONS_API_KEY", requester="harness.flux")
+            if pol_key:
+                return "pollinations_flux", pol_key
+            if self.allow_pollinations_free:
+                return "pollinations_flux_free", ""
+            return None
+
         checks = (
             ("huggingface_flux", ("HF_TOKEN", "HUGGINGFACE_TOKEN")),
             ("bfl_flux", ("BFL_API_KEY",)),
             ("together_flux", ("TOGETHER_API_KEY",)),
             ("fal_flux", ("FAL_KEY",)),
             ("replicate_flux", ("REPLICATE_API_TOKEN",)),
+            ("pollinations_flux", ("POLLINATIONS_API_KEY",)),
         )
         for provider, env_names in checks:
             for env in env_names:
                 val = self.secret_manager.get_secret(env, requester="harness.flux")
                 if val:
                     return provider, val
+
+        # 皆未設定付費／專屬金鑰時，若允許則自動使用 Pollinations.ai 免費 Flux
+        if self.allow_pollinations_free:
+            return "pollinations_flux_free", ""
         return None
 
     def _invoke_flux_api(self, provider: str, api_key: str, prompt: str) -> tuple[bytes, str]:
@@ -84,7 +104,32 @@ class FluxImageEngine:
             return self._custom_invoker(provider, prompt)
 
         timeout = httpx.Timeout(90.0)
-        with httpx.Client(timeout=timeout) as client:
+        with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+            if provider in ("pollinations_flux", "pollinations_flux_free"):
+                encoded = urllib.parse.quote(prompt[:600], safe="")
+                params = "model=flux&width=1024&height=768&nologo=true&enhance=true"
+                headers: dict[str, str] = {"Accept": "image/*"}
+                if api_key:
+                    headers["Authorization"] = f"Bearer {api_key}"
+
+                endpoints = (
+                    f"https://image.pollinations.ai/prompt/{encoded}?{params}",
+                    f"https://gen.pollinations.ai/image/{encoded}?model=flux&width=1024&height=768&nologo=true",
+                )
+                last_err: Exception | None = None
+                for url in endpoints:
+                    try:
+                        resp = client.get(url, headers=headers)
+                        resp.raise_for_status()
+                        ctype = resp.headers.get("content-type", "image/jpeg").split(";")[0].strip().lower()
+                        if not ctype.startswith("image/") or len(resp.content) < 64:
+                            raise RuntimeError(f"Pollinations 回傳非圖片內容（content-type={ctype}）")
+                        return resp.content, ctype
+                    except Exception as exc:
+                        last_err = exc
+                        continue
+                raise RuntimeError(f"Pollinations.ai Flux 生成失敗：{last_err}")
+
             if provider == "huggingface_flux":
                 resp = client.post(
                     "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell",
@@ -178,19 +223,20 @@ class FluxImageEngine:
         artifact_id = f"img_{uuid.uuid4().hex[:10]}"
         flux_prompt = build_flux_prompt(entity, user_message, knowledge_hits, behavior_mode=behavior_mode)
 
-        detected = self._detect_flux_provider()
+        detected = self._detect_flux_provider(preferred_provider=entity.harness.image_provider)
         if detected is None and self._custom_invoker is None:
             return HarnessArtifact(
                 artifact_id=artifact_id,
                 kind="image",
-                title=f"Flux 生圖提示詞（尚未設定金鑰）",
+                title="Flux / Pollinations 生圖提示詞（尚未設定金鑰）",
                 status="missing_api_key",
                 prompt_used=flux_prompt,
-                provider="flux",
+                provider=entity.harness.image_provider or "flux",
                 behavior_mode=behavior_mode,
                 detail=(
-                    "尚未偵測到 Flux 生圖 API 金鑰。請擇一設定環境變數（或放進資料夾 .env 自動載入）："
-                    "`HF_TOKEN`（Hugging Face FLUX.1-schnell）、`BFL_API_KEY`（Black Forest Labs）、"
+                    "尚未偵測到生圖 API 金鑰（且已停用 Pollinations 免金鑰模式）。"
+                    "可於 `.souls` 設定 `生圖引擎 = POLLINATIONS` 免費使用 Pollinations.ai Flux，"
+                    "或擇一設定環境變數：`POLLINATIONS_API_KEY`、`HF_TOKEN`、`BFL_API_KEY`、"
                     "`TOGETHER_API_KEY`、`FAL_KEY` 或 `REPLICATE_API_TOKEN`。"
                 ),
             )

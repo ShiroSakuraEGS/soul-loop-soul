@@ -156,11 +156,11 @@ def validate_ir(ir: SoulIR) -> SemanticValidationResult:
                         location=f"{ir.source_name}:{op.source_line}",
                         resource="HARNESS",
                     )
-                if op.image_provider.upper() not in {"FLUX", "AUTO"}:
+                if op.image_provider.upper() not in {"FLUX", "POLLINATIONS", "AUTO"}:
                     raise SoulError(
                         SoulErrorCode.S010,
                         error_type="Semantic Error",
-                        reason=f"不支援的生圖引擎 `{op.image_provider}`，目前支援 FLUX 或 AUTO。",
+                        reason=f"不支援的生圖引擎 `{op.image_provider}`，目前支援 POLLINATIONS、FLUX 或 AUTO。",
                         location=f"{ir.source_name}:{op.source_line}",
                         resource="HARNESS.IMAGE_PROVIDER",
                     )

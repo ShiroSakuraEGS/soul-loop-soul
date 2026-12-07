@@ -23,6 +23,8 @@ from starlette.routing import Route
 
 from soul_lang.errors import SoulError, SoulErrorCode
 from soul_lang.harness.manager import SoulHarnessManager
+from soul_lang.language.evolution import upgrade_souls_project
+from soul_lang.language.transpiler import transpile_souls
 from soul_lang.models_engine.registry import ModelRegistry
 from soul_lang.runtime.entity_runtime import SoulEntityRuntime
 from soul_lang.security.secrets import DetectedApiKey, auto_discover_and_bind_api_keys
@@ -945,9 +947,9 @@ _WEB_UI_HTML = """<!DOCTYPE html>
               <span>◇ Vibe HTML 預覽</span>
               <span class="harness-lock-tag" id="vibeLockTag" style="display:none">.souls 關閉</span>
             </label>
-            <label class="harness-toggle" id="imageGenLabel" title="本次回覆透過 Flux 生成視覺圖像">
+            <label class="harness-toggle" id="imageGenLabel" title="本次回覆透過 Flux / Pollinations.ai 生成視覺圖像">
               <input type="checkbox" id="useImageGenToggle" />
-              <span>◈ Flux 生圖</span>
+              <span>◈ Flux / Pollinations 生圖</span>
               <span class="harness-lock-tag" id="imageLockTag" style="display:none">.souls 關閉</span>
             </label>
           </div>
@@ -1538,12 +1540,81 @@ def create_soul_web_app(
             headers={"X-Content-Type-Options": "nosniff"},
         )
 
+    def _find_active_souls() -> Path | None:
+        for candidate in (runtime.package_dir.parent / "main.souls", runtime.package_dir / "main.souls"):
+            if candidate.is_file():
+                return candidate
+        return None
+
+    async def api_souls_transpile(request: Request) -> JSONResponse:
+        """將 `.souls` 在 zh / en / elvish 間互轉，或以金鑰加密封印為精靈語。"""
+        try:
+            body: dict[str, Any] = await request.json()
+        except json.JSONDecodeError:
+            return JSONResponse({"error": "請傳入合法的 JSON 請求內容。"}, status_code=400)
+
+        target_dialect = str(body.get("target_dialect") or "en").strip().lower()
+        key = body.get("key")
+        decryption_key = body.get("decryption_key")
+        raw_source = body.get("source")
+        source_name = "<web>"
+        if not raw_source:
+            souls_file = _find_active_souls()
+            if souls_file is None:
+                return JSONResponse({"error": "找不到可轉譯的 main.souls 檔案。"}, status_code=404)
+            raw_source = souls_file.read_text(encoding="utf-8")
+            source_name = str(souls_file)
+
+        try:
+            res = transpile_souls(
+                str(raw_source),
+                target_dialect=target_dialect,  # type: ignore[arg-type]
+                key=str(key) if key else None,
+                decryption_key=str(decryption_key) if decryption_key else None,
+                source_name=source_name,
+            )
+            return JSONResponse(res.model_dump())
+        except SoulError as exc:
+            return JSONResponse({"error": exc.detail.reason, "code": exc.code.value}, status_code=400)
+
+    async def api_souls_upgrade(request: Request) -> JSONResponse:
+        """對目前工作區執行函數式 3.0 `.souls` 架構自更新（支援 dry_run 預覽）。"""
+        try:
+            body: dict[str, Any] = await request.json()
+        except Exception:
+            body = {}
+        dry_run = bool(body.get("dry_run", True))
+        target_dialect = body.get("target_dialect")
+        provider = str(body.get("image_provider") or "POLLINATIONS").upper()
+        key = body.get("key")
+        decryption_key = body.get("decryption_key")
+
+        ws_root = (
+            runtime.package_dir.parent
+            if (runtime.package_dir.parent / "main.souls").is_file()
+            else runtime.package_dir
+        )
+        try:
+            results = upgrade_souls_project(
+                ws_root,
+                target_dialect=str(target_dialect).lower() if target_dialect else None,  # type: ignore[arg-type]
+                default_image_provider=provider,
+                key=str(key) if key else None,
+                decryption_key=str(decryption_key) if decryption_key else None,
+                dry_run=dry_run,
+            )
+            return JSONResponse({"results": [r.model_dump() for r in results]})
+        except SoulError as exc:
+            return JSONResponse({"error": exc.detail.reason, "code": exc.code.value}, status_code=400)
+
     app = Starlette(
         routes=[
             Route("/", index, methods=["GET"]),
             Route("/api/status", api_status, methods=["GET"]),
             Route("/api/chat", api_chat, methods=["POST"]),
             Route("/api/artifacts/{artifact_id:str}", api_artifact, methods=["GET"]),
+            Route("/api/souls/transpile", api_souls_transpile, methods=["POST"]),
+            Route("/api/souls/upgrade", api_souls_upgrade, methods=["POST"]),
         ]
     )
     return app, runtime, detected_keys

@@ -11,6 +11,15 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from soul_lang.language.elvish import (
+    ELVISH_ITEM_TO_CANONICAL,
+    ELVISH_KEY_TO_CANONICAL,
+    ELVISH_LINE_TO_CANONICAL,
+    ELVISH_VAL_TO_CANONICAL,
+    is_sealed_elvish,
+    unseal_souls_elvish,
+)
+
 
 @dataclass
 class NormalizedLine:
@@ -312,6 +321,8 @@ _ENUM_VALUE_SYNONYMS: dict[str, str] = {
     "代理模式": "AGENT",
     "嚴格資料型": "AGENT",
     "flux": "FLUX",
+    "pollinations": "POLLINATIONS",
+    "pollinations.ai": "POLLINATIONS",
 }
 
 _BOOL_VALUE_KEYS: set[str] = {
@@ -486,17 +497,21 @@ def _normalize_assignment(body: str) -> str | None:
     if not left or " " in left or ":" in left:
         return None
 
-    canonical_key = _PROPERTY_KEY_SYNONYMS.get(left, left)
+    canonical_key = _PROPERTY_KEY_SYNONYMS.get(left, ELVISH_KEY_TO_CANONICAL.get(left, left))
     # 規格書 4.5：屬性名稱建議統一為小寫識別符號（除非已全大寫常數如 MAX）
     if canonical_key.isascii():
         canonical_key = canonical_key.lower()
 
-    # 針對標準枚舉／布林屬性鍵，將中文右側值安全正規化為 Canonical 識別詞
+    # 針對標準枚舉／布林屬性鍵，將中文與精靈語右側值安全正規化為 Canonical 識別詞
     unquoted = right[1:-1] if len(right) >= 2 and right.startswith('"') and right.endswith('"') else right
-    if canonical_key in _BOOL_VALUE_KEYS and unquoted in _BOOL_VALUE_SYNONYMS:
+    if unquoted in ELVISH_VAL_TO_CANONICAL:
+        right = ELVISH_VAL_TO_CANONICAL[unquoted]
+    elif canonical_key in _BOOL_VALUE_KEYS and unquoted in _BOOL_VALUE_SYNONYMS:
         right = _BOOL_VALUE_SYNONYMS[unquoted]
     elif canonical_key in _ENUM_VALUE_KEYS and unquoted in _ENUM_VALUE_SYNONYMS:
         right = _ENUM_VALUE_SYNONYMS[unquoted]
+    elif canonical_key in _ENUM_VALUE_KEYS and unquoted.lower() in _ENUM_VALUE_SYNONYMS:
+        right = _ENUM_VALUE_SYNONYMS[unquoted.lower()]
 
     return f"{canonical_key} = {right}"
 
@@ -517,12 +532,19 @@ def _canonicalize_statement(body: str) -> tuple[str, str | None]:
     if assignment is not None:
         return assignment, warning
 
-    # 2. 比對確定性指令／標題片語規則
+    # 2. 比對精靈語（Elvish Glyph）指令與項目映射
+    for pattern, replacement in ELVISH_LINE_TO_CANONICAL:
+        if pattern.match(body):
+            return pattern.sub(replacement, body), warning
+    if body in ELVISH_ITEM_TO_CANONICAL:
+        return ELVISH_ITEM_TO_CANONICAL[body], warning
+
+    # 3. 比對確定性指令／標題片語規則
     for pattern, replacement in _STATEMENT_RULES:
         if pattern.match(body):
             return pattern.sub(replacement, body), warning
 
-    # 3. 比對單行資源項目同義詞表
+    # 4. 比對單行資源項目同義詞表
     compact_key = re.sub(r"\s+", " ", body).strip().lower()
     if compact_key in _ITEM_SYNONYMS:
         return _ITEM_SYNONYMS[compact_key], warning
@@ -541,12 +563,20 @@ def _canonicalize_statement(body: str) -> tuple[str, str | None]:
     return body, warning
 
 
-def normalize_source(source: str, *, source_name: str = "<memory>") -> NormalizationResult:
-    """執行整份 `.souls` 原始碼的確定性正規化。
+def normalize_source(
+    source: str,
+    *,
+    source_name: str = "<memory>",
+    decryption_key: str | None = None,
+) -> NormalizationResult:
+    """執行整份 `.souls` 原始碼的確定性正規化（支援中文、英文、靈紋精靈語與加密封印解封）。
 
     將 Tab 轉為 4 個空白、自動移除整份檔案的共同前導縮排（保留內部相對縮排與原始行號），
-    並將中英同義詞與全形標點對齊至標準語法。
+    並將中英／精靈語同義詞與全形標點對齊至標準語法。
     """
+    if is_sealed_elvish(source):
+        source = unseal_souls_elvish(source, decryption_key or "")
+
     raw_lines = source.replace("\r\n", "\n").replace("\r", "\n").split("\n")
 
     # 預先計算所有非空程式碼行的最小公共縮排（類似 textwrap.dedent，但不改變行號）
