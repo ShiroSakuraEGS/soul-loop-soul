@@ -202,6 +202,24 @@ pip install -e ".[all,dev]"
 pytest -v
 ```
 
+## Google Colab 三行降靈體驗（含開發者小故事）
+
+> **一點小故事**：  
+> 想起以前當課程助教時，作業常需要讓同學在 Google Colab 上搭配吳恩達（Andrew Ng）老師的 Python 套件 `aisuite` 來做 AI 聊天機器人。當時就在想：如果把 **Soul Loop Soul** 封裝好，是不是只要很少的資料、**兩三行程式碼**，就能直接用 Colab 免費運算資源跑一個輕量 LLM（或接自己的 API Key），瞬間生出一個自帶知識庫、風格性格、外貌設定與記憶的 AI 角色互動體驗？
+
+- 🚀 **一鍵在 Google Colab 開啟示範腳本**：[Soul_Loop_Soul_Colab_Quickstart.ipynb](https://colab.research.google.com/github/ShiroSakuraEGS/soul-loop-soul/blob/main/examples/Soul_Loop_Soul_Colab_Quickstart.ipynb)
+- 📂 **全方位互動示範資料夾**：[examples/interactive_demo_workspace/](https://github.com/ShiroSakuraEGS/soul-loop-soul/tree/main/examples/interactive_demo_workspace)
+
+```python
+from soul_lang import summon
+
+# 省略 folder 會自動從 GitHub 下載示範資料夾；model="colab_llm" 直接用 Colab 算力跑輕量 LLM！
+bot = summon(entity_type="character", model="colab_llm")
+bot.chat("星霧咖啡館試點預算上限是多少？", print_reply=True)
+```
+
+---
+
 ## 更新紀錄（Changelog）
 
 完整歷史請參閱 [CHANGELOG.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/CHANGELOG.md)：

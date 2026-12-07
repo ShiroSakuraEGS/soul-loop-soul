@@ -41,8 +41,9 @@
       <nav aria-label="主導覽">
         <ul class="nav">
           <li><a href="#playground">雙語語法</a></li>
-          <li><a href="#architecture">架構與原始碼</a></li>
-          <li><a href="#mcp">官方 MCP</a></li>
+          <li><a href="#colab">Colab 體驗</a></li>
+          <li><a href="#architecture">架構</a></li>
+          <li><a href="#mcp">MCP</a></li>
           <li><a href="#install">安裝</a></li>
           <li><a href="#changelog">更新紀錄</a></li>
         </ul>
@@ -58,6 +59,15 @@
           PyPI
         </a>
       </div>
+    </div>
+    <!-- 手機版快捷導覽條 -->
+    <div class="mobile-nav-strip" aria-label="手機快捷導覽">
+      <a href="#playground">雙語語法</a>
+      <a href="#colab">Colab 三行體驗</a>
+      <a href="#architecture">架構</a>
+      <a href="#mcp">MCP</a>
+      <a href="#install">安裝</a>
+      <a href="#changelog">更新紀錄</a>
     </div>
   </header>
 
@@ -333,6 +343,48 @@
           <div class="cmd-wrap">
             <pre id="install-cmd-text"></pre>
             <button class="btn btn-outline btn-sm cmd-copy" id="copy-install-btn" type="button">複製</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6.5 Google Colab 三行降靈專區與助教小故事 -->
+    <section id="colab" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">04.5 / Google Colab Quickstart</span>
+            <h2>在 Google Colab 上，三行程式碼體驗完整角色降靈</h2>
+            <p>支援自動下載官方示範資料夾，並直接用 Colab 免費算力跑輕量開源 LLM（免 API Key）或接上自己的 Gemini / OpenAI 金鑰。</p>
+          </div>
+          <a class="btn btn-primary"
+            href="https://colab.research.google.com/github/ShiroSakuraEGS/soul-loop-soul/blob/main/examples/Soul_Loop_Soul_Colab_Quickstart.ipynb"
+            target="_blank" rel="noopener noreferrer">
+            ✦ 一鍵在 Google Colab 開啟
+          </a>
+        </div>
+
+        <div class="story-card">
+          <div class="story-kicker">✦ 開發者小故事 // 源自助教時期的靈感</div>
+          <p>
+            想起以前當課程助教時，作業常需要讓同學在 <strong>Google Colab</strong> 上搭配吳恩達（Andrew Ng）老師的 Python 套件
+            <code>aisuite</code> 來做 AI 聊天機器人。那時就在想：如果把 <strong>Soul Loop Soul</strong> 也設計成同樣直覺的套件介面，
+            是不是只需要很少的資料、短短<strong>兩三行程式碼</strong>，就能自動下載範例資料夾、用 Colab 的免費運算資源跑輕量 LLM，
+            直接生出一個自帶知識庫、風格性格、外貌設定與記憶的角色互動體驗？
+          </p>
+        </div>
+
+        <div class="install-box">
+          <p class="install-desc">在 Google Colab 儲存格貼上以下程式碼即可直接運行（會自動下載 <code>interactive_demo_workspace</code> 並以 Colab 算力啟動輕量模型）：</p>
+          <div class="cmd-wrap">
+            <pre id="colab-cmd-text">!pip install -q "soul-loop-soul[all] @ git+https://github.com/ShiroSakuraEGS/soul-loop-soul.git" transformers accelerate
+
+from soul_lang import summon
+
+# 省略 folder 會自動下載範例資料夾；model="colab_llm" 直接用 Colab 算力跑輕量 LLM！
+bot = summon(entity_type="character", model="colab_llm")
+bot.chat("星霧咖啡館試點預算上限是多少？", print_reply=True)</pre>
+            <button class="btn btn-outline btn-sm cmd-copy" id="copy-colab-btn" type="button">複製</button>
           </div>
         </div>
       </div>

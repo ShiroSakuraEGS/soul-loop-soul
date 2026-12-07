@@ -1125,5 +1125,13 @@ document.addEventListener("DOMContentLoaded", () => {
     copyWithFeedback(INSTALL_GUIDES[instKey].cmd, e.currentTarget, "複製");
   });
 
+  const colabCopyBtn = document.getElementById("copy-colab-btn");
+  if (colabCopyBtn) {
+    colabCopyBtn.addEventListener("click", (e) => {
+      const txt = document.getElementById("colab-cmd-text")?.textContent || "";
+      copyWithFeedback(txt, e.currentTarget, "複製");
+    });
+  }
+
   renderInstall();
 });

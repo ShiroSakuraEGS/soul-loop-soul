@@ -716,7 +716,39 @@ button {
   color: var(--fg);
 }
 
-/* ---------- 響應式 ---------- */
+/* ---------- Colab 助教小故事卡片 ---------- */
+.story-card {
+  background: #ffffff;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  margin-bottom: 18px;
+  box-shadow: 3px 3px 0 #0a0d14;
+}
+
+.story-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--fg-muted);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+.story-card p {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.78;
+  color: var(--fg-2);
+}
+
+/* 手機版快捷導覽條（桌機隱藏，手機顯示） */
+.mobile-nav-strip {
+  display: none;
+}
+
+/* ---------- 響應式（平板與手機 RWD 全面優化） ---------- */
 @media (max-width: 900px) {
   .hero-grid,
   .split,
@@ -726,18 +758,155 @@ button {
 
   .hero-canvas-frame {
     max-width: 340px;
+    width: 100%;
     margin: 0 auto;
+  }
+
+  .section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
   }
 }
 
 @media (max-width: 680px) {
+  .wrap {
+    padding: 0 16px;
+  }
+
+  .topbar-inner {
+    height: 54px;
+    gap: 10px;
+  }
+
+  .brand {
+    font-size: 0.88rem;
+    gap: 8px;
+  }
+
+  .brand-ver {
+    display: none;
+  }
+
   .nav {
     display: none;
   }
 
-  .hero,
+  .mobile-nav-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 8px 16px;
+    background: rgba(255, 255, 255, 0.96);
+    border-bottom: 1px solid var(--line-soft);
+    scrollbar-width: none;
+  }
+
+  .mobile-nav-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobile-nav-strip a {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    background: #ffffff;
+    color: var(--fg);
+  }
+
+  .hero {
+    padding: 40px 0 36px;
+  }
+
   .section {
-    padding: 52px 0;
+    padding: 42px 0;
+  }
+
+  .hero h1 {
+    font-size: 1.72rem;
+    line-height: 1.24;
+  }
+
+  .hero-en {
+    font-size: 0.8rem;
+  }
+
+  .hero-lead {
+    font-size: 0.92rem;
+    margin-bottom: 20px;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .hero-actions .btn {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .spec-strip {
+    gap: 8px;
+    font-size: 0.76rem;
+  }
+
+  .tabs {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap;
+    padding-bottom: 2px;
+  }
+
+  .tab {
+    flex-shrink: 0;
+    min-height: 36px;
+    font-size: 0.78rem;
+  }
+
+  .pane-bar {
+    flex-wrap: wrap;
+    padding: 8px 12px;
+  }
+
+  .code-view {
+    padding: 14px 12px;
+    font-size: 0.75rem;
+    max-height: 360px;
+  }
+
+  .cmd-wrap pre {
+    padding: 14px 12px 48px 12px;
+    font-size: 0.75rem;
+  }
+
+  .cmd-copy {
+    top: auto;
+    bottom: 8px;
+    right: 8px;
+  }
+
+  .arch-svg-card {
+    padding: 12px;
+  }
+
+  .details-box summary {
+    padding: 12px 14px;
+    font-size: 0.84rem;
+    gap: 10px;
+  }
+
+  .footer-inner {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 
