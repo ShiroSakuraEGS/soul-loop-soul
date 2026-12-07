@@ -124,7 +124,7 @@ _WEB_UI_HTML = """<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>✦ Soul Loop Soul — 自循環降靈 Web Studio</title>
   <link rel="icon" type="image/svg+xml"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='6' fill='%23FFFFFF' stroke='%230A0D14' stroke-width='3'/%3E%3Cpath d='M13 32C13 24.5 19 20 25 24C28.5 26.3 30.5 29.5 32 32C33.5 34.5 35.5 37.7 39 40C45 44 51 39.5 51 32C51 24.5 45 20 39 24C35.5 26.3 33.5 29.5 32 32C30.5 34.5 28.5 37.7 25 40C19 44 13 39.5 13 32Z' stroke='%230A0D14' stroke-width='3.2' fill='none'/%3E%3Cpath d='M32 19L40 32L32 45L24 32Z' fill='%23FFFFFF' stroke='%230A0D14' stroke-width='2'/%3E%3Cpath d='M32 24L37 32L32 40L27 32Z' fill='%230A0D14'/%3E%3Ccircle cx='32' cy='32' r='1.8' fill='%23FFFFFF'/%3E%3C/svg%3E" />
@@ -173,7 +173,36 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       z-index: 1;
       display: flex;
       height: 100vh;
+      height: 100dvh;
       width: 100vw;
+      overflow: hidden;
+    }
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      background: rgba(10, 13, 20, 0.36);
+      backdrop-filter: blur(2px);
+    }
+    .sidebar-backdrop.open { display: block; }
+    .drawer-close-btn {
+      display: none;
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 26px;
+      height: 26px;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      background: #ffffff;
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
     }
 
     /* 側邊科幻製圖控制台 */
@@ -578,8 +607,8 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       animation: msgIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .msg-row.user {
-      justify-content: flex-end;
       flex-direction: row-reverse;
+      justify-content: flex-start;
     }
     .msg-row.bot {
       justify-content: flex-start;
@@ -621,11 +650,14 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       background: #0a0d14;
       color: #ffffff;
       box-shadow: 3px 3px 0 rgba(10, 13, 20, 0.22);
+      max-width: min(78%, 620px);
     }
     .msg-row.bot .bubble {
       background: #ffffff;
       color: var(--ink);
       box-shadow: 3px 3px 0 #0a0d14;
+      max-width: calc(100% - 44px);
+      min-width: 0;
     }
     .bubble code {
       background: var(--surface-2);
@@ -991,20 +1023,67 @@ _WEB_UI_HTML = """<!DOCTYPE html>
     }
 
     @media (max-width: 920px) {
-      .drawer-btn { display: inline-flex; align-items: center; gap: 5px; }
+      .drawer-btn { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+      .drawer-close-btn { display: inline-flex; }
       .sidebar {
         position: fixed;
         top: 0;
         left: 0;
         bottom: 0;
+        width: min(320px, 86vw);
         z-index: 30;
         transform: translateX(-105%);
-        transition: transform 0.2s ease;
+        transition: transform 0.22s ease;
         box-shadow: 6px 0 24px rgba(10, 13, 20, 0.18);
       }
       .sidebar.open { transform: translateX(0); }
-      .messages, .quick-prompts, .composer-wrap { padding-left: 14px; padding-right: 14px; }
-      .artifact-iframe { height: 320px; }
+      .topbar { padding: 10px 14px; }
+      .topbar-title {
+        font-size: 14px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .topbar-meta {
+        font-size: 10.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .ghost-btn { flex-shrink: 0; padding: 5px 10px; font-size: 11px; }
+      .messages { padding: 14px 12px; gap: 12px; }
+      .quick-prompts { padding: 0 12px 6px; }
+      .composer-wrap {
+        padding: 6px 12px calc(12px + env(safe-area-inset-bottom));
+      }
+      .artifact-iframe { height: 300px; }
+    }
+
+    @media (max-width: 600px) {
+      .topbar-meta { display: none; }
+      .avatar { width: 28px; height: 28px; font-size: 11.5px; }
+      .msg-row { gap: 8px; }
+      .bubble { padding: 11px 13px; font-size: 13.5px; line-height: 1.6; }
+      .msg-row.user .bubble { max-width: 86%; }
+      .msg-row.bot .bubble { max-width: calc(100% - 36px); }
+      .composer textarea {
+        font-size: 16px; /* 防止 iOS Safari 聚焦自動放大 */
+        min-height: 40px;
+        padding: 9px 11px 4px;
+      }
+      .composer-footer {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 7px;
+        padding: 7px 9px;
+      }
+      .composer-tools { gap: 6px; }
+      .souls-mode-badge { font-size: 10.5px; padding: 3px 7px; }
+      .harness-toggle { font-size: 11px; padding: 4px 7px; }
+      .send-btn { width: 100%; padding: 9px 14px; font-size: 13px; }
+      .artifact-iframe { height: 260px; }
+      .artifact-header { padding: 7px 8px; }
+      .art-btn { font-size: 10.5px; padding: 4px 7px; }
     }
   </style>
 </head>
@@ -1014,8 +1093,10 @@ _WEB_UI_HTML = """<!DOCTYPE html>
   <div class="scanlines"></div>
 
   <div class="shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
     <aside class="sidebar" id="sidebar">
       <div class="hero-core" id="heroCore">
+        <button class="drawer-close-btn" id="drawerCloseBtn" type="button" aria-label="關閉側邊欄">✕</button>
         <div class="hero-top">
           <div class="sigil-wrap">
             <svg class="sigil-svg" viewBox="0 0 100 100" fill="none">
@@ -1517,7 +1598,7 @@ _WEB_UI_HTML = """<!DOCTYPE html>
             li.innerHTML = `<span class="source-ext">${escapeHtml(ext)}</span><span class="source-name">${escapeHtml(cleanName)}</span><span class="source-arrow">↗</span>`;
             li.addEventListener('click', () => {
               msgInput.value = `請幫我整理「${cleanName}」的核心重點、亮點與可能被挑戰的問題。`;
-              document.getElementById('sidebar').classList.remove('open');
+              setSidebarOpen(false);
               msgInput.focus();
             });
             listEl.appendChild(li);
@@ -1597,10 +1678,19 @@ _WEB_UI_HTML = """<!DOCTYPE html>
     });
 
     const drawerBtn = document.getElementById('drawerBtn');
+    const drawerCloseBtn = document.getElementById('drawerCloseBtn');
     const sidebarEl = document.getElementById('sidebar');
-    if (drawerBtn && sidebarEl) {
-      drawerBtn.addEventListener('click', () => sidebarEl.classList.toggle('open'));
+    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+
+    function setSidebarOpen(isOpen) {
+      if (!sidebarEl) return;
+      sidebarEl.classList.toggle('open', isOpen);
+      if (sidebarBackdrop) sidebarBackdrop.classList.toggle('open', isOpen);
     }
+
+    if (drawerBtn) drawerBtn.addEventListener('click', () => setSidebarOpen(!sidebarEl.classList.contains('open')));
+    if (drawerCloseBtn) drawerCloseBtn.addEventListener('click', () => setSidebarOpen(false));
+    if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', () => setSidebarOpen(false));
 
     loadStatus();
   </script>
