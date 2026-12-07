@@ -246,12 +246,23 @@ def test_web_studio_vibe_html_preview_and_artifact_security(tmp_path: Path) -> N
     )
     client = TestClient(app)
 
-    # 1. GET / 不應包含手動模式切換按鈕，/api/status 回傳 harness 設定與預設行為模式
+    # 1. GET / 不應包含手動模式切換按鈕，且內嵌 JS 不可有未跳脫換行語法錯誤
     html_page = client.get("/")
     assert html_page.status_code == 200
     assert 'id="modeCharBtn"' not in html_page.text
     assert 'id="modeAgentBtn"' not in html_page.text
     assert 'id="soulsModeBadge"' in html_page.text
+    import re as _re
+    import shutil as _shutil
+    import subprocess as _subprocess
+
+    script_match = _re.search(r"<script>([\s\S]*?)</script>", html_page.text)
+    assert script_match is not None
+    if _shutil.which("node"):
+        js_tmp = tmp_path / "web_ui_check.js"
+        js_tmp.write_text(script_match.group(1), encoding="utf-8")
+        chk = _subprocess.run(["node", "--check", str(js_tmp)], capture_output=True, text=True)
+        assert chk.returncode == 0, f"Web Studio JS 語法錯誤：{chk.stderr}"
 
     st = client.get("/api/status")
     assert st.status_code == 200

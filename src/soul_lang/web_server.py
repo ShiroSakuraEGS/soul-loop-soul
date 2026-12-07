@@ -1171,7 +1171,7 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       if (art.prompt_used) {
         const pBox = document.createElement('div');
         pBox.className = 'artifact-prompt-box';
-        pBox.textContent = 'Flux 工程化提示詞（可直接複製使用）：\n' + art.prompt_used;
+        pBox.textContent = 'Flux 工程化提示詞（可直接複製使用）：\\n' + art.prompt_used;
         notice.appendChild(pBox);
       }
       card.appendChild(notice);
