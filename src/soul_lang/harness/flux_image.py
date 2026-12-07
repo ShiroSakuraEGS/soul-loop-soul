@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import re
 import time
 import urllib.parse
 import uuid
@@ -13,7 +14,72 @@ import httpx
 
 from soul_lang.entities.schemas import SoulEntity
 from soul_lang.harness.models import HarnessArtifact
+from soul_lang.models_engine.base import BaseModelAdapter
 from soul_lang.security.secrets import SecretManager
+
+
+def _clean_single_line(text: str, max_len: int = 200) -> str:
+    """清除換行與多餘空白，確保可安全放進 URL Path 不會觸發 400/414/502。"""
+    flat = re.sub(r"[\r\n\t]+", " ", str(text or ""))
+    flat = re.sub(r"\s{2,}", " ", flat).strip()
+    # 移除容易造成 URL Path 斷裂的斜線與問號
+    flat = flat.replace("/", " ").replace("?", " ").replace("#", " ")
+    return flat[:max_len].strip()
+
+
+def _truncate_encoded_prompt(prompt: str, max_encoded_len: int = 480) -> str:
+    """確保 URL 編碼後的 Prompt 長度在安全門檻內（避免中文 UTF-8 編碼爆長）。"""
+    clean = _clean_single_line(prompt, max_len=400)
+    encoded = urllib.parse.quote(clean, safe="")
+    if len(encoded) <= max_encoded_len:
+        return encoded
+    # 逐字縮短直至 URL 編碼長度符合安全上限
+    lo, hi = 20, len(clean)
+    best = clean[:20]
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        cand = clean[:mid].rstrip()
+        if len(urllib.parse.quote(cand, safe="")) <= max_encoded_len:
+            best = cand
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return urllib.parse.quote(best, safe="")
+
+
+def _refine_prompt_with_llm(
+    raw_prompt: str,
+    user_message: str,
+    *,
+    behavior_mode: str,
+    adapter: BaseModelAdapter | None,
+) -> str:
+    """若有已連線 LLM，將使用者的中文長段需求濃縮翻譯為精準簡短的英文 Flux 視覺提示詞。"""
+    if adapter is None:
+        return raw_prompt
+    style_desc = (
+        "clean technical infographic diagram, white background, crisp black sci-fi drafting linework, clear visual hierarchy"
+        if behavior_mode == "agent"
+        else "high-craft editorial anime sci-fi illustration, clean composition, crisp lighting, studio quality"
+    )
+    sys_msg = (
+        "You are an expert FLUX image prompt engineer. Convert the user's request into ONE concise English image "
+        "generation prompt (20-40 English words, single line, NO Chinese characters, NO markdown, NO quotes, NO line breaks). "
+        f"Enforce visual style: {style_desc}."
+    )
+    try:
+        resp = adapter.generate_text(
+            f"User request: {_clean_single_line(user_message, 320)}",
+            system_prompt=sys_msg,
+            temperature=0.4,
+            max_tokens=120,
+        )
+        refined = _clean_single_line(resp.text, max_len=260).strip('"\'` ')
+        if len(refined) >= 16 and refined.isascii():
+            return refined
+    except Exception:
+        pass
+    return raw_prompt
 
 
 def build_flux_prompt(
@@ -23,27 +89,32 @@ def build_flux_prompt(
     *,
     behavior_mode: str = "character",
 ) -> str:
-    """依據角色型（融入外貌與美學風格）或代理型（嚴格依資料視覺化）組裝 Flux 提示詞。"""
+    """依據角色型（融入外貌與美學風格）或代理型（嚴格依資料視覺化）組裝單行安全 Flux 提示詞。"""
+    clean_req = _clean_single_line(user_message, max_len=140)
     facts = ", ".join(
-        h.get("heading") or Path(h.get("source", "")).stem
+        _clean_single_line(h.get("heading") or Path(h.get("source", "")).stem, max_len=40)
         for h in knowledge_hits[:3]
         if h.get("heading") or h.get("source")
     )
     if behavior_mode == "agent":
         base = (
             f"Clean editorial technical visualization, white background with crisp black sci-fi drafting linework, "
-            f"strictly grounded in factual concepts: {user_message[:240]}"
+            f"strictly grounded in factual concepts: {clean_req}"
         )
         if facts:
-            base += f", referencing topics: {facts[:160]}"
-        return base + ", ultra-crisp vector aesthetic, high readability, no hallucinated logos"
+            base += f", referencing topics: {facts[:90]}"
+        return _clean_single_line(base + ", ultra-crisp vector aesthetic, high readability", max_len=300)
 
-    appearance_hint = f" Character aura: {entity.identity.appearance[:220]}." if entity.identity.appearance else ""
-    archetype_hint = f" Style mood: {entity.identity.style_archetype}." if entity.identity.style_archetype else ""
-    return (
-        f"High-craft anime-editorial sci-fi illustration for character '{entity.name}'. "
-        f"Scene request: {user_message[:240]}.{archetype_hint}{appearance_hint} "
-        f"Clean composition, crisp lighting, studio quality, detailed linework."
+    appearance_hint = (
+        f" Character aura: {_clean_single_line(entity.identity.appearance, 90)}."
+        if entity.identity.appearance
+        else ""
+    )
+    return _clean_single_line(
+        f"High-craft anime-editorial sci-fi illustration for character '{_clean_single_line(entity.name, 40)}'. "
+        f"Scene request: {clean_req}.{appearance_hint} "
+        f"Clean composition, crisp lighting, studio quality, detailed linework.",
+        max_len=300,
     )
 
 
@@ -106,16 +177,24 @@ class FluxImageEngine:
         timeout = httpx.Timeout(90.0)
         with httpx.Client(timeout=timeout, follow_redirects=True) as client:
             if provider in ("pollinations_flux", "pollinations_flux_free"):
-                encoded = urllib.parse.quote(prompt[:600], safe="")
-                params = "model=flux&width=1024&height=768&nologo=true&enhance=true"
-                headers: dict[str, str] = {"Accept": "image/*"}
+                encoded = _truncate_encoded_prompt(prompt, max_encoded_len=460)
+                headers: dict[str, str] = {
+                    "Accept": "image/*",
+                    "User-Agent": "SoulLoopSoul/3.0",
+                }
                 if api_key:
                     headers["Authorization"] = f"Bearer {api_key}"
-
-                endpoints = (
-                    f"https://image.pollinations.ai/prompt/{encoded}?{params}",
-                    f"https://gen.pollinations.ai/image/{encoded}?model=flux&width=1024&height=768&nologo=true",
-                )
+                    # 有 POLLINATIONS_API_KEY 時優先走最新官方 gen.pollinations.ai，並以 image.pollinations.ai 備援
+                    endpoints = (
+                        f"https://gen.pollinations.ai/image/{encoded}?model=flux&width=1024&height=768&nologo=true",
+                        f"https://image.pollinations.ai/prompt/{encoded}?model=flux&width=1024&height=768&nologo=true",
+                    )
+                else:
+                    # 免金鑰免費模式僅使用支援免驗證的 image.pollinations.ai，避免誤打 gen.pollinations.ai 觸發 401
+                    endpoints = (
+                        f"https://image.pollinations.ai/prompt/{encoded}?model=flux&width=1024&height=768&nologo=true",
+                        f"https://image.pollinations.ai/prompt/{encoded}?model=flux&width=768&height=512&nologo=true",
+                    )
                 last_err: Exception | None = None
                 for url in endpoints:
                     try:
@@ -128,7 +207,12 @@ class FluxImageEngine:
                     except Exception as exc:
                         last_err = exc
                         continue
-                raise RuntimeError(f"Pollinations.ai Flux 生成失敗：{last_err}")
+                hint = (
+                    "（若免費通道繁忙，可至 https://enter.pollinations.ai 申請免費金鑰並設為 `POLLINATIONS_API_KEY`）"
+                    if not api_key
+                    else ""
+                )
+                raise RuntimeError(f"Pollinations.ai Flux 生成失敗：{last_err}{hint}")
 
             if provider == "huggingface_flux":
                 resp = client.post(
@@ -218,10 +302,17 @@ class FluxImageEngine:
         knowledge_hits: list[dict[str, str]],
         *,
         behavior_mode: str = "character",
+        adapter: BaseModelAdapter | None = None,
     ) -> HarnessArtifact:
-        """執行 Flux 生圖；若缺少金鑰則誠實回報缺件並附上已最佳化的 Flux Prompt。"""
+        """執行 Flux / Pollinations 生圖；有連線模型時自動壓縮為精準單行英文 Prompt。"""
         artifact_id = f"img_{uuid.uuid4().hex[:10]}"
-        flux_prompt = build_flux_prompt(entity, user_message, knowledge_hits, behavior_mode=behavior_mode)
+        base_prompt = build_flux_prompt(entity, user_message, knowledge_hits, behavior_mode=behavior_mode)
+        flux_prompt = _refine_prompt_with_llm(
+            base_prompt,
+            user_message,
+            behavior_mode=behavior_mode,
+            adapter=adapter,
+        )
 
         detected = self._detect_flux_provider(preferred_provider=entity.harness.image_provider)
         if detected is None and self._custom_invoker is None:

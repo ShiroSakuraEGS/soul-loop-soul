@@ -103,6 +103,7 @@ class SoulHarnessManager:
                         user_message,
                         knowledge_hits,
                         behavior_mode=behavior_mode,
+                        adapter=adapter,
                     )
                 )
 

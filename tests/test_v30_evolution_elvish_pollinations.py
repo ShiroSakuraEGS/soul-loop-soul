@@ -325,10 +325,10 @@ END
     assert art.mime_type == "image/jpeg"
     assert Path(art.file_path).read_bytes() == fake_jpeg
     assert len(called_requests) == 2
-    assert called_requests[0][0].startswith("https://image.pollinations.ai/prompt/")
+    assert called_requests[0][0].startswith("https://gen.pollinations.ai/image/")
     assert "model=flux" in called_requests[0][0]
     assert called_requests[0][1].get("Authorization") == "Bearer pk_test_pollinations_token_12345"
-    assert called_requests[1][0].startswith("https://gen.pollinations.ai/image/")
+    assert called_requests[1][0].startswith("https://image.pollinations.ai/prompt/")
 
 
 # ===========================================================================
