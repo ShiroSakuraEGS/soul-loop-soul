@@ -32,6 +32,7 @@ from soul_lang.language.ir import (
     CreateSoulOp,
     CreationModeOp,
     DeployOp,
+    HarnessConfigOp,
     SecurityProfileOp,
     UserGoalOp,
 )
@@ -76,6 +77,11 @@ class SoulsEditableProfile(BaseModel):
     file_access: str = "READ_ONLY"
     external_tools: str = "REQUIRE_APPROVAL"
     code_execution: str = "DISABLED"
+    vibe_html: bool = True
+    html_preview: bool = True
+    image_gen: bool = True
+    image_provider: str = "FLUX"
+    behavior_mode: str = "CHARACTER"
     syntax_mode: str = "zh"
     categories: list[str] = Field(default_factory=list)
 
@@ -219,6 +225,12 @@ def _build_adaptive_souls_code(
             f"        檔案存取 = {file_access_zh}\n"
             f"        外部工具 = {ext_tools_zh}\n"
             f"        程式碼執行 = {code_exec_zh}\n\n"
+            f"    能力擴展：\n"
+            f"        網頁創作 = {'是' if profile.vibe_html else '否'}\n"
+            f"        網頁預覽 = {'是' if profile.html_preview else '否'}\n"
+            f"        生圖 = {'是' if profile.image_gen else '否'}\n"
+            f"        生圖引擎 = {profile.image_provider.upper()}\n"
+            f"        風格模式 = {'代理型' if profile.behavior_mode.upper() == 'AGENT' else '角色型'}\n\n"
             f"    # 6. 組裝、驗證並啟動互動\n\n"
             f"    組裝靈魂。\n"
             f"    驗證靈魂。\n"
@@ -298,6 +310,12 @@ def _build_adaptive_souls_code(
         f"        file_access = {profile.file_access.upper()}\n"
         f"        external_tools = {profile.external_tools.upper()}\n"
         f"        code_execution = {profile.code_execution.upper()}\n\n"
+        f"    HARNESS:\n"
+        f"        vibe_html = {'true' if profile.vibe_html else 'false'}\n"
+        f"        html_preview = {'true' if profile.html_preview else 'false'}\n"
+        f"        image_gen = {'true' if profile.image_gen else 'false'}\n"
+        f"        image_provider = {profile.image_provider.upper()}\n"
+        f"        behavior_mode = {profile.behavior_mode.upper()}\n\n"
         f"    # 6. Assemble, Verify & Launch Chat\n\n"
         f"    ASSEMBLE SOUL.\n"
         f"    VERIFY SOUL.\n"
@@ -402,6 +420,7 @@ def adaptive_create_soul(
         speaking_style="、".join(ent.identity.personality.speaking_style) or "清晰自然、附來源引用",
         language=detected_lang,
         deploy_target=dtarget.value.upper(),
+        behavior_mode="AGENT" if etype == EntityType.AGENT else "CHARACTER",
         syntax_mode=syntax_mode.lower(),
         categories=detected_cats,
     )
@@ -469,6 +488,12 @@ def extract_souls_profile(souls_path: str | Path) -> SoulsEditableProfile:
             profile.file_access = op.file_access.upper()
             profile.external_tools = op.external_tools.upper()
             profile.code_execution = op.code_execution.upper()
+        elif isinstance(op, HarnessConfigOp):
+            profile.vibe_html = bool(op.vibe_html)
+            profile.html_preview = bool(op.html_preview)
+            profile.image_gen = bool(op.image_gen)
+            profile.image_provider = op.image_provider.upper()
+            profile.behavior_mode = op.behavior_mode.upper()
 
     return profile
 

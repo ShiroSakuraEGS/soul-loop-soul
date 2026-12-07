@@ -50,6 +50,7 @@ _STATEMENT_RULES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^(?:知識|知識設定)\s*:$"), "KNOWLEDGE:"),
     (re.compile(r"^(?:部署|部署目標)\s*:$"), "DEPLOY:"),
     (re.compile(r"^(?:安全|安全設定|權限設定)\s*:$"), "SECURITY:"),
+    (re.compile(r"^(?:能力擴展|能力套件|擴展能力|工具套件|HARNESS)\s*:$", re.IGNORECASE), "HARNESS:"),
     (re.compile(r"^(?:組裝靈魂|建立靈魂個體)$"), "ASSEMBLE SOUL"),
     (re.compile(r"^ASSEMBLE\s+SOUL$", re.IGNORECASE), "ASSEMBLE SOUL"),
     (re.compile(r"^(?:驗證靈魂|校驗靈魂)$"), "VERIFY SOUL"),
@@ -244,6 +245,18 @@ _PROPERTY_KEY_SYNONYMS: dict[str, str] = {
     "檔案存取": "file_access",
     "外部工具": "external_tools",
     "程式碼執行": "code_execution",
+    "網頁創作": "vibe_html",
+    "網頁生成": "vibe_html",
+    "網頁預覽": "html_preview",
+    "即時預覽": "html_preview",
+    "生圖": "image_gen",
+    "圖像生成": "image_gen",
+    "圖片生成": "image_gen",
+    "生圖引擎": "image_provider",
+    "生圖模型": "image_provider",
+    "風格模式": "behavior_mode",
+    "行為模式": "behavior_mode",
+    "互動模式": "behavior_mode",
     "需要確認": "require_confirmation",
     "允許編輯": "allow_edit",
     "策略": "strategy",
@@ -267,6 +280,11 @@ _ENUM_VALUE_KEYS: set[str] = {
     "offline_capable",
     "require_confirmation",
     "allow_edit",
+    "vibe_html",
+    "html_preview",
+    "image_gen",
+    "image_provider",
+    "behavior_mode",
 }
 
 _ENUM_VALUE_SYNONYMS: dict[str, str] = {
@@ -288,6 +306,12 @@ _ENUM_VALUE_SYNONYMS: dict[str, str] = {
     "持久化": "PERSISTENT",
     "持久記憶": "PERSISTENT",
     "自動": "AUTO",
+    "角色型": "CHARACTER",
+    "角色模式": "CHARACTER",
+    "代理型": "AGENT",
+    "代理模式": "AGENT",
+    "嚴格資料型": "AGENT",
+    "flux": "FLUX",
 }
 
 _BOOL_VALUE_KEYS: set[str] = {
@@ -297,6 +321,9 @@ _BOOL_VALUE_KEYS: set[str] = {
     "offline_capable",
     "require_confirmation",
     "allow_edit",
+    "vibe_html",
+    "html_preview",
+    "image_gen",
 }
 
 _BOOL_VALUE_SYNONYMS: dict[str, str] = {
@@ -350,6 +377,7 @@ _RESERVED_HEAD_KEYWORDS: set[str] = {
     "REVIEW",
     "DEPLOY",
     "SECURITY",
+    "HARNESS",
     "END",
 }
 

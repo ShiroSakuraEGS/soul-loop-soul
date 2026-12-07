@@ -1,11 +1,12 @@
-"""Soul Loop Soul v0.2 — 內建 Web 對話介面與 REST API 伺服器（`soul web`）。
+"""Soul Loop Soul — 內建 Web 對話介面、Harness 產物預覽與 REST API 伺服器（`soul web`）。
 
 提供零額外依賴（複用 Starlette + Uvicorn）的本機網頁應用：
-- `GET /`           內建單頁響應式聊天介面（顯示角色資訊、知識庫清單、模型狀態與來源引用）
-- `GET /api/status` 回傳實體設定、知識庫數量、記憶統計與模型供應商連線狀態
-- `POST /api/chat`  呼叫 `SoulEntityRuntime.chat()` 進行多輪對話（支援線上模型與離線知識檢索）
+- `GET /`                         內建單頁響應式聊天介面（含角色型／代理型切換、Vibe HTML 預覽與 Flux 生圖）
+- `GET /api/status`               回傳實體設定、Harness `.souls` 權限、知識庫數量、記憶統計與模型連線狀態
+- `POST /api/chat`                呼叫 `SoulEntityRuntime.chat()` 進行多輪對話與單次 Harness 能力觸發
+- `GET /api/artifacts/{id}`       安全回傳 Vibe HTML 預覽頁或 Flux 生成圖片（含路徑穿越防護）
 
-安全原則：API Key 僅從後端環境變數（`GEMINI_API_KEY` / `OPENAI_API_KEY`）讀取，絕不暴露至前端。
+安全原則：API Key 僅從後端環境變數（`GEMINI_API_KEY` / `OPENAI_API_KEY` / `HF_TOKEN` / `BFL_API_KEY` 等）讀取，絕不暴露至前端。
 """
 
 from __future__ import annotations
@@ -17,10 +18,11 @@ from typing import Any
 import anyio
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse
+from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.routing import Route
 
 from soul_lang.errors import SoulError, SoulErrorCode
+from soul_lang.harness.manager import SoulHarnessManager
 from soul_lang.models_engine.registry import ModelRegistry
 from soul_lang.runtime.entity_runtime import SoulEntityRuntime
 from soul_lang.security.secrets import DetectedApiKey, auto_discover_and_bind_api_keys
@@ -623,10 +625,212 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       cursor: not-allowed;
     }
 
+    /* Harness 單次回覆控制列（模式切換 + Vibe HTML + Flux 生圖） */
+    .harness-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      padding: 7px 10px;
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: 3px;
+      font-size: 11.5px;
+    }
+    .mode-switch {
+      display: inline-flex;
+      border: 1.5px solid var(--line);
+      border-radius: 2px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .mode-btn + .mode-btn {
+      border-left: 1px solid var(--line);
+    }
+    .mode-btn.active {
+      background: #0a0d14;
+      color: #ffffff;
+    }
+    .harness-toggles {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .harness-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      background: #ffffff;
+      cursor: pointer;
+      font-weight: 600;
+      user-select: none;
+    }
+    .harness-toggle input {
+      accent-color: #0a0d14;
+      cursor: pointer;
+    }
+    .harness-toggle.locked {
+      opacity: 0.5;
+      border-style: dashed;
+      cursor: not-allowed;
+      background: var(--surface-2);
+    }
+    .harness-lock-tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--warn);
+      border: 1px solid rgba(180, 83, 9, 0.45);
+      padding: 1px 4px;
+      border-radius: 2px;
+    }
+    .harness-policy-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .policy-pill {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 2px 6px;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      background: #ffffff;
+    }
+    .policy-pill.off {
+      border-style: dashed;
+      color: var(--muted);
+      background: var(--surface-2);
+    }
+
+    /* Harness 產物預覽卡片（Vibe HTML 沙盒預覽 + Flux 生圖） */
+    .artifact-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .artifact-card {
+      border: 1.5px solid var(--line);
+      border-radius: 4px;
+      background: #ffffff;
+      box-shadow: 3px 3px 0 #0a0d14;
+      overflow: hidden;
+    }
+    .artifact-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border-bottom: 1.5px solid var(--line);
+      font-size: 11.5px;
+      font-family: var(--mono);
+    }
+    .artifact-title {
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .artifact-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .art-btn {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      background: #ffffff;
+      color: var(--ink);
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .art-btn:hover, .art-btn.active {
+      background: #0a0d14;
+      color: #ffffff;
+    }
+    .artifact-iframe {
+      width: 100%;
+      height: 400px;
+      border: none;
+      display: block;
+      background: #ffffff;
+    }
+    .artifact-code {
+      margin: 0;
+      padding: 12px;
+      max-height: 360px;
+      overflow: auto;
+      background: #0a0d14;
+      color: #f8fafc;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .artifact-img-wrap {
+      padding: 10px;
+      background: var(--surface);
+      text-align: center;
+    }
+    .artifact-img {
+      max-width: 100%;
+      max-height: 460px;
+      border: 1.5px solid var(--line);
+      display: inline-block;
+    }
+    .artifact-caption {
+      padding: 8px 12px;
+      border-top: 1px dashed var(--line-soft);
+      font-size: 11.5px;
+      color: var(--ink-2);
+      background: #ffffff;
+    }
+    .artifact-notice {
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--ink-2);
+      background: var(--surface);
+    }
+    .artifact-prompt-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: #ffffff;
+      border: 1px dashed var(--line);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink);
+      white-space: pre-wrap;
+    }
+
     @media (max-width: 860px) {
       .sidebar { display: none; }
       .messages, .quick-prompts, .composer-wrap { padding-left: 14px; padding-right: 14px; }
       .msg-row { max-width: 95%; }
+      .artifact-iframe { height: 320px; }
     }
   </style>
 </head>
@@ -691,6 +895,12 @@ _WEB_UI_HTML = """<!DOCTYPE html>
           自循環記憶 Session ID
           <input class="session-input" id="sessionInput" value="web_default" />
         </label>
+        <div style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--line-soft);">
+          <div style="font-size:10.5px; font-weight:700; color:var(--muted); letter-spacing:0.5px;">
+            ⟡ .SOULS HARNESS 權限政策
+          </div>
+          <div class="harness-policy-grid" id="harnessPolicyGrid"></div>
+        </div>
       </div>
 
       <div class="hud-card" style="flex:1; min-height:130px;">
@@ -719,10 +929,29 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       <div class="quick-prompts" id="quickPrompts">
         <button class="chip" type="button" data-q="請先幫我總覽這個資料夾所有文件的重點與關聯。">✦ 總覽所有文件重點</button>
         <button class="chip" type="button" data-q="請比較各份文件的主要目標、關鍵做法與差異。">◈ 跨文件反轉對比</button>
+        <button class="chip" type="button" data-q="請把這個工作區的核心資料做成一個清晰的互動式 HTML 資訊儀表板。 " data-vibe="1">◇ Vibe 互動網頁簡報</button>
         <button class="chip" type="button" data-q="如果我是評審或決策者，最應該追問哪三個關鍵問題？">⟡ 模擬關鍵追問</button>
       </div>
 
       <div class="composer-wrap">
+        <div class="harness-bar" id="harnessBar">
+          <div class="mode-switch" role="group" aria-label="回覆風格模式切換">
+            <button type="button" class="mode-btn active" id="modeCharBtn" data-mode="character">✦ 角色型 · 有個性</button>
+            <button type="button" class="mode-btn" id="modeAgentBtn" data-mode="agent">◈ 代理型 · 嚴格依資料</button>
+          </div>
+          <div class="harness-toggles">
+            <label class="harness-toggle" id="vibeHtmlLabel" title="本次回覆啟用 Vibe Coding HTML 並內嵌沙盒預覽">
+              <input type="checkbox" id="useVibeHtmlToggle" />
+              <span>◇ Vibe HTML 預覽</span>
+              <span class="harness-lock-tag" id="vibeLockTag" style="display:none">.souls 關閉</span>
+            </label>
+            <label class="harness-toggle" id="imageGenLabel" title="本次回覆透過 Flux 生成視覺圖像">
+              <input type="checkbox" id="useImageGenToggle" />
+              <span>◈ Flux 生圖</span>
+              <span class="harness-lock-tag" id="imageLockTag" style="display:none">.souls 關閉</span>
+            </label>
+          </div>
+        </div>
         <form class="composer" id="chatForm">
           <textarea id="msgInput" placeholder="輸入提問或指令（Enter 送出，Shift+Enter 換行）..." rows="1"></textarea>
           <button class="send-btn" id="sendBtn" type="submit">✦ 召喚回應</button>
@@ -812,6 +1041,163 @@ _WEB_UI_HTML = """<!DOCTYPE html>
     const useModelToggle = document.getElementById('useModelToggle');
     const sessionInput = document.getElementById('sessionInput');
     const heroCore = document.getElementById('heroCore');
+    const modeCharBtn = document.getElementById('modeCharBtn');
+    const modeAgentBtn = document.getElementById('modeAgentBtn');
+    const useVibeHtmlToggle = document.getElementById('useVibeHtmlToggle');
+    const useImageGenToggle = document.getElementById('useImageGenToggle');
+    const vibeHtmlLabel = document.getElementById('vibeHtmlLabel');
+    const imageGenLabel = document.getElementById('imageGenLabel');
+    const vibeLockTag = document.getElementById('vibeLockTag');
+    const imageLockTag = document.getElementById('imageLockTag');
+
+    let selectedBehaviorMode = 'character';
+    let soulsHarnessPolicy = { vibe_html: true, html_preview: true, image_gen: true, image_provider: 'flux' };
+
+    function setBehaviorMode(mode) {
+      selectedBehaviorMode = mode === 'agent' ? 'agent' : 'character';
+      modeCharBtn.classList.toggle('active', selectedBehaviorMode === 'character');
+      modeAgentBtn.classList.toggle('active', selectedBehaviorMode === 'agent');
+    }
+
+    modeCharBtn.addEventListener('click', () => setBehaviorMode('character'));
+    modeAgentBtn.addEventListener('click', () => setBehaviorMode('agent'));
+
+    function renderArtifactCard(art) {
+      const card = document.createElement('div');
+      card.className = 'artifact-card';
+
+      const header = document.createElement('div');
+      header.className = 'artifact-header';
+      const title = document.createElement('span');
+      title.className = 'artifact-title';
+      const kindIcon = art.kind === 'html' ? '◇ VIBE HTML' : '◈ FLUX IMAGE';
+      title.textContent = `${kindIcon} · ${art.title || art.artifact_id}`;
+      header.appendChild(title);
+
+      const actions = document.createElement('div');
+      actions.className = 'artifact-actions';
+      header.appendChild(actions);
+      card.appendChild(header);
+
+      if (art.kind === 'html' && art.status === 'ready') {
+        const hasPreview = Boolean(art.preview_url);
+        const iframe = hasPreview ? document.createElement('iframe') : null;
+        if (iframe) {
+          iframe.className = 'artifact-iframe';
+          iframe.setAttribute('sandbox', 'allow-scripts');
+          iframe.src = art.preview_url;
+        }
+        const codeEl = document.createElement('pre');
+        codeEl.className = 'artifact-code';
+        codeEl.textContent = art.html_code || '';
+        codeEl.style.display = hasPreview ? 'none' : 'block';
+
+        if (hasPreview) {
+          const previewBtn = document.createElement('button');
+          previewBtn.type = 'button';
+          previewBtn.className = 'art-btn active';
+          previewBtn.textContent = '即時預覽';
+
+          const codeBtn = document.createElement('button');
+          codeBtn.type = 'button';
+          codeBtn.className = 'art-btn';
+          codeBtn.textContent = '檢視原始碼';
+
+          previewBtn.addEventListener('click', () => {
+            iframe.style.display = 'block';
+            codeEl.style.display = 'none';
+            previewBtn.classList.add('active');
+            codeBtn.classList.remove('active');
+          });
+          codeBtn.addEventListener('click', () => {
+            iframe.style.display = 'none';
+            codeEl.style.display = 'block';
+            codeBtn.classList.add('active');
+            previewBtn.classList.remove('active');
+          });
+          actions.appendChild(previewBtn);
+          actions.appendChild(codeBtn);
+
+          const openLink = document.createElement('a');
+          openLink.className = 'art-btn';
+          openLink.href = art.preview_url;
+          openLink.target = '_blank';
+          openLink.rel = 'noopener noreferrer';
+          openLink.textContent = '開新視窗 ↗';
+          actions.appendChild(openLink);
+        }
+
+        if (art.html_code) {
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'art-btn';
+          copyBtn.textContent = '複製 HTML';
+          copyBtn.addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(art.html_code);
+              copyBtn.textContent = '已複製 ✓';
+              setTimeout(() => { copyBtn.textContent = '複製 HTML'; }, 1600);
+            } catch (_e) {
+              copyBtn.textContent = '複製失敗';
+            }
+          });
+          actions.appendChild(copyBtn);
+        }
+
+        if (iframe) card.appendChild(iframe);
+        card.appendChild(codeEl);
+        if (art.detail) {
+          const cap = document.createElement('div');
+          cap.className = 'artifact-caption';
+          cap.textContent = art.detail;
+          card.appendChild(cap);
+        }
+        return card;
+      }
+
+      if (art.kind === 'image' && art.status === 'ready' && art.preview_url) {
+        const openLink = document.createElement('a');
+        openLink.className = 'art-btn';
+        openLink.href = art.preview_url;
+        openLink.target = '_blank';
+        openLink.rel = 'noopener noreferrer';
+        openLink.textContent = '開啟原圖 ↗';
+        actions.appendChild(openLink);
+
+        const wrap = document.createElement('div');
+        wrap.className = 'artifact-img-wrap';
+        const img = document.createElement('img');
+        img.className = 'artifact-img';
+        img.src = art.preview_url;
+        img.alt = art.title || 'Flux Generated Image';
+        wrap.appendChild(img);
+        card.appendChild(wrap);
+
+        const cap = document.createElement('div');
+        cap.className = 'artifact-caption';
+        cap.textContent = `${art.detail || ''}｜Flux Prompt: ${art.prompt_used || ''}`;
+        card.appendChild(cap);
+        return card;
+      }
+
+      // 封鎖、缺少 API Key 或錯誤皆誠實呈現提示與可用 Flux Prompt
+      const notice = document.createElement('div');
+      notice.className = 'artifact-notice';
+      const statusLabel = {
+        blocked_by_souls: '⛔ 已由 .souls 政策關閉',
+        missing_api_key: '🔑 尚未設定 Flux API 金鑰',
+        error: '⚠ 執行未完成',
+      }[art.status] || art.status;
+      notice.innerHTML = `<strong>${escapeHtml(statusLabel)}</strong><br>${escapeHtml(art.detail || '')}`;
+      if (art.prompt_used) {
+        const pBox = document.createElement('div');
+        pBox.className = 'artifact-prompt-box';
+        pBox.textContent = 'Flux 工程化提示詞（可直接複製使用）：\n' + art.prompt_used;
+        notice.appendChild(pBox);
+      }
+      card.appendChild(notice);
+      return card;
+    }
 
     function appendMessage(role, text, meta = null, isThinking = false) {
       const row = document.createElement('div');
@@ -831,12 +1217,20 @@ _WEB_UI_HTML = """<!DOCTYPE html>
         bubble.innerHTML = renderMarkdown(text);
       }
 
+      if (meta && Array.isArray(meta.artifacts) && meta.artifacts.length > 0) {
+        const stack = document.createElement('div');
+        stack.className = 'artifact-stack';
+        meta.artifacts.forEach(art => stack.appendChild(renderArtifactCard(art)));
+        bubble.appendChild(stack);
+      }
+
       if (meta) {
         const metaEl = document.createElement('div');
         metaEl.className = 'msg-meta';
         const modeLabel = meta.model ? `${meta.provider || 'llm'} / ${meta.model}` : meta.mode;
+        const behaviorLabel = meta.behavior_mode === 'agent' ? '代理型 · 嚴格依資料' : '角色型 · 有個性';
         const modeSpan = document.createElement('span');
-        modeSpan.textContent = `⟡ ${modeLabel} ｜ 第 ${meta.turn_number} 輪`;
+        modeSpan.textContent = `⟡ ${behaviorLabel} ｜ ${modeLabel} ｜ 第 ${meta.turn_number} 輪`;
         metaEl.appendChild(modeSpan);
 
         if (Array.isArray(meta.citations) && meta.citations.length > 0) {
@@ -910,6 +1304,34 @@ _WEB_UI_HTML = """<!DOCTYPE html>
 
         useModelToggle.checked = Boolean(data.default_use_model && data.active_provider);
 
+        // 同步 .souls 的 Harness 開放政策與預設模式
+        soulsHarnessPolicy = data.harness || soulsHarnessPolicy;
+        setBehaviorMode(data.default_behavior_mode || 'character');
+
+        const vibeOpen = Boolean(soulsHarnessPolicy.vibe_html);
+        useVibeHtmlToggle.disabled = !vibeOpen;
+        if (!vibeOpen) useVibeHtmlToggle.checked = false;
+        vibeHtmlLabel.classList.toggle('locked', !vibeOpen);
+        vibeLockTag.style.display = vibeOpen ? 'none' : 'inline-block';
+
+        const imageOpen = Boolean(soulsHarnessPolicy.image_gen);
+        useImageGenToggle.disabled = !imageOpen;
+        if (!imageOpen) useImageGenToggle.checked = false;
+        imageGenLabel.classList.toggle('locked', !imageOpen);
+        imageLockTag.style.display = imageOpen ? 'none' : 'inline-block';
+
+        const policyGrid = document.getElementById('harnessPolicyGrid');
+        if (policyGrid) {
+          const items = [
+            { label: `Vibe HTML: ${vibeOpen ? '開放' : '關閉'}`, on: vibeOpen },
+            { label: `網頁預覽: ${soulsHarnessPolicy.html_preview ? '開放' : '關閉'}`, on: Boolean(soulsHarnessPolicy.html_preview) },
+            { label: `Flux 生圖: ${imageOpen ? '開放' : '關閉'}`, on: imageOpen },
+          ];
+          policyGrid.innerHTML = items
+            .map(i => `<span class="policy-pill ${i.on ? '' : 'off'}">${escapeHtml(i.label)}</span>`)
+            .join('');
+        }
+
         const sources = data.knowledge_sources || [];
         document.getElementById('sourceCount').textContent = String(sources.length);
         const listEl = document.getElementById('sourceList');
@@ -951,6 +1373,9 @@ _WEB_UI_HTML = """<!DOCTYPE html>
             message: cleaned,
             session_id: sessionInput.value.trim() || 'web_default',
             use_model: useModelToggle.checked,
+            use_vibe_html: !useVibeHtmlToggle.disabled && useVibeHtmlToggle.checked,
+            use_image_gen: !useImageGenToggle.disabled && useImageGenToggle.checked,
+            behavior_mode: selectedBehaviorMode,
           }),
         });
         const data = await res.json();
@@ -984,7 +1409,11 @@ _WEB_UI_HTML = """<!DOCTYPE html>
 
     document.getElementById('quickPrompts').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-q]');
-      if (btn) sendMessage(btn.dataset.q);
+      if (!btn) return;
+      if (btn.dataset.vibe === '1' && !useVibeHtmlToggle.disabled) {
+        useVibeHtmlToggle.checked = true;
+      }
+      sendMessage(btn.dataset.q);
     });
 
     document.getElementById('clearViewBtn').addEventListener('click', () => {
@@ -1049,6 +1478,8 @@ def create_soul_web_app(
                 "lifecycle_state": runtime.lifecycle_state,
                 "active_provider": adapter.provider_name if adapter else None,
                 "default_use_model": default_use_model,
+                "harness": runtime.entity.harness.model_dump(),
+                "default_behavior_mode": SoulHarnessManager.resolve_behavior_mode(runtime.entity),
                 "providers": [
                     {"provider": p.provider, "available": p.available, "detail": p.detail}
                     for p in providers
@@ -1077,18 +1508,42 @@ def create_soul_web_app(
 
         session_id = str(body.get("session_id") or "web_default").strip() or "web_default"
         use_model = bool(body.get("use_model", default_use_model))
+        use_vibe_html = bool(body.get("use_vibe_html", False))
+        use_image_gen = bool(body.get("use_image_gen", False))
+        raw_mode = body.get("behavior_mode")
+        behavior_mode = str(raw_mode).strip().lower() if raw_mode else None
 
-        # 於工作執行緒執行同步 LLM／檢索流程，避免阻塞 ASGI 事件迴圈
+        # 於工作執行緒執行同步 LLM／檢索與 Harness 產物流程，避免阻塞 ASGI 事件迴圈
         turn = await anyio.to_thread.run_sync(
-            lambda: runtime.chat(message, session_id=session_id, use_model=use_model)
+            lambda: runtime.chat(
+                message,
+                session_id=session_id,
+                use_model=use_model,
+                use_vibe_html=use_vibe_html,
+                use_image_gen=use_image_gen,
+                behavior_mode=behavior_mode,
+            )
         )
         return JSONResponse(turn.model_dump(mode="json"))
+
+    async def api_artifact(request: Request) -> Response:
+        artifact_id = str(request.path_params.get("artifact_id") or "").strip()
+        resolved = runtime.harness.resolve_artifact_file(artifact_id)
+        if resolved is None:
+            return JSONResponse({"error": "找不到指定產物或識別碼不合法。"}, status_code=404)
+        file_path, mime = resolved
+        return Response(
+            content=file_path.read_bytes(),
+            media_type=mime,
+            headers={"X-Content-Type-Options": "nosniff"},
+        )
 
     app = Starlette(
         routes=[
             Route("/", index, methods=["GET"]),
             Route("/api/status", api_status, methods=["GET"]),
             Route("/api/chat", api_chat, methods=["POST"]),
+            Route("/api/artifacts/{artifact_id:str}", api_artifact, methods=["GET"]),
         ]
     )
     return app, runtime, detected_keys

@@ -35,6 +35,7 @@ from soul_lang.language.ir import (
     DeployOp,
     DiscoverOp,
     GenerateReportOp,
+    HarnessConfigOp,
     IdentifyOp,
     InterpretOp,
     IROperation,
@@ -92,6 +93,7 @@ class ExecutionResult(BaseModel):
     interpretation: dict[str, Any] | None = None
     deployment_plan: dict[str, Any] | None = None
     security_profile: dict[str, Any] | None = None
+    harness_profile: dict[str, Any] | None = None
     logs: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     state_history: list[dict[str, Any]] = Field(default_factory=list)
@@ -177,6 +179,7 @@ class SoulRuntime:
             "review_policy": None,
             "deployment_plan": None,
             "security_profile": None,
+            "harness_profile": None,
         }
 
         def _exec_ops(ops: list[IROperation]) -> None:
@@ -261,6 +264,14 @@ class SoulRuntime:
                     ctx["security_profile"] = op.model_dump()
                     logs.append(
                         f"套用安全治理設定檔（code_execution={op.code_execution}, external_tools={op.external_tools}）。"
+                    )
+
+                elif isinstance(op, HarnessConfigOp):
+                    ctx["harness_profile"] = op.model_dump()
+                    logs.append(
+                        f"套用 Harness 能力擴展設定（vibe_html={op.vibe_html}, html_preview={op.html_preview}, "
+                        f"image_gen={op.image_gen}, image_provider={op.image_provider}, "
+                        f"behavior_mode={op.behavior_mode}）。"
                     )
 
                 elif isinstance(op, DiscoverOp):
@@ -512,6 +523,7 @@ class SoulRuntime:
             interpretation=ctx["interpretation"],
             deployment_plan=ctx["deployment_plan"],
             security_profile=ctx["security_profile"],
+            harness_profile=ctx["harness_profile"],
             logs=logs,
             warnings=warnings,
             state_history=[t.model_dump() for t in loop.history],

@@ -113,6 +113,13 @@ PROJECT "My_Unified_Soul"
         external_tools = REQUIRE_APPROVAL
         code_execution = DISABLED
 
+    HARNESS:
+        vibe_html = true
+        html_preview = true
+        image_gen = true
+        image_provider = FLUX
+        behavior_mode = CHARACTER
+
     # 7. Assemble, Verify & Open Chat Interface
 
     ASSEMBLE SOUL.

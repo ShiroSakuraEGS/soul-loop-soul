@@ -18,15 +18,18 @@ from pydantic import BaseModel, Field
 
 from soul_lang.assembly.builder import KnowledgeIndex
 from soul_lang.entities.prompt_renderer import render_system_prompt
-from soul_lang.entities.schemas import EntityManifest, SoulEntity
+from soul_lang.entities.schemas import EntityManifest, HarnessSpec, SoulEntity
 from soul_lang.errors import SoulError, SoulErrorCode
+from soul_lang.harness.manager import SoulHarnessManager
+from soul_lang.language.ir import HarnessConfigOp
+from soul_lang.language.parser import compile_file
 from soul_lang.memory.manager import MemoryManager
 from soul_lang.models_engine.registry import ModelRegistry
 from soul_lang.security.secrets import SecretManager
 
 
 class ChatTurnResult(BaseModel):
-    """單輪對話執行結果（含回應、引用來源、記憶與模型狀態）。"""
+    """單輪對話執行結果（含回應、行為模式、Harness 產物、引用來源、記憶與模型狀態）。"""
 
     entity_id: str
     entity_name: str
@@ -34,10 +37,12 @@ class ChatTurnResult(BaseModel):
     user_message: str
     reply: str
     mode: str  # "llm" / "offline_grounded"
+    behavior_mode: str = "character"  # "character"（有個性） / "agent"（嚴格依資料）
     provider: str | None = None
     model: str | None = None
     citations: list[str] = Field(default_factory=list)
     recalled_memories: list[str] = Field(default_factory=list)
+    artifacts: list[dict[str, Any]] = Field(default_factory=list)
     turn_number: int = 1
     system_prompt_preview: str = ""
     timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
@@ -64,6 +69,10 @@ class SoulEntityRuntime:
         self.memory = memory_manager
         self.model_registry = model_registry or ModelRegistry(secret_manager=SecretManager())
         self.probe_local_models = probe_local_models
+        self.harness = SoulHarnessManager(
+            self.package_dir,
+            secret_manager=self.model_registry.secret_manager,
+        )
 
         # 從 SQLite 還原既有執行期狀態（落實重啟回復）
         restored = self.memory.restore_runtime_state() or {}
@@ -97,6 +106,24 @@ class SoulEntityRuntime:
 
         entity = SoulEntity.model_validate(json.loads(entity_file.read_text(encoding="utf-8")))
         manifest = EntityManifest.model_validate(json.loads(manifest_file.read_text(encoding="utf-8")))
+
+        # 若 `.souls` 中有明確宣告 HARNESS / 能力擴展 開關，以 `.souls` 為準即時同步（支援直接修改 .souls 開放或關閉）
+        for candidate_souls in (pkg.parent / "main.souls", pkg / "main.souls"):
+            if candidate_souls.is_file():
+                try:
+                    ir = compile_file(candidate_souls)
+                    for op in ir.operations:
+                        if isinstance(op, HarnessConfigOp):
+                            entity.harness = HarnessSpec(
+                                vibe_html=op.vibe_html,
+                                html_preview=op.html_preview,
+                                image_gen=op.image_gen,
+                                image_provider=op.image_provider.lower(),
+                                behavior_mode=op.behavior_mode.lower(),
+                            )
+                except Exception:
+                    pass
+                break
 
         chunks_path = pkg / entity.knowledge.index
         knowledge_index = KnowledgeIndex.load(chunks_path)
@@ -145,16 +172,24 @@ class SoulEntityRuntime:
         *,
         session_id: str = "default",
         use_model: bool = True,
+        use_vibe_html: bool = False,
+        use_image_gen: bool = False,
+        behavior_mode: str | None = None,
     ) -> ChatTurnResult:
-        """執行單輪互動對話，結合知識檢索、記憶回想與結構化人格提示詞。"""
+        """執行單輪互動對話，結合知識檢索、記憶回想、行為模式（角色型/代理型）與可選 Harness 能力。"""
         if self.lifecycle_state == "stopped":
             # 自動從停止狀態重新喚醒，記錄回復
             self.lifecycle_state = "running"
 
         self.last_session_id = session_id
+        effective_behavior = SoulHarnessManager.resolve_behavior_mode(self.entity, behavior_mode)
 
-        # 1. 檢索相關知識片段與歷史記憶（注意：先檢索記憶再寫入本輪訊息，避免只回傳剛剛那句）
-        knowledge_hits = self.knowledge.search(user_message, top_k=4)
+        # 1. 檢索相關知識片段與歷史記憶（代理型採嚴格檢索，查無命中不回退無關背景）
+        knowledge_hits = self.knowledge.search(
+            user_message,
+            top_k=4,
+            strict=(effective_behavior == "agent"),
+        )
         recalled = [
             e for e in self.memory.recall(user_message, limit=4) if e.role in ("user", "assistant")
         ]
@@ -163,8 +198,12 @@ class SoulEntityRuntime:
             if e.role in ("user", "assistant")
         ]
 
-        # 2. 動態編譯跨模型系統提示詞
-        system_prompt = render_system_prompt(self.entity, retrieved_knowledge=knowledge_hits)
+        # 2. 動態編譯跨模型系統提示詞（依角色型或代理型嚴格資料模式）
+        system_prompt = render_system_prompt(
+            self.entity,
+            retrieved_knowledge=knowledge_hits,
+            behavior_mode=effective_behavior,
+        )
 
         # 組裝對話上下文給模型
         context_lines: list[str] = []
@@ -209,6 +248,7 @@ class SoulEntityRuntime:
                     knowledge_hits,
                     recalled,
                     fallback_reason=f"模型呼叫異常（{exc}），已降級為本機知識檢索模式",
+                    behavior_mode=effective_behavior,
                 )
         else:
             reply_text = self._build_offline_reply(
@@ -216,7 +256,20 @@ class SoulEntityRuntime:
                 knowledge_hits,
                 recalled,
                 fallback_reason="目前為離線模式（未偵測到外部模型 API Key 或本地 Ollama），以下依本機知識庫與記憶生成回應",
+                behavior_mode=effective_behavior,
             )
+
+        # 3.5 依本輪使用者選擇與 `.souls` 政策執行 Harness 能力（Vibe Coding HTML / Flux 生圖）
+        harness_artifacts = self.harness.run_for_turn(
+            self.entity,
+            user_message,
+            knowledge_hits,
+            use_vibe_html=use_vibe_html,
+            use_image_gen=use_image_gen,
+            behavior_mode=effective_behavior,
+            adapter=adapter if mode == "llm" else None,
+        )
+        artifacts_payload = [a.model_dump(mode="json") for a in harness_artifacts]
 
         citations = [h["source"] for h in knowledge_hits]
         recalled_texts = [m.content for m in recalled]
@@ -233,7 +286,13 @@ class SoulEntityRuntime:
             content=reply_text,
             session_id=session_id,
             source=f"entity_reply:{mode}",
-            metadata={"citations": citations, "provider": provider_name, "model": model_name},
+            metadata={
+                "citations": citations,
+                "provider": provider_name,
+                "model": model_name,
+                "behavior_mode": effective_behavior,
+                "artifacts": [a["artifact_id"] for a in artifacts_payload],
+            },
         )
         self.turn_count += 1
         self._persist_state()
@@ -245,10 +304,12 @@ class SoulEntityRuntime:
             user_message=user_message,
             reply=reply_text,
             mode=mode,
+            behavior_mode=effective_behavior,
             provider=provider_name,
             model=model_name,
             citations=citations,
             recalled_memories=recalled_texts,
+            artifacts=artifacts_payload,
             turn_number=self.turn_count,
             system_prompt_preview=system_prompt[:400],
         )
@@ -260,8 +321,24 @@ class SoulEntityRuntime:
         recalled: list[Any],
         *,
         fallback_reason: str,
+        behavior_mode: str = "character",
     ) -> str:
-        """離線環境下根據結構化人格、本機知識切片與歷史記憶產生誠實且可驗證的回應。"""
+        """離線環境下區分「角色型（帶個性風格）」與「代理型（嚴格依據資料）」產生誠實回應。"""
+        if behavior_mode == "agent":
+            parts = [
+                f"【{self.entity.name}｜AI 代理 · 嚴格資料模式】",
+                f"查詢問題：「{user_message}」",
+            ]
+            if knowledge_hits:
+                parts.append("■ 檢索到的工作區原始依據（嚴格忠於資料，不加入未經證實之推論）：")
+                for idx, hit in enumerate(knowledge_hits[:4], start=1):
+                    excerpt = hit["content"].replace("\n", " ")[:200].strip()
+                    parts.append(f"  {idx}. 來源 `{hit['source']}`（{hit.get('heading', '')}）：{excerpt}")
+            else:
+                parts.append("■ 目前工作區資料中未提及此資訊。")
+            parts.append(f"（註：{fallback_reason}）")
+            return "\n".join(parts)
+
         p = self.entity.identity.personality
         traits = "、".join(p.traits[:4]) if p.traits else "理性、清晰"
         style = "、".join(p.speaking_style[:3]) if p.speaking_style else "結構化說明"

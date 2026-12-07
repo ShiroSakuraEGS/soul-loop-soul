@@ -36,6 +36,7 @@ from soul_lang.language.ir import (
     DeployOp,
     DiscoverOp,
     GenerateReportOp,
+    HarnessConfigOp,
     IdentifyOp,
     InterpretOp,
     IROperation,
@@ -619,6 +620,29 @@ def _compile_statements(statements: list[ASTStatement], *, source_name: str) -> 
                         file_access=str(props.get("file_access", "READ_ONLY")).upper(),
                         external_tools=str(props.get("external_tools", "REQUIRE_APPROVAL")).upper(),
                         code_execution=str(props.get("code_execution", "DISABLED")).upper(),
+                        extra=props,
+                        source_line=stmt.span.line,
+                    )
+                )
+                continue
+
+            if head0 == "HARNESS":
+                props = _extract_assignments(stmt.body)
+
+                def _to_bool(val: Any, default: bool) -> bool:
+                    if val is None:
+                        return default
+                    if isinstance(val, bool):
+                        return val
+                    return str(val).strip().lower() in {"true", "1", "yes", "on", "enabled"}
+
+                ops.append(
+                    HarnessConfigOp(
+                        vibe_html=_to_bool(props.get("vibe_html"), True),
+                        html_preview=_to_bool(props.get("html_preview"), True),
+                        image_gen=_to_bool(props.get("image_gen"), True),
+                        image_provider=str(props.get("image_provider", "FLUX")).upper(),
+                        behavior_mode=str(props.get("behavior_mode", "AUTO")).upper(),
                         extra=props,
                         source_line=stmt.span.line,
                     )

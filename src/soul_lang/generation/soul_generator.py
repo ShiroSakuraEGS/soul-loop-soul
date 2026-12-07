@@ -47,9 +47,12 @@ class SoulGenerator:
         # 依資料夾檔名與文本風格自動合成性格、語氣與外貌（若使用者已明確覆寫特質則予以保留）
         texts = load_safe_texts(inventory)
         synth = synthesize_persona_for_folder(inventory, effective_type, texts=texts)
-        has_user_traits = any(
-            a.attribute == "personality.traits" and a.origin == InferenceOrigin.USER_DEFINED
-            for a in interpretation.attributes
+        has_user_traits = bool(
+            (interpretation.applied_override and interpretation.applied_override.traits)
+            or any(
+                a.attribute.startswith("personality.") and a.origin == InferenceOrigin.USER_DEFINED
+                for a in interpretation.attributes
+            )
         )
         has_user_role = any(
             a.attribute == "identity.role" and a.origin == InferenceOrigin.USER_DEFINED
@@ -191,6 +194,12 @@ class SoulGenerator:
                 f"        檔案存取 = 僅限讀取\n"
                 f"        外部工具 = 需人工審批\n"
                 f"        程式碼執行 = 停用\n\n"
+                f"    能力擴展：\n"
+                f"        網頁創作 = {'是' if entity.harness.vibe_html else '否'}\n"
+                f"        網頁預覽 = {'是' if entity.harness.html_preview else '否'}\n"
+                f"        生圖 = {'是' if entity.harness.image_gen else '否'}\n"
+                f"        生圖引擎 = {entity.harness.image_provider.upper()}\n"
+                f"        風格模式 = {'代理型' if entity.entity_type == EntityType.AGENT else '角色型'}\n\n"
                 f"    # 5. 組裝、驗證並啟動互動\n\n"
                 f"    組裝靈魂。\n"
                 f"    驗證靈魂。\n"
@@ -242,6 +251,12 @@ class SoulGenerator:
             f"        file_access = READ_ONLY\n"
             f"        external_tools = REQUIRE_APPROVAL\n"
             f"        code_execution = DISABLED\n\n"
+            f"    HARNESS:\n"
+            f"        vibe_html = {'true' if entity.harness.vibe_html else 'false'}\n"
+            f"        html_preview = {'true' if entity.harness.html_preview else 'false'}\n"
+            f"        image_gen = {'true' if entity.harness.image_gen else 'false'}\n"
+            f"        image_provider = {entity.harness.image_provider.upper()}\n"
+            f"        behavior_mode = {'AGENT' if entity.entity_type == EntityType.AGENT else 'CHARACTER'}\n\n"
             f"    # 5. Assemble, Verify & Launch Chat\n\n"
             f"    ASSEMBLE SOUL.\n"
             f"    VERIFY SOUL.\n"

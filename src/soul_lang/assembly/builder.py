@@ -154,8 +154,8 @@ class KnowledgeIndex:
         data = json.loads(p.read_text(encoding="utf-8"))
         return cls([KnowledgeChunk.model_validate(item) for item in data])
 
-    def search(self, query: str, *, top_k: int = 4) -> list[dict[str, str]]:
-        """以關鍵字與 CJK 雙字元重疊度檢索最相關知識片段。"""
+    def search(self, query: str, *, top_k: int = 4, strict: bool = False) -> list[dict[str, str]]:
+        """以關鍵字與 CJK 雙字元重疊度檢索最相關知識片段（`strict=True` 時無命中不回退背景）。"""
         if not self.chunks:
             return []
         q_tokens = _tokenize(query)
@@ -167,6 +167,8 @@ class KnowledgeIndex:
                 scored.append((score, chunk))
 
         if not scored:
+            if strict:
+                return []
             # 若無直接字詞重疊，回傳前兩筆核心背景片段供輔助參考
             return [
                 {"source": c.source, "heading": c.heading, "content": c.content}

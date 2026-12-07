@@ -11,6 +11,7 @@ from soul_lang.language.ir import (
     ConnectOp,
     ConvertOp,
     DeployOp,
+    HarnessConfigOp,
     LoopOp,
     OpenChatOp,
     OrganizeOp,
@@ -138,9 +139,38 @@ def validate_ir(ir: SoulIR) -> SemanticValidationResult:
                 if op.code_execution.upper() not in {"DISABLED", "FALSE", "SANDBOXED"}:
                     raise SoulError(
                         SoulErrorCode.S016,
-                        reason="v0.2 安全政策禁止在 `.souls` 中開啟未受限的 CODE_EXECUTION。",
+                        reason="安全政策禁止在 `.souls` 中開啟未受限的 CODE_EXECUTION。",
                         location=f"{ir.source_name}:{op.source_line}",
                         resource="SECURITY.CODE_EXECUTION",
+                    )
+
+            elif isinstance(op, HarnessConfigOp):
+                # 優先檢查是否誤將明文金鑰寫入 HARNESS 任何欄位，立即以 S009 攔截
+                raw_harness_values = " ".join(
+                    [str(op.image_provider), str(op.behavior_mode), str(op.extra)]
+                )
+                if contains_secrets(raw_harness_values):
+                    raise SoulError(
+                        SoulErrorCode.S009,
+                        reason="HARNESS 區塊禁止硬編碼明文 API Key，請改用環境變數或資料夾安全記憶體綁定。",
+                        location=f"{ir.source_name}:{op.source_line}",
+                        resource="HARNESS",
+                    )
+                if op.image_provider.upper() not in {"FLUX", "AUTO"}:
+                    raise SoulError(
+                        SoulErrorCode.S010,
+                        error_type="Semantic Error",
+                        reason=f"不支援的生圖引擎 `{op.image_provider}`，目前支援 FLUX 或 AUTO。",
+                        location=f"{ir.source_name}:{op.source_line}",
+                        resource="HARNESS.IMAGE_PROVIDER",
+                    )
+                if op.behavior_mode.upper() not in {"AUTO", "CHARACTER", "AGENT"}:
+                    raise SoulError(
+                        SoulErrorCode.S010,
+                        error_type="Semantic Error",
+                        reason=f"不支援的行為風格模式 `{op.behavior_mode}`，合法值為 AUTO、CHARACTER 或 AGENT。",
+                        location=f"{ir.source_name}:{op.source_line}",
+                        resource="HARNESS.BEHAVIOR_MODE",
                     )
 
             elif isinstance(op, OpenChatOp):

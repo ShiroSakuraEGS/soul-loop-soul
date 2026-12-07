@@ -140,8 +140,18 @@ class GovernanceSpec(BaseModel):
     allow_cloud_memory_sync: bool = False
 
 
+class HarnessSpec(BaseModel):
+    """AI 角色與代理的 Harness 擴展能力配置（可於 `.souls` 開放或關閉）。"""
+
+    vibe_html: bool = True
+    html_preview: bool = True
+    image_gen: bool = True
+    image_provider: str = "flux"
+    behavior_mode: str = "auto"  # auto | character | agent
+
+
 class SoulEntity(BaseModel):
-    """v0.2 正式 Portable Soul Entity 核心物件（規格書第 5 節）。"""
+    """Portable Soul Entity 核心物件（含身份、知識、記憶、安全治理與 Harness 能力）。"""
 
     entity_id: str
     schema_version: str = "0.2.0"
@@ -149,6 +159,7 @@ class SoulEntity(BaseModel):
     entity_type: EntityType = EntityType.CHARACTER
     identity: IdentitySpec = Field(default_factory=IdentitySpec)
     capabilities: CapabilitiesSpec = Field(default_factory=CapabilitiesSpec)
+    harness: HarnessSpec = Field(default_factory=HarnessSpec)
     model: ModelSpec = Field(default_factory=ModelSpec)
     knowledge: KnowledgeSpec = Field(default_factory=KnowledgeSpec)
     memory: MemorySpec = Field(default_factory=MemorySpec)

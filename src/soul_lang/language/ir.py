@@ -259,6 +259,18 @@ class SecurityProfileOp(BaseIROp):
     extra: dict[str, Any] = Field(default_factory=dict)
 
 
+class HarnessConfigOp(BaseIROp):
+    """宣告 AI 角色與代理的 Harness 能力開關（Vibe Coding HTML / Flux 生圖 / 角色或代理行為模式）。"""
+
+    operation: Literal["HARNESS_CONFIG"] = "HARNESS_CONFIG"
+    vibe_html: bool = True
+    html_preview: bool = True
+    image_gen: bool = True
+    image_provider: str = "FLUX"
+    behavior_mode: str = "AUTO"
+    extra: dict[str, Any] = Field(default_factory=dict)
+
+
 IROperation = Annotated[
     Union[
         DiscoverOp,
@@ -286,6 +298,7 @@ IROperation = Annotated[
         ReviewPolicyOp,
         DeployOp,
         SecurityProfileOp,
+        HarnessConfigOp,
     ],
     Field(discriminator="operation"),
 ]

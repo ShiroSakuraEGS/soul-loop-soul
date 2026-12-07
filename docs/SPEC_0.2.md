@@ -120,3 +120,48 @@ list_val           ::= "[" [ value ("," value)* ] "]"
 3. **不可信程式碼與外部工具封鎖**：探索到的可執行碼預設標記為 `UNTRUSTED_CODE`，未受限的 `CODE_EXECUTION` 強制拋出 `S016`；外部工具與裝置高風險動作預設為 `USER_APPROVAL_REQUIRED`。
 4. **Loop 強制終止**：所有 `LOOP` 必須具備 `max_cycles`、`max_errors`、`max_seconds`、`max_tokens`、`max_cost_usd` 上限，超限拋出 `S014`。
 5. **語法合法 ≠ 自動核准，狀態回報必須誠實**：四層驗證與三態審批分離；缺少模型連線、必要資源或使用者審批時，系統必須明確列出缺件清單，絕不假裝已成功啟動。
+
+---
+
+## Harness 能力擴展與雙模式規範（`.souls` 權限閘道 × Web 單次開關）
+
+為了讓 AI 角色與 AI Agent 同時具備現代化創作與視覺輸出能力，並保留嚴格的權限與事實邊界，Soul Loop Soul 提供原生 `HARNESS:`（中文 `能力擴展：`）區塊：
+
+### 1. `.souls` 開放與關閉語法（中英文完全等價）
+
+```souls
+# 中文寫法
+能力擴展：
+    網頁創作 = 是        # 改為「否」即全面鎖定 Vibe Coding HTML
+    網頁預覽 = 是        # 控制 Web Studio 是否內嵌沙盒 iframe 即時預覽
+    生圖 = 是            # 改為「否」即全面鎖定 Flux 生圖
+    生圖引擎 = FLUX
+    風格模式 = 角色型    # 角色型（有個性）或 代理型（嚴格根據資料）
+```
+
+```souls
+# 英文寫法
+HARNESS:
+    vibe_html = true
+    html_preview = true
+    image_gen = true
+    image_provider = FLUX
+    behavior_mode = CHARACTER   # CHARACTER | AGENT | AUTO
+```
+
+### 2. 兩層權限控制（Policy Gate + Per-Reply Toggle）
+
+1. **第一層（`.souls` 關鍵檔總開關）**：`SoulEntityRuntime.from_package()` 啟動時會自動讀取專案 `main.souls` 的 `HarnessConfigOp`；凡於 `.souls` 設為 `否` / `false` 的能力，執行期會直接回傳 `blocked_by_souls`，Web UI 亦會自動鎖定該勾選框。
+2. **第二層（Web Studio 單次回覆開關）**：在 `.souls` 開放前提下，使用者可在每次送出訊息前自由勾選本次回覆是否觸發「Vibe HTML 預覽」或「Flux 生圖」，並即時切換「角色型（有個性）」或「代理型（嚴格依資料）」。
+
+### 3. 角色型 vs 代理型（嚴格根據資料）
+
+| 模式 | `.souls` 值 | 回覆與產物特色 |
+|---|---|---|
+| **角色型（有個性）** | `角色型` / `CHARACTER` | 完整保留角色多樣化性格、反差感、口吻與外觀美學；HTML 與 Flux 提示詞帶有鮮明風格表現 |
+| **代理型（嚴格依資料）** | `代理型` / `AGENT` | 嚴格受限於工作區檢索到的知識片段與出處引用，禁止幻覺、腦補或推論資料外事實；資料未提及時明確回覆「目前工作區資料中未提及此資訊」 |
+
+### 4. Flux 生圖引擎支援與誠實降級
+
+- 僅透過後端環境變數或資料夾安全自動綁定讀取金鑰（`HF_TOKEN` / `HUGGINGFACE_TOKEN`、`BFL_API_KEY`、`TOGETHER_API_KEY`、`FAL_KEY`、`REPLICATE_API_TOKEN`），絕不允許在 `.souls` 寫入明文金鑰（觸發 `S009` 錯誤）。
+- 若尚未設定任何 Flux API 金鑰，系統絕不假裝生圖成功，而是誠實回報 `missing_api_key` 並附上已組裝完成的工程化 Flux Prompt 供複製使用。

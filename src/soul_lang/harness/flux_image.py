@@ -1,0 +1,227 @@
+"""Flux 生圖引擎（支援 Hugging Face / Black Forest Labs / Together / Fal / Replicate，無金鑰時誠實回報）。"""
+
+from __future__ import annotations
+
+import base64
+import time
+import uuid
+from pathlib import Path
+from typing import Any, Callable
+
+import httpx
+
+from soul_lang.entities.schemas import SoulEntity
+from soul_lang.harness.models import HarnessArtifact
+from soul_lang.security.secrets import SecretManager
+
+
+def build_flux_prompt(
+    entity: SoulEntity,
+    user_message: str,
+    knowledge_hits: list[dict[str, str]],
+    *,
+    behavior_mode: str = "character",
+) -> str:
+    """依據角色型（融入外貌與美學風格）或代理型（嚴格依資料視覺化）組裝 Flux 提示詞。"""
+    facts = ", ".join(
+        h.get("heading") or Path(h.get("source", "")).stem
+        for h in knowledge_hits[:3]
+        if h.get("heading") or h.get("source")
+    )
+    if behavior_mode == "agent":
+        base = (
+            f"Clean editorial technical visualization, white background with crisp black sci-fi drafting linework, "
+            f"strictly grounded in factual concepts: {user_message[:240]}"
+        )
+        if facts:
+            base += f", referencing topics: {facts[:160]}"
+        return base + ", ultra-crisp vector aesthetic, high readability, no hallucinated logos"
+
+    appearance_hint = f" Character aura: {entity.identity.appearance[:220]}." if entity.identity.appearance else ""
+    archetype_hint = f" Style mood: {entity.identity.style_archetype}." if entity.identity.style_archetype else ""
+    return (
+        f"High-craft anime-editorial sci-fi illustration for character '{entity.name}'. "
+        f"Scene request: {user_message[:240]}.{archetype_hint}{appearance_hint} "
+        f"Clean composition, crisp lighting, studio quality, detailed linework."
+    )
+
+
+class FluxImageEngine:
+    """透過 Flux 模型 API 生成圖像並儲存於 `artifacts/images/`（支援多種主流 Flux 供應商）。"""
+
+    def __init__(
+        self,
+        artifacts_dir: Path,
+        *,
+        secret_manager: SecretManager | None = None,
+        custom_invoker: Callable[[str, str], tuple[bytes, str]] | None = None,
+    ) -> None:
+        self.image_dir = artifacts_dir / "images"
+        self.image_dir.mkdir(parents=True, exist_ok=True)
+        self.secret_manager = secret_manager or SecretManager()
+        # 允許測試注入自訂圖片產生器，無須消耗真實額度
+        self._custom_invoker = custom_invoker
+
+    def _detect_flux_provider(self) -> tuple[str, str] | None:
+        """依序尋找已設定的 Flux 相容金鑰（僅讀取記憶體／環境變數）。"""
+        checks = (
+            ("huggingface_flux", ("HF_TOKEN", "HUGGINGFACE_TOKEN")),
+            ("bfl_flux", ("BFL_API_KEY",)),
+            ("together_flux", ("TOGETHER_API_KEY",)),
+            ("fal_flux", ("FAL_KEY",)),
+            ("replicate_flux", ("REPLICATE_API_TOKEN",)),
+        )
+        for provider, env_names in checks:
+            for env in env_names:
+                val = self.secret_manager.get_secret(env, requester="harness.flux")
+                if val:
+                    return provider, val
+        return None
+
+    def _invoke_flux_api(self, provider: str, api_key: str, prompt: str) -> tuple[bytes, str]:
+        """呼叫對應 Flux 供應商 API 並回傳圖片位元組與 MIME 類型。"""
+        if self._custom_invoker is not None:
+            return self._custom_invoker(provider, prompt)
+
+        timeout = httpx.Timeout(90.0)
+        with httpx.Client(timeout=timeout) as client:
+            if provider == "huggingface_flux":
+                resp = client.post(
+                    "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell",
+                    headers={"Authorization": f"Bearer {api_key}"},
+                    json={"inputs": prompt},
+                )
+                resp.raise_for_status()
+                return resp.content, resp.headers.get("content-type", "image/jpeg").split(";")[0]
+
+            if provider == "bfl_flux":
+                submit = client.post(
+                    "https://api.bfl.ai/v1/flux-pro-1.1",
+                    headers={"x-key": api_key, "Content-Type": "application/json"},
+                    json={"prompt": prompt, "width": 1024, "height": 768},
+                )
+                submit.raise_for_status()
+                polling_url = submit.json().get("polling_url")
+                if not polling_url:
+                    raise RuntimeError("BFL API 未回傳 polling_url")
+                for _ in range(30):
+                    time.sleep(1.5)
+                    poll = client.get(polling_url, headers={"x-key": api_key})
+                    poll.raise_for_status()
+                    data = poll.json()
+                    if data.get("status") == "Ready":
+                        sample_url = data["result"]["sample"]
+                        img = client.get(sample_url)
+                        img.raise_for_status()
+                        return img.content, "image/jpeg"
+                    if data.get("status") in ("Error", "Failed"):
+                        raise RuntimeError(f"BFL Flux 生成失敗：{data}")
+                raise RuntimeError("BFL Flux 輪詢逾時")
+
+            if provider == "together_flux":
+                resp = client.post(
+                    "https://api.together.xyz/v1/images/generations",
+                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                    json={
+                        "model": "black-forest-labs/FLUX.1-schnell",
+                        "prompt": prompt,
+                        "width": 1024,
+                        "height": 768,
+                        "steps": 4,
+                        "response_format": "b64_json",
+                    },
+                )
+                resp.raise_for_status()
+                b64 = resp.json()["data"][0]["b64_json"]
+                return base64.b64decode(b64), "image/png"
+
+            if provider == "fal_flux":
+                resp = client.post(
+                    "https://fal.run/fal-ai/flux/schnell",
+                    headers={"Authorization": f"Key {api_key}", "Content-Type": "application/json"},
+                    json={"prompt": prompt},
+                )
+                resp.raise_for_status()
+                img_url = resp.json()["images"][0]["url"]
+                img = client.get(img_url)
+                img.raise_for_status()
+                return img.content, "image/jpeg"
+
+            if provider == "replicate_flux":
+                resp = client.post(
+                    "https://api.replicate.com/v1/models/black-forest-labs/flux-schnell/predictions",
+                    headers={
+                        "Authorization": f"Bearer {api_key}",
+                        "Content-Type": "application/json",
+                        "Prefer": "wait",
+                    },
+                    json={"input": {"prompt": prompt}},
+                )
+                resp.raise_for_status()
+                output = resp.json().get("output")
+                img_url = output[0] if isinstance(output, list) else output
+                img = client.get(img_url)
+                img.raise_for_status()
+                return img.content, "image/webp"
+
+        raise RuntimeError(f"未知的 Flux 供應商：{provider}")
+
+    def generate(
+        self,
+        entity: SoulEntity,
+        user_message: str,
+        knowledge_hits: list[dict[str, str]],
+        *,
+        behavior_mode: str = "character",
+    ) -> HarnessArtifact:
+        """執行 Flux 生圖；若缺少金鑰則誠實回報缺件並附上已最佳化的 Flux Prompt。"""
+        artifact_id = f"img_{uuid.uuid4().hex[:10]}"
+        flux_prompt = build_flux_prompt(entity, user_message, knowledge_hits, behavior_mode=behavior_mode)
+
+        detected = self._detect_flux_provider()
+        if detected is None and self._custom_invoker is None:
+            return HarnessArtifact(
+                artifact_id=artifact_id,
+                kind="image",
+                title=f"Flux 生圖提示詞（尚未設定金鑰）",
+                status="missing_api_key",
+                prompt_used=flux_prompt,
+                provider="flux",
+                behavior_mode=behavior_mode,
+                detail=(
+                    "尚未偵測到 Flux 生圖 API 金鑰。請擇一設定環境變數（或放進資料夾 .env 自動載入）："
+                    "`HF_TOKEN`（Hugging Face FLUX.1-schnell）、`BFL_API_KEY`（Black Forest Labs）、"
+                    "`TOGETHER_API_KEY`、`FAL_KEY` 或 `REPLICATE_API_TOKEN`。"
+                ),
+            )
+
+        provider, api_key = detected if detected is not None else ("custom_flux", "")
+        try:
+            img_bytes, mime = self._invoke_flux_api(provider, api_key, flux_prompt)
+            ext = ".png" if "png" in mime else ".webp" if "webp" in mime else ".jpg"
+            out_path = self.image_dir / f"{artifact_id}{ext}"
+            out_path.write_bytes(img_bytes)
+            return HarnessArtifact(
+                artifact_id=artifact_id,
+                kind="image",
+                title=f"Flux 生圖 — {entity.name}",
+                status="ready",
+                file_path=str(out_path),
+                preview_url=f"/api/artifacts/{artifact_id}",
+                mime_type=mime,
+                prompt_used=flux_prompt,
+                provider=provider,
+                behavior_mode=behavior_mode,
+                detail=f"已透過 {provider}（FLUX）完成圖像生成。",
+            )
+        except Exception as exc:
+            return HarnessArtifact(
+                artifact_id=artifact_id,
+                kind="image",
+                title="Flux 生圖呼叫失敗",
+                status="error",
+                prompt_used=flux_prompt,
+                provider=provider,
+                behavior_mode=behavior_mode,
+                detail=f"Flux API 呼叫失敗（{exc}），已保留生成提示詞供重試。",
+            )

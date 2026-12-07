@@ -231,6 +231,9 @@ _ENV_PROVIDER_MAP: dict[str, str] = {
     "CEREBRAS_API_KEY": "cerebras",
     "DASHSCOPE_API_KEY": "dashscope",
     "HF_TOKEN": "huggingface",
+    "HUGGINGFACE_TOKEN": "huggingface",
+    "BFL_API_KEY": "bfl_flux",
+    "FAL_KEY": "fal_flux",
     "GITHUB_TOKEN": "github_models",
 }
 
