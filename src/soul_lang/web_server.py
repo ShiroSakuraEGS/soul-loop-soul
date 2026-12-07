@@ -865,27 +865,41 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       align-items: center;
       gap: 10px;
     }
-    .harness-toggle {
+    /* 三選一互斥動作切換（對話 / Vibe Coding / 生圖） */
+    .action-switch {
+      display: inline-flex;
+      border: 1.5px solid var(--line);
+      border-radius: 2px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    .action-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      padding: 5px 10px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 9px;
-      border: 1px solid var(--line);
-      border-radius: 2px;
-      background: #ffffff;
-      cursor: pointer;
-      font-weight: 600;
-      user-select: none;
+      gap: 4px;
+      transition: background 0.14s ease, color 0.14s ease;
+      white-space: nowrap;
     }
-    .harness-toggle input {
-      accent-color: #0a0d14;
-      cursor: pointer;
+    .action-btn + .action-btn {
+      border-left: 1px solid var(--line);
     }
-    .harness-toggle.locked {
-      opacity: 0.5;
-      border-style: dashed;
+    .action-btn.active {
+      background: #0a0d14;
+      color: #ffffff;
+    }
+    .action-btn:disabled {
+      opacity: 0.42;
       cursor: not-allowed;
       background: var(--surface-2);
+      color: var(--muted);
     }
     .harness-lock-tag {
       font-family: var(--mono);
@@ -1079,7 +1093,8 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       }
       .composer-tools { gap: 6px; }
       .souls-mode-badge { font-size: 10.5px; padding: 3px 7px; }
-      .harness-toggle { font-size: 11px; padding: 4px 7px; }
+      .action-switch { width: 100%; }
+      .action-btn { flex: 1; justify-content: center; font-size: 11px; padding: 6px 6px; }
       .send-btn { width: 100%; padding: 9px 14px; font-size: 13px; }
       .artifact-iframe { height: 260px; }
       .artifact-header { padding: 7px 8px; }
@@ -1196,16 +1211,11 @@ _WEB_UI_HTML = """<!DOCTYPE html>
             <div class="composer-footer">
               <div class="composer-tools">
                 <span class="souls-mode-badge" id="soulsModeBadge" title="行為模式直接遵循 .souls 定義">✦ .souls 載入中...</span>
-                <label class="harness-toggle" id="vibeHtmlLabel" title="本次回覆啟用 Vibe Coding HTML 並內嵌沙盒預覽">
-                  <input type="checkbox" id="useVibeHtmlToggle" />
-                  <span>◇ Vibe HTML 預覽</span>
-                  <span class="harness-lock-tag" id="vibeLockTag" style="display:none">.souls 關閉</span>
-                </label>
-                <label class="harness-toggle" id="imageGenLabel" title="本次回覆透過 Flux / Pollinations.ai 生成視覺圖像">
-                  <input type="checkbox" id="useImageGenToggle" />
-                  <span>◈ Flux / Pollinations 生圖</span>
-                  <span class="harness-lock-tag" id="imageLockTag" style="display:none">.souls 關閉</span>
-                </label>
+                <div class="action-switch" id="actionSwitch" role="radiogroup" aria-label="單次回覆模式（三選一）">
+                  <button type="button" class="action-btn active" id="actChatBtn" data-action="chat" aria-checked="true">✦ 對話</button>
+                  <button type="button" class="action-btn" id="actVibeBtn" data-action="vibe_html" aria-checked="false">◇ Vibe Coding</button>
+                  <button type="button" class="action-btn" id="actImageBtn" data-action="image_gen" aria-checked="false">◈ 生圖</button>
+                </div>
               </div>
               <button class="send-btn" id="sendBtn" type="submit">✦ 召喚回應</button>
             </div>
@@ -1297,14 +1307,41 @@ _WEB_UI_HTML = """<!DOCTYPE html>
     const sessionInput = document.getElementById('sessionInput');
     const heroCore = document.getElementById('heroCore');
     const soulsModeBadge = document.getElementById('soulsModeBadge');
-    const useVibeHtmlToggle = document.getElementById('useVibeHtmlToggle');
-    const useImageGenToggle = document.getElementById('useImageGenToggle');
-    const vibeHtmlLabel = document.getElementById('vibeHtmlLabel');
-    const imageGenLabel = document.getElementById('imageGenLabel');
-    const vibeLockTag = document.getElementById('vibeLockTag');
-    const imageLockTag = document.getElementById('imageLockTag');
+    const actChatBtn = document.getElementById('actChatBtn');
+    const actVibeBtn = document.getElementById('actVibeBtn');
+    const actImageBtn = document.getElementById('actImageBtn');
+    const actionButtons = [actChatBtn, actVibeBtn, actImageBtn];
 
+    let selectedActionMode = 'chat';
     let soulsHarnessPolicy = { vibe_html: true, html_preview: true, image_gen: true, image_provider: 'pollinations' };
+
+    const actionPlaceholders = {
+      chat: '輸入提問或指令（Enter 送出，Shift+Enter 換行）...',
+      vibe_html: '描述想生成的互動網頁結構與資料內容（◇ Vibe Coding）...',
+      image_gen: '描述想生成的畫面主題或視覺構圖（◈ Flux / Pollinations 生圖）...',
+    };
+
+    function setActionMode(mode) {
+      const targetBtn = actionButtons.find(b => b && b.dataset.action === mode);
+      if (!targetBtn || targetBtn.disabled) {
+        selectedActionMode = 'chat';
+      } else {
+        selectedActionMode = mode;
+      }
+      actionButtons.forEach(btn => {
+        if (!btn) return;
+        const isActive = btn.dataset.action === selectedActionMode;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-checked', isActive ? 'true' : 'false');
+      });
+      if (msgInput) {
+        msgInput.placeholder = actionPlaceholders[selectedActionMode] || actionPlaceholders.chat;
+      }
+    }
+
+    actionButtons.forEach(btn => {
+      if (btn) btn.addEventListener('click', () => setActionMode(btn.dataset.action));
+    });
 
     function renderArtifactCard(art) {
       const card = document.createElement('div');
@@ -1558,16 +1595,17 @@ _WEB_UI_HTML = """<!DOCTYPE html>
         }
 
         const vibeOpen = Boolean(soulsHarnessPolicy.vibe_html);
-        useVibeHtmlToggle.disabled = !vibeOpen;
-        if (!vibeOpen) useVibeHtmlToggle.checked = false;
-        vibeHtmlLabel.classList.toggle('locked', !vibeOpen);
-        vibeLockTag.style.display = vibeOpen ? 'none' : 'inline-block';
+        if (actVibeBtn) {
+          actVibeBtn.disabled = !vibeOpen;
+          actVibeBtn.title = vibeOpen ? '切換為 Vibe Coding 互動網頁模式' : '此專案 .souls 已關閉 Vibe Coding HTML';
+        }
 
         const imageOpen = Boolean(soulsHarnessPolicy.image_gen);
-        useImageGenToggle.disabled = !imageOpen;
-        if (!imageOpen) useImageGenToggle.checked = false;
-        imageGenLabel.classList.toggle('locked', !imageOpen);
-        imageLockTag.style.display = imageOpen ? 'none' : 'inline-block';
+        if (actImageBtn) {
+          actImageBtn.disabled = !imageOpen;
+          actImageBtn.title = imageOpen ? '切換為 Flux / Pollinations 生圖模式' : '此專案 .souls 已關閉生圖能力';
+        }
+        setActionMode(selectedActionMode);
 
         const policyGrid = document.getElementById('harnessPolicyGrid');
         if (policyGrid) {
@@ -1631,8 +1669,7 @@ _WEB_UI_HTML = """<!DOCTYPE html>
             message: cleaned,
             session_id: sessionInput.value.trim() || 'web_default',
             use_model: useModelToggle.checked,
-            use_vibe_html: !useVibeHtmlToggle.disabled && useVibeHtmlToggle.checked,
-            use_image_gen: !useImageGenToggle.disabled && useImageGenToggle.checked,
+            action_mode: selectedActionMode,
           }),
         });
         const data = await res.json();
@@ -1667,8 +1704,10 @@ _WEB_UI_HTML = """<!DOCTYPE html>
     document.getElementById('quickPrompts').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-q]');
       if (!btn) return;
-      if (btn.dataset.vibe === '1' && !useVibeHtmlToggle.disabled) {
-        useVibeHtmlToggle.checked = true;
+      if (btn.dataset.vibe === '1' && actVibeBtn && !actVibeBtn.disabled) {
+        setActionMode('vibe_html');
+      } else {
+        setActionMode('chat');
       }
       sendMessage(btn.dataset.q);
     });
@@ -1785,8 +1824,27 @@ def create_soul_web_app(
 
         session_id = str(body.get("session_id") or "web_default").strip() or "web_default"
         use_model = bool(body.get("use_model", default_use_model))
-        use_vibe_html = bool(body.get("use_vibe_html", False))
-        use_image_gen = bool(body.get("use_image_gen", False))
+
+        # 嚴格三選一互斥：對話（chat）/ Vibe Coding（vibe_html）/ 生圖（image_gen）
+        raw_action = body.get("action_mode")
+        if raw_action is not None:
+            norm_act = str(raw_action).strip().lower()
+            if norm_act in ("vibe", "vibe_html", "vibecoding", "html"):
+                action_mode = "vibe_html"
+            elif norm_act in ("image", "image_gen", "flux", "draw", "生圖"):
+                action_mode = "image_gen"
+            else:
+                action_mode = "chat"
+        else:
+            # 向下相容舊布林參數，但同樣嚴格強制互斥單選
+            req_vibe = bool(body.get("use_vibe_html", False))
+            req_image = bool(body.get("use_image_gen", False))
+            if req_vibe:
+                action_mode = "vibe_html"
+            elif req_image:
+                action_mode = "image_gen"
+            else:
+                action_mode = "chat"
 
         # 行為模式一律遵循原本 .souls / entity 設定，不於 Web 覆寫
         # 於工作執行緒執行同步 LLM／檢索與 Harness 產物流程，避免阻塞 ASGI 事件迴圈
@@ -1795,8 +1853,7 @@ def create_soul_web_app(
                 message,
                 session_id=session_id,
                 use_model=use_model,
-                use_vibe_html=use_vibe_html,
-                use_image_gen=use_image_gen,
+                action_mode=action_mode,
                 behavior_mode=None,
             )
         )

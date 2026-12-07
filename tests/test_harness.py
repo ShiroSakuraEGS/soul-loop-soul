@@ -271,26 +271,48 @@ def test_web_studio_vibe_html_preview_and_artifact_security(tmp_path: Path) -> N
     assert st_data["harness"]["image_gen"] is True
     assert st_data["default_behavior_mode"] == "character"
 
-    # 2. /api/chat 同時開啟單次 Vibe HTML + Flux 生圖；行為模式嚴格遵循原本 .souls（不被請求覆蓋）
-    resp = client.post(
+    # 2. /api/chat 嚴格三選一互斥：對話 / Vibe Coding / 生圖（且行為模式嚴格遵循 .souls）
+    # 2a. 對話模式：不產生 HTML 或圖片產物
+    chat_resp = client.post(
+        "/api/chat",
+        json={"message": "整理系統架構", "use_model": False, "action_mode": "chat", "behavior_mode": "agent"},
+    )
+    assert chat_resp.status_code == 200
+    chat_payload = chat_resp.json()
+    assert chat_payload["behavior_mode"] == "character"
+    assert chat_payload["action_mode"] == "chat"
+    assert chat_payload["artifacts"] == []
+
+    # 2b. Vibe Coding 單選（即使同時傳入舊參數兩者為 True，亦強制互斥只執行單一模式）
+    vibe_resp = client.post(
         "/api/chat",
         json={
-            "message": "整理系統架構與雙層 Harness 閘道並生成視覺頁面",
+            "message": "整理系統架構並生成互動網頁",
             "use_model": False,
             "use_vibe_html": True,
             "use_image_gen": True,
-            "behavior_mode": "agent",
         },
     )
-    assert resp.status_code == 200
-    payload = resp.json()
-    assert payload["behavior_mode"] == "character"
-    assert len(payload["artifacts"]) == 2
-
-    html_art = next(a for a in payload["artifacts"] if a["kind"] == "html")
-    img_art = next(a for a in payload["artifacts"] if a["kind"] == "image")
+    assert vibe_resp.status_code == 200
+    vibe_payload = vibe_resp.json()
+    assert vibe_payload["action_mode"] == "vibe_html"
+    assert len(vibe_payload["artifacts"]) == 1
+    html_art = vibe_payload["artifacts"][0]
+    assert html_art["kind"] == "html"
     assert html_art["status"] == "ready"
     assert html_art["preview_url"].startswith("/api/artifacts/html_")
+
+    # 2c. 生圖單選
+    img_resp = client.post(
+        "/api/chat",
+        json={"message": "生成架構視覺圖", "use_model": False, "action_mode": "image_gen"},
+    )
+    assert img_resp.status_code == 200
+    img_payload = img_resp.json()
+    assert img_payload["action_mode"] == "image_gen"
+    assert len(img_payload["artifacts"]) == 1
+    img_art = img_payload["artifacts"][0]
+    assert img_art["kind"] == "image"
     assert img_art["status"] == "ready"
     assert img_art["preview_url"].startswith("/api/artifacts/img_")
 

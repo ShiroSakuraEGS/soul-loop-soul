@@ -38,6 +38,7 @@ class ChatTurnResult(BaseModel):
     user_message: str
     reply: str
     mode: str  # "llm" / "offline_grounded"
+    action_mode: str = "chat"  # "chat"（對話） / "vibe_html"（Vibe Coding） / "image_gen"（生圖）
     behavior_mode: str = "character"  # "character"（有個性） / "agent"（嚴格依資料）
     provider: str | None = None
     model: str | None = None
@@ -184,15 +185,39 @@ class SoulEntityRuntime:
         use_model: bool = True,
         use_vibe_html: bool = False,
         use_image_gen: bool = False,
+        action_mode: str | None = None,
         behavior_mode: str | None = None,
     ) -> ChatTurnResult:
-        """執行單輪互動對話，結合知識檢索、記憶回想、行為模式（角色型/代理型）與可選 Harness 能力。"""
+        """執行單輪互動對話，結合知識檢索、記憶回想、行為模式（角色型/代理型）與三選一動作模式（對話/Vibe Coding/生圖）。"""
         if self.lifecycle_state == "stopped":
             # 自動從停止狀態重新喚醒，記錄回復
             self.lifecycle_state = "running"
 
         self.last_session_id = session_id
         effective_behavior = SoulHarnessManager.resolve_behavior_mode(self.entity, behavior_mode)
+
+        # 解析三選一動作模式（對話 / Vibe Coding / 生圖）
+        dedicated_harness = False
+        if action_mode is not None:
+            raw_act = action_mode.strip().lower()
+            if raw_act in ("vibe", "vibe_html", "vibecoding", "html"):
+                resolved_action = "vibe_html"
+                use_vibe_html, use_image_gen = True, False
+                dedicated_harness = True
+            elif raw_act in ("image", "image_gen", "flux", "draw", "生圖"):
+                resolved_action = "image_gen"
+                use_vibe_html, use_image_gen = False, True
+                dedicated_harness = True
+            else:
+                resolved_action = "chat"
+                use_vibe_html, use_image_gen = False, False
+        else:
+            if use_vibe_html and not use_image_gen:
+                resolved_action = "vibe_html"
+            elif use_image_gen and not use_vibe_html:
+                resolved_action = "image_gen"
+            else:
+                resolved_action = "chat"
 
         # 1. 檢索相關知識片段與歷史記憶（代理型採嚴格檢索，查無命中不回退無關背景）
         knowledge_hits = self.knowledge.search(
@@ -243,43 +268,69 @@ class SoulEntityRuntime:
             else None
         )
 
-        if adapter is not None:
-            try:
-                resp = adapter.generate_text(full_prompt, system_prompt=system_prompt)
-                reply_text = resp.text.strip()
-                mode = "llm"
-                provider_name = resp.provider
-                model_name = resp.model
+        if dedicated_harness:
+            # 專屬 Vibe Coding / 生圖單選模式：專注執行所選 Harness，不重複浪費一次長文對話模型呼叫
+            mode = "llm" if adapter is not None else "offline_grounded"
+            if adapter is not None:
+                provider_name = adapter.provider_name
                 self.active_provider = provider_name
-                self.active_model = model_name
-            except Exception as exc:
+            harness_artifacts = self.harness.run_for_turn(
+                self.entity,
+                user_message,
+                knowledge_hits,
+                use_vibe_html=use_vibe_html,
+                use_image_gen=use_image_gen,
+                behavior_mode=effective_behavior,
+                adapter=adapter,
+            )
+            artifacts_payload = [a.model_dump(mode="json") for a in harness_artifacts]
+            if harness_artifacts and harness_artifacts[0].status == "ready":
+                if resolved_action == "vibe_html":
+                    reply_text = "◇ 已完成 Vibe Coding 互動網頁生成，請直接於下方預覽或切換檢視原始碼。"
+                else:
+                    reply_text = f"◈ 已完成圖像生成（引擎：{harness_artifacts[0].provider or 'flux'}）。"
+            elif harness_artifacts:
+                reply_text = harness_artifacts[0].detail or "已執行所選能力，請檢視下方狀態卡。"
+            else:
+                reply_text = "未產生任何輸出產物。"
+        else:
+            if adapter is not None:
+                try:
+                    resp = adapter.generate_text(full_prompt, system_prompt=system_prompt)
+                    reply_text = resp.text.strip()
+                    mode = "llm"
+                    provider_name = resp.provider
+                    model_name = resp.model
+                    self.active_provider = provider_name
+                    self.active_model = model_name
+                except Exception as exc:
+                    reply_text = self._build_offline_reply(
+                        user_message,
+                        knowledge_hits,
+                        recalled,
+                        fallback_reason=f"模型呼叫異常（{exc}），已降級為本機知識檢索模式",
+                        behavior_mode=effective_behavior,
+                    )
+            else:
                 reply_text = self._build_offline_reply(
                     user_message,
                     knowledge_hits,
                     recalled,
-                    fallback_reason=f"模型呼叫異常（{exc}），已降級為本機知識檢索模式",
+                    fallback_reason="目前為離線模式（未偵測到外部模型 API Key 或本地 Ollama），以下依本機知識庫與記憶生成回應",
                     behavior_mode=effective_behavior,
                 )
-        else:
-            reply_text = self._build_offline_reply(
+
+            # 3.5 依本輪使用者選擇與 `.souls` 政策執行 Harness 能力（Vibe Coding HTML / Flux 生圖）
+            harness_artifacts = self.harness.run_for_turn(
+                self.entity,
                 user_message,
                 knowledge_hits,
-                recalled,
-                fallback_reason="目前為離線模式（未偵測到外部模型 API Key 或本地 Ollama），以下依本機知識庫與記憶生成回應",
+                use_vibe_html=use_vibe_html,
+                use_image_gen=use_image_gen,
                 behavior_mode=effective_behavior,
+                adapter=adapter if mode == "llm" else None,
             )
-
-        # 3.5 依本輪使用者選擇與 `.souls` 政策執行 Harness 能力（Vibe Coding HTML / Flux 生圖）
-        harness_artifacts = self.harness.run_for_turn(
-            self.entity,
-            user_message,
-            knowledge_hits,
-            use_vibe_html=use_vibe_html,
-            use_image_gen=use_image_gen,
-            behavior_mode=effective_behavior,
-            adapter=adapter if mode == "llm" else None,
-        )
-        artifacts_payload = [a.model_dump(mode="json") for a in harness_artifacts]
+            artifacts_payload = [a.model_dump(mode="json") for a in harness_artifacts]
 
         citations = [h["source"] for h in knowledge_hits]
         recalled_texts = [m.content for m in recalled]
@@ -314,6 +365,7 @@ class SoulEntityRuntime:
             user_message=user_message,
             reply=reply_text,
             mode=mode,
+            action_mode=resolved_action,
             behavior_mode=effective_behavior,
             provider=provider_name,
             model=model_name,

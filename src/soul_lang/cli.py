@@ -21,7 +21,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 import typer
 import yaml
@@ -400,6 +400,7 @@ def cmd_chat(
     target: str = typer.Argument(..., help="Entity Package 目錄（或含 .soul_package 的資料夾）或 v0.1 角色名稱"),
     offline_preview: bool = typer.Option(False, "--offline-preview", help="無模型連線時，改用離線知識檢索與記憶模式互動"),
     ask: Optional[str] = typer.Option(None, "--ask", "-q", help="直接送出單次提問並印出回應後結束（免進入互動迴圈）"),
+    action_mode: str = typer.Option("chat", "--mode", "-m", help="三選一互動模式：chat（對話）| vibe（Vibe Coding HTML）| image（生圖）"),
     session_id: str = typer.Option("cli_session", "--session", help="對話工作階段 ID（寫入 SQLite 持久化記憶）"),
     auto_api: bool = typer.Option(
         True, "--auto-api/--no-auto-api", help="自動掃描資料夾內類似 API Key 的檔案並安全載入記憶體"
@@ -457,12 +458,42 @@ def cmd_chat(
             )
             raise typer.Exit(code=1)
 
+        def _normalize_cli_action(raw: str) -> str:
+            low = raw.strip().lower()
+            if low in ("vibe", "vibe_html", "vibecoding", "html"):
+                return "vibe_html"
+            if low in ("image", "image_gen", "flux", "draw", "生圖"):
+                return "image_gen"
+            return "chat"
+
+        action_labels = {
+            "chat": "✦ 對話",
+            "vibe_html": "◇ Vibe Coding",
+            "image_gen": "◈ 生圖",
+        }
+        current_action = _normalize_cli_action(action_mode)
+
+        def _print_turn_output(turn_res: Any) -> None:
+            console.print(
+                f"[bold magenta]{rt.entity.name} ({action_labels.get(turn_res.action_mode, '✦ 對話')}｜{turn_res.model or turn_res.mode}) > [/bold magenta]{turn_res.reply}"
+            )
+            for art in turn_res.artifacts:
+                if art.get("status") == "ready" and art.get("file_path"):
+                    console.print(f"[bold green]  ↳ 產物已輸出：{art['file_path']}[/bold green]")
+                elif art.get("detail"):
+                    console.print(f"[yellow]  ↳ {art['detail']}[/yellow]")
+            if turn_res.citations:
+                console.print(f"[dim]引用來源：{', '.join(dict.fromkeys(turn_res.citations))}[/dim]")
+
         model_label = adapter.provider_name if adapter else "OFFLINE_GROUNDED（本機知識檢索模式）"
         if ask:
-            turn = rt.chat(ask, session_id=session_id, use_model=not offline_preview)
-            console.print(f"[bold magenta]{rt.entity.name} ({turn.model or turn.mode}) > [/bold magenta]{turn.reply}")
-            if turn.citations:
-                console.print(f"[dim]引用來源：{', '.join(dict.fromkeys(turn.citations))}[/dim]")
+            turn = rt.chat(
+                ask,
+                session_id=session_id,
+                use_model=not offline_preview,
+                action_mode=current_action,
+            )
+            _print_turn_output(turn)
             rt.stop()
             return
 
@@ -471,30 +502,54 @@ def cmd_chat(
                 f"實體名稱：[bold cyan]{rt.entity.name}[/bold cyan]（{rt.entity.entity_type.value}）\n"
                 f"角色定位：{rt.entity.identity.role}\n"
                 f"知識片段：{len(rt.knowledge.chunks)} 條｜已累積記憶：{rt.memory.stats()['persistent_count']} 筆（SQLite 持久化）\n"
-                f"模型模式：{model_label}\n"
-                f"輸入 `/status` 查看狀態、`/exit` 或 `quit` 安全停止並保存記憶。",
-                title="Soul Loop Soul v0.2 — 互動對話介面",
+                f"模型模式：{model_label}｜目前動作模式：[bold]{action_labels[current_action]}[/bold]\n"
+                f"三選一切換指令：`/chat`（對話）｜`/vibe`（Vibe Coding HTML）｜`/image`（生圖）\n"
+                f"其他指令：`/status` 查看狀態、`/exit` 或 `quit` 安全停止並保存記憶。",
+                title="Soul Loop Soul 3.0 — 互動對話介面",
                 border_style="green",
             )
         )
 
         while True:
             try:
-                user_input = console.input("[bold cyan]你 > [/bold cyan]").strip()
+                prompt_tag = action_labels[current_action]
+                user_input = console.input(f"[bold cyan][{prompt_tag}] 你 > [/bold cyan]").strip()
             except (EOFError, KeyboardInterrupt):
                 break
             if not user_input:
                 continue
-            if user_input.lower() in {"/exit", "exit", "quit", "停止"}:
+            low_in = user_input.lower()
+            if low_in in {"/exit", "exit", "quit", "停止"}:
                 break
-            if user_input.lower() == "/status":
+            if low_in == "/status":
                 console.print_json(json.dumps(rt.status(), ensure_ascii=False))
                 continue
+            if low_in in {"/chat", "/mode chat"}:
+                current_action = "chat"
+                console.print("[cyan]✦ 已切換為「對話」模式（三選一）。[/cyan]")
+                continue
+            if low_in in {"/vibe", "/vibecoding", "/mode vibe", "/mode vibe_html"}:
+                if not rt.entity.harness.vibe_html:
+                    console.print("[yellow]⛔ 此專案 `.souls` 已關閉 Vibe Coding HTML（維持目前模式）。[/yellow]")
+                else:
+                    current_action = "vibe_html"
+                    console.print("[cyan]◇ 已切換為「Vibe Coding HTML」模式（三選一）。[/cyan]")
+                continue
+            if low_in in {"/image", "/flux", "/mode image", "/mode image_gen"}:
+                if not rt.entity.harness.image_gen:
+                    console.print("[yellow]⛔ 此專案 `.souls` 已關閉生圖能力（維持目前模式）。[/yellow]")
+                else:
+                    current_action = "image_gen"
+                    console.print("[cyan]◈ 已切換為「Flux / Pollinations 生圖」模式（三選一）。[/cyan]")
+                continue
 
-            turn = rt.chat(user_input, session_id=session_id, use_model=not offline_preview)
-            console.print(f"[bold magenta]{rt.entity.name} ({turn.model or turn.mode}) > [/bold magenta]{turn.reply}")
-            if turn.citations:
-                console.print(f"[dim]引用來源：{', '.join(dict.fromkeys(turn.citations))}[/dim]")
+            turn = rt.chat(
+                user_input,
+                session_id=session_id,
+                use_model=not offline_preview,
+                action_mode=current_action,
+            )
+            _print_turn_output(turn)
 
         rt.stop()
         console.print("[dim]已安全停止並將對話記憶寫入 memory/memory.sqlite。[/dim]")
