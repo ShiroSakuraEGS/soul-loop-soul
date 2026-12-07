@@ -111,3 +111,22 @@ def test_character_auto_persona_appearance_vs_agent_mode(tmp_path: Path) -> None
     assert "AI Agent 執行準則" in agent_entity["identity"]["generated_system_prompt"]
     assert "角色外貌與視覺印象" not in agent_entity["identity"]["generated_system_prompt"]
 
+
+def test_character_personality_diversity_across_seeds(tmp_path: Path) -> None:
+    """驗證角色性格合成具備高多元性（領域核心 × 反差光譜，跨種子產出不同組合）。"""
+    from soul_lang.discovery.engine import DiscoveryEngine
+    from soul_lang.entities.schemas import EntityType
+    from soul_lang.interpretation.persona_synthesizer import synthesize_persona_for_folder
+
+    folder = _create_sample_folder(tmp_path / "diversity_case")
+    inv = DiscoveryEngine().discover(folder)
+
+    samples = [synthesize_persona_for_folder(inv, EntityType.CHARACTER, seed=s) for s in range(1, 9)]
+    trait_tuples = {tuple(p.traits) for p in samples}
+    appearances = {p.appearance for p in samples}
+    assert all(len(p.traits) == 4 for p in samples)
+    assert all(len(p.speaking_style) == 2 for p in samples)
+    assert len(trait_tuples) >= 6
+    assert len(appearances) >= 6
+
+
