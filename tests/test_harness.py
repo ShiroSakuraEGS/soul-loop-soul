@@ -309,3 +309,30 @@ def test_web_studio_vibe_html_preview_and_artifact_security(tmp_path: Path) -> N
     for bad_id in ("../entity.json", "..%2Fentity.json", "unknown_123456", "html_;rm"):
         bad_res = client.get(f"/api/artifacts/{bad_id}")
         assert bad_res.status_code == 404
+
+
+def test_web_studio_sanitizes_internal_paths_and_secret_filenames() -> None:
+    """Web Studio 知識來源淨化器必須排除 `.soul_package/` 內部重複檔與含 API Key 的檔名。"""
+    from soul_lang.web_server import _sanitize_display_citations, _sanitize_display_sources
+
+    noisy = [
+        ".soul_package/knowledge/converted/AIzaSyDUMMY1234567890ABCDEFGHIJKLMN12345.md",
+        ".soul_package/knowledge/converted/Paper_A.md",
+        ".soul_package/knowledge/original/Paper_A.pdf",
+        ".soul_package/organized/knowledge/original/Paper_A.pdf",
+        ".soul_package/resource_report.md",
+        "AIzaSyDUMMY1234567890ABCDEFGHIJKLMN12345.txt",
+        "Paper_A.pdf",
+        "Paper_B.pdf",
+    ]
+    cleaned = _sanitize_display_sources(noisy)
+    assert cleaned == ["Paper_A.pdf", "Paper_B.pdf"]
+
+    cites = _sanitize_display_citations(
+        [
+            ".soul_package/knowledge/converted/Paper_A.md",
+            "AIzaSyDUMMY1234567890ABCDEFGHIJKLMN12345.txt",
+        ]
+    )
+    assert cites == ["Paper_A.md"]
+

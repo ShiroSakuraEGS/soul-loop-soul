@@ -24,6 +24,9 @@ IGNORED_DIR_NAMES = {
     ".ruff_cache",
     ".idea",
     ".vscode",
+    ".soul_package",
+    ".soul_runtime",
+    "soul_output",
 }
 
 # 常見純文字與結構化文件副檔名對應的標準格式名稱

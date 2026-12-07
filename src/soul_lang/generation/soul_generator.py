@@ -23,6 +23,7 @@ from soul_lang.entities.schemas import (
 from soul_lang.interpretation.analyzers import load_safe_texts
 from soul_lang.interpretation.models import InterpretationResult
 from soul_lang.interpretation.persona_synthesizer import synthesize_persona_for_folder
+from soul_lang.security.secrets import contains_secrets
 
 
 class SoulGenerator:
@@ -39,6 +40,8 @@ class SoulGenerator:
             r.relative_path
             for r in inventory.resources
             if r.category in (ResourceCategory.KNOWLEDGE, ResourceCategory.CHARACTER, ResourceCategory.SYSTEM_PROMPT)
+            and not r.has_secrets
+            and not contains_secrets(r.file_name)
         ]
 
         entity_id = f"soul_{uuid.uuid5(uuid.NAMESPACE_URL, f'{inventory.root_path}:{interpretation.candidate_name}').hex[:8]}"

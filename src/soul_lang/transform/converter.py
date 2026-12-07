@@ -22,7 +22,7 @@ from bs4 import BeautifulSoup
 from soul_lang.discovery.file_detector import inspect_file, scan_directory
 from soul_lang.errors import SoulError, SoulErrorCode
 from soul_lang.security.permissions import PermissionPolicy
-from soul_lang.security.secrets import redact_secrets
+from soul_lang.security.secrets import contains_secrets, redact_secrets
 from soul_lang.transform.models import ConversionRecord, ConversionSummary
 
 # 第一階段支援直接轉換為 AI-Readable Markdown 的格式集合
@@ -304,6 +304,11 @@ class DataTransformationEngine:
         skipped = 0
 
         for file_path in target_files:
+            # 安全防線：若檔名本身即為明文 API Key（如 AIzaSy...txt），絕不複製或轉入知識庫
+            if contains_secrets(file_path.name):
+                skipped += 1
+                continue
+
             info = inspect_file(file_path, base_root)
             rel_path = Path(info.relative_path)
 

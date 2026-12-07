@@ -27,7 +27,81 @@ from soul_lang.language.evolution import upgrade_souls_project
 from soul_lang.language.transpiler import transpile_souls
 from soul_lang.models_engine.registry import ModelRegistry
 from soul_lang.runtime.entity_runtime import SoulEntityRuntime
-from soul_lang.security.secrets import DetectedApiKey, auto_discover_and_bind_api_keys
+from soul_lang.security.secrets import DetectedApiKey, auto_discover_and_bind_api_keys, contains_secrets
+
+
+_INTERNAL_PREFIXES = (
+    ".soul_package/",
+    ".soul_runtime/",
+    "soul_output/",
+)
+_INTERNAL_FILENAMES = {
+    "resource_report.md",
+    "knowledge_index.md",
+    "document_index.md",
+    "entity.json",
+    "entity.manifest.json",
+    "user_override.json",
+}
+
+
+def _strip_dot_slash(path_str: str) -> str:
+    """僅移除開頭的 `./`，保留 `.soul_package/` 等隱藏資料夾前導點。"""
+    norm = str(path_str).replace("\\", "/")
+    while norm.startswith("./"):
+        norm = norm[2:]
+    return norm
+
+
+def _sanitize_display_sources(sources: list[str]) -> list[str]:
+    """淨化顯示於 Web Studio 的知識來源：剔除 `.soul_package/` 內部重複檔與含明文金鑰之檔名。"""
+    cleaned: list[str] = []
+    fallback_converted: list[str] = []
+    seen: set[str] = set()
+
+    for raw in sources:
+        norm = _strip_dot_slash(raw)
+        low = norm.lower()
+        name = Path(norm).name
+        name_low = name.lower()
+
+        # 絕不暴露任何檔名含 API Key、.env 或 .redacted 的憑證檔案
+        if contains_secrets(norm) or contains_secrets(name) or name_low.startswith(".env") or ".redacted." in name_low:
+            continue
+        if name_low in _INTERNAL_FILENAMES:
+            continue
+
+        if any(low.startswith(pref) or f"/{pref}" in low for pref in _INTERNAL_PREFIXES):
+            # 僅作舊封裝全數為內部路徑時的最後備援（取乾淨檔名）
+            if "/knowledge/converted/" in low or "/knowledge/original/" in low:
+                if name not in fallback_converted:
+                    fallback_converted.append(name)
+            continue
+
+        if norm not in seen:
+            seen.add(norm)
+            cleaned.append(norm)
+
+    if cleaned:
+        return cleaned
+    return fallback_converted
+
+
+def _sanitize_display_citations(citations: list[str]) -> list[str]:
+    """淨化對話引用標籤：去除內部前綴並濾除任何含金鑰之檔名。"""
+    result: list[str] = []
+    seen: set[str] = set()
+    for raw in citations:
+        norm = _strip_dot_slash(raw)
+        low = norm.lower()
+        name = Path(norm).name
+        if contains_secrets(norm) or contains_secrets(name) or ".redacted." in name.lower():
+            continue
+        display = name if any(low.startswith(p) or f"/{p}" in low for p in _INTERNAL_PREFIXES) else norm
+        if display and display not in seen:
+            seen.add(display)
+            result.append(display)
+    return result
 
 
 def resolve_package_dir(target: str | Path) -> Path:
@@ -104,14 +178,15 @@ _WEB_UI_HTML = """<!DOCTYPE html>
 
     /* 側邊科幻製圖控制台 */
     .sidebar {
-      width: 344px;
-      background: rgba(255, 255, 255, 0.92);
+      width: 316px;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(8px);
       border-right: 1.5px solid var(--line);
       display: flex;
       flex-direction: column;
-      padding: 18px 16px;
-      gap: 14px;
+      padding: 14px;
+      gap: 12px;
       overflow-y: auto;
     }
     .sidebar::-webkit-scrollbar, .messages::-webkit-scrollbar, .source-list::-webkit-scrollbar {
@@ -121,38 +196,31 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       background: rgba(10, 13, 20, 0.25);
     }
 
-    /* 品牌星徽 + 旋轉純黑幾何降靈核心 */
+    /* 緊湊橫向角色名片（釋放垂直空間讓知識庫成為視覺主角） */
     .hero-core {
       position: relative;
       background: #ffffff;
       border: 1.5px solid var(--line);
       border-radius: 4px;
-      padding: 16px 14px;
-      text-align: center;
+      padding: 12px 12px 10px;
       box-shadow: 3px 3px 0 #0a0d14;
     }
-    .hero-core::before, .hero-core::after {
-      content: "+";
-      position: absolute;
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--ink);
-      line-height: 1;
+    .hero-top {
+      display: flex;
+      align-items: center;
+      gap: 11px;
     }
-    .hero-core::before { top: 6px; left: 8px; }
-    .hero-core::after { top: 6px; right: 8px; }
     .sigil-wrap {
-      width: 88px;
-      height: 88px;
-      margin: 0 auto 10px;
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
       position: relative;
       display: grid;
       place-items: center;
     }
     .sigil-svg {
-      width: 88px;
-      height: 88px;
+      width: 48px;
+      height: 48px;
     }
     .ring-cw { transform-origin: 50px 50px; animation: spinCW 20s linear infinite; }
     .ring-ccw { transform-origin: 50px 50px; animation: spinCCW 13s linear infinite; }
@@ -160,45 +228,55 @@ _WEB_UI_HTML = """<!DOCTYPE html>
     .thinking .ring-ccw { animation-duration: 2s; }
     .core-gem { transform-origin: 50px 50px; animation: pulseGem 2.6s ease-in-out infinite; }
     @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-    @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes spinCCW { from { transform: rotate(0deg); } to { transform: rotate(0deg); } }
     @keyframes pulseGem {
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.12); }
     }
 
+    .hero-info {
+      min-width: 0;
+      flex: 1;
+    }
     .brand-title {
       font-family: var(--mono);
-      font-size: 11px;
-      letter-spacing: 2.2px;
+      font-size: 9.5px;
+      letter-spacing: 1.8px;
       font-weight: 800;
-      color: var(--ink);
-      margin-bottom: 4px;
+      color: var(--muted);
+      margin-bottom: 2px;
     }
     .entity-name {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 800;
       color: var(--ink);
-      word-break: break-word;
-      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 2px;
     }
     .entity-role {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--muted);
-      margin-bottom: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .tags {
       display: flex;
       flex-wrap: wrap;
-      justify-content: center;
-      gap: 6px;
+      gap: 5px;
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--line-soft);
     }
     .tag {
       font-family: var(--mono);
-      font-size: 11px;
-      padding: 2px 8px;
+      font-size: 10.5px;
+      padding: 2px 7px;
       border-radius: 2px;
       background: var(--surface);
-      border: 1px solid var(--line);
+      border: 1px solid var(--line-soft);
       color: var(--ink);
       font-weight: 600;
     }
@@ -321,22 +399,27 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       box-shadow: 2px 2px 0 #0a0d14;
     }
 
-    /* 知識索引來源（純黑線框可點擊項） */
+    /* 知識索引來源（主角級寬敞單行檔名清單） */
+    .source-card {
+      flex: 1;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+    }
     .source-list {
       list-style: none;
       padding: 0;
       margin: 0;
-      max-height: 190px;
+      flex: 1;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
     }
     .source-item {
-      font-family: var(--mono);
-      font-size: 11.5px;
-      padding: 6px 9px;
-      border-radius: 2px;
+      font-size: 12px;
+      padding: 7px 9px;
+      border-radius: 3px;
       background: var(--surface);
       border: 1px solid var(--line-soft);
       color: var(--ink);
@@ -344,8 +427,8 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       transition: all 0.14s ease;
       display: flex;
       align-items: center;
-      gap: 7px;
-      word-break: break-all;
+      gap: 8px;
+      min-width: 0;
     }
     .source-item:hover {
       border-color: var(--line);
@@ -353,7 +436,71 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       color: #ffffff;
       transform: translateX(2px);
     }
-    .source-item span.glyph { font-size: 10px; }
+    .source-ext {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 5px;
+      border-radius: 2px;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      color: var(--ink);
+      flex-shrink: 0;
+      text-transform: uppercase;
+    }
+    .source-name {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+    .source-arrow {
+      font-family: var(--mono);
+      font-size: 11px;
+      opacity: 0.45;
+      flex-shrink: 0;
+    }
+    .source-item:hover .source-arrow { opacity: 1; }
+    .source-empty {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 12px 6px;
+      text-align: center;
+      border: 1px dashed var(--line-soft);
+      border-radius: 3px;
+    }
+    .sys-details summary {
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: var(--ink);
+    }
+    .sys-details summary::-webkit-details-marker { display: none; }
+    .sys-details[open] summary {
+      margin-bottom: 9px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+    .drawer-btn {
+      display: none;
+      background: #ffffff;
+      color: var(--ink);
+      border: 1.5px solid var(--line);
+      border-radius: 2px;
+      padding: 5px 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
 
     /* 主對話工作區 */
     .main {
@@ -412,27 +559,30 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       box-shadow: 3px 3px 0 rgba(10, 13, 20, 0.35);
     }
 
-    /* 訊息流 */
+    /* 訊息流（置中舒適閱讀寬度） */
     .messages {
       flex: 1;
       overflow-y: auto;
-      padding: 24px 28px;
+      padding: 22px 28px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
     .msg-row {
       display: flex;
-      gap: 12px;
-      max-width: 84%;
+      gap: 11px;
+      width: 100%;
+      max-width: 840px;
+      margin-left: auto;
+      margin-right: auto;
       animation: msgIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .msg-row.user {
-      align-self: flex-end;
+      justify-content: flex-end;
       flex-direction: row-reverse;
     }
     .msg-row.bot {
-      align-self: flex-start;
+      justify-content: flex-start;
     }
     @keyframes msgIn {
       from { opacity: 0; transform: translateY(8px); }
@@ -546,81 +696,104 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       40% { transform: scale(1.2); opacity: 1; }
     }
 
-    /* 快捷指令列 */
+    /* 快捷指令列（單行精簡膠囊） */
     .quick-prompts {
-      padding: 0 28px 10px;
+      max-width: 896px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 28px 8px;
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 7px;
+      scrollbar-width: none;
     }
+    .quick-prompts::-webkit-scrollbar { display: none; }
     .chip {
+      flex-shrink: 0;
       background: #ffffff;
       color: var(--ink);
-      border: 1px solid var(--line);
+      border: 1px solid var(--line-soft);
       border-radius: 2px;
-      padding: 5px 12px;
+      padding: 4px 10px;
       font-family: var(--mono);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
-      box-shadow: 2px 2px 0 rgba(10, 13, 20, 0.14);
       transition: all 0.14s ease;
     }
     .chip:hover {
+      border-color: var(--line);
       background: #0a0d14;
       color: #ffffff;
-      transform: translate(-1px, -1px);
-      box-shadow: 3px 3px 0 rgba(10, 13, 20, 0.3);
     }
 
-    /* 底部輸入艙 */
+    /* 一體成型底部輸入艙（輸入區＋下方工具列同框呈現） */
     .composer-wrap {
-      padding: 12px 28px 20px;
+      padding: 8px 28px 18px;
       background: rgba(255, 255, 255, 0.94);
-      border-top: 1.5px solid var(--line);
+      border-top: 1px solid var(--line-soft);
     }
-    .composer {
-      display: flex;
-      gap: 10px;
-      align-items: flex-end;
+    .composer-card {
+      max-width: 840px;
+      margin: 0 auto;
       background: #ffffff;
       border: 1.5px solid var(--line);
       border-radius: 4px;
-      padding: 8px 10px 8px 14px;
       box-shadow: 3px 3px 0 #0a0d14;
+      overflow: hidden;
+    }
+    .composer {
+      display: flex;
+      flex-direction: column;
     }
     .composer textarea {
-      flex: 1;
+      width: 100%;
       resize: none;
-      min-height: 36px;
+      min-height: 44px;
       max-height: 140px;
       background: transparent;
       color: var(--ink);
       border: none;
-      padding: 6px 0;
+      padding: 11px 14px 6px;
       font-size: 14px;
       font-family: inherit;
       outline: none;
       line-height: 1.5;
+    }
+    .composer-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px 8px 12px;
+      background: var(--surface);
+      border-top: 1px dashed var(--line-soft);
+    }
+    .composer-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
     }
     .send-btn {
       background: #0a0d14;
       color: #ffffff;
       border: 1.5px solid #0a0d14;
       border-radius: 2px;
-      padding: 10px 20px;
+      padding: 7px 16px;
       font-family: var(--mono);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 800;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.5px;
       cursor: pointer;
-      min-width: 96px;
       transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
     .send-btn:hover:not(:disabled) {
       background: #1e293b;
       transform: translate(-1px, -1px);
-      box-shadow: 3px 3px 0 rgba(10, 13, 20, 0.3);
+      box-shadow: 2px 2px 0 rgba(10, 13, 20, 0.3);
     }
     .send-btn:disabled {
       opacity: 0.4;
@@ -817,10 +990,20 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       white-space: pre-wrap;
     }
 
-    @media (max-width: 860px) {
-      .sidebar { display: none; }
+    @media (max-width: 920px) {
+      .drawer-btn { display: inline-flex; align-items: center; gap: 5px; }
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 30;
+        transform: translateX(-105%);
+        transition: transform 0.2s ease;
+        box-shadow: 6px 0 24px rgba(10, 13, 20, 0.18);
+      }
+      .sidebar.open { transform: translateX(0); }
       .messages, .quick-prompts, .composer-wrap { padding-left: 14px; padding-right: 14px; }
-      .msg-row { max-width: 95%; }
       .artifact-iframe { height: 320px; }
     }
   </style>
@@ -831,31 +1014,34 @@ _WEB_UI_HTML = """<!DOCTYPE html>
   <div class="scanlines"></div>
 
   <div class="shell">
-    <aside class="sidebar">
+    <aside class="sidebar" id="sidebar">
       <div class="hero-core" id="heroCore">
-        <div class="sigil-wrap">
-          <svg class="sigil-svg" viewBox="0 0 100 100" fill="none">
-            <g class="ring-cw">
-              <circle cx="50" cy="50" r="44" stroke="#0A0D14" stroke-width="1.5" stroke-dasharray="10 5 2 5" />
-              <circle cx="50" cy="6" r="2.2" fill="#0A0D14" />
-              <circle cx="50" cy="94" r="2.2" fill="#0A0D14" />
-              <circle cx="6" cy="50" r="2.2" fill="#0A0D14" />
-              <circle cx="94" cy="50" r="2.2" fill="#0A0D14" />
-            </g>
-            <g class="ring-ccw">
-              <circle cx="50" cy="50" r="33" stroke="#0A0D14" stroke-width="1.1" stroke-dasharray="3 5" opacity="0.7" />
-              <polygon points="50,19 77,65 23,65" stroke="#0A0D14" stroke-width="1.2" opacity="0.8" />
-              <polygon points="50,81 77,35 23,35" stroke="#0A0D14" stroke-width="1" opacity="0.45" />
-            </g>
-            <g class="core-gem">
-              <polygon points="50,35 61,50 50,65 39,50" fill="#0A0D14" />
-              <circle cx="50" cy="50" r="3.6" fill="#FFFFFF" />
-            </g>
-          </svg>
+        <div class="hero-top">
+          <div class="sigil-wrap">
+            <svg class="sigil-svg" viewBox="0 0 100 100" fill="none">
+              <g class="ring-cw">
+                <circle cx="50" cy="50" r="44" stroke="#0A0D14" stroke-width="1.8" stroke-dasharray="10 5 2 5" />
+                <circle cx="50" cy="6" r="2.4" fill="#0A0D14" />
+                <circle cx="50" cy="94" r="2.4" fill="#0A0D14" />
+                <circle cx="6" cy="50" r="2.4" fill="#0A0D14" />
+                <circle cx="94" cy="50" r="2.4" fill="#0A0D14" />
+              </g>
+              <g class="ring-ccw">
+                <circle cx="50" cy="50" r="32" stroke="#0A0D14" stroke-width="1.2" stroke-dasharray="3 5" opacity="0.7" />
+                <polygon points="50,19 77,65 23,65" stroke="#0A0D14" stroke-width="1.4" opacity="0.85" />
+              </g>
+              <g class="core-gem">
+                <polygon points="50,35 61,50 50,65 39,50" fill="#0A0D14" />
+                <circle cx="50" cy="50" r="3.6" fill="#FFFFFF" />
+              </g>
+            </svg>
+          </div>
+          <div class="hero-info">
+            <div class="brand-title">✦ SOUL LOOP SOUL</div>
+            <div class="entity-name" id="entityName">自適應降靈中...</div>
+            <div class="entity-role" id="entityRole"></div>
+          </div>
         </div>
-        <div class="brand-title">✦ SOUL LOOP SOUL ✦</div>
-        <div class="entity-name" id="entityName">自適應降靈中...</div>
-        <div class="entity-role" id="entityRole"></div>
         <div class="tags" id="traitTags"></div>
       </div>
 
@@ -864,53 +1050,51 @@ _WEB_UI_HTML = """<!DOCTYPE html>
         <div id="appearanceText"></div>
       </div>
 
-      <div class="hud-card">
-        <div class="hud-card-title">
-          <span>◈ 自循環系統狀態</span>
-          <span style="color:var(--muted)">SELF-LOOP</span>
-        </div>
-        <div class="status-row">
-          <span>模型連線狀態</span>
-          <span class="badge badge-warn" id="providerBadge">偵測中</span>
-        </div>
-        <div class="auto-key-pill" id="autoKeyPill"></div>
-        <div class="status-row">
-          <span>知識片段 / 持久記憶</span>
-          <strong id="statsText">-</strong>
-        </div>
-        <label class="switch-row">
-          <span>啟用線上／本地模型推理</span>
-          <input type="checkbox" id="useModelToggle" checked />
-        </label>
-        <label style="display:block; font-size:11px; color:var(--muted); margin-top:10px;">
-          自循環記憶 Session ID
-          <input class="session-input" id="sessionInput" value="web_default" />
-        </label>
-        <div style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--line-soft);">
-          <div style="font-size:10.5px; font-weight:700; color:var(--muted); letter-spacing:0.5px;">
-            ⟡ .SOULS HARNESS 權限政策
-          </div>
-          <div class="harness-policy-grid" id="harnessPolicyGrid"></div>
-        </div>
-      </div>
-
-      <div class="hud-card" style="flex:1; min-height:130px;">
+      <div class="hud-card source-card">
         <div class="hud-card-title">
           <span>✦ 知識索引來源 (<span id="sourceCount">0</span>)</span>
           <span style="font-weight:500; color:var(--muted); font-size:10px;">點擊即提問</span>
         </div>
         <ul class="source-list" id="sourceList"></ul>
       </div>
+
+      <div class="hud-card">
+        <details class="sys-details" open>
+          <summary>
+            <span>◈ 系統狀態與權限</span>
+            <span class="badge badge-warn" id="providerBadge">偵測中</span>
+          </summary>
+          <div class="auto-key-pill" id="autoKeyPill"></div>
+          <div class="status-row">
+            <span>知識片段 / 記憶</span>
+            <strong id="statsText">-</strong>
+          </div>
+          <label class="switch-row">
+            <span>線上／本地模型推理</span>
+            <input type="checkbox" id="useModelToggle" checked />
+          </label>
+          <label style="display:block; font-size:11px; color:var(--muted); margin-top:8px;">
+            記憶 Session ID
+            <input class="session-input" id="sessionInput" value="web_default" />
+          </label>
+          <div style="margin-top:8px; padding-top:7px; border-top:1px dashed var(--line-soft);">
+            <div class="harness-policy-grid" id="harnessPolicyGrid"></div>
+          </div>
+        </details>
+      </div>
     </aside>
 
     <main class="main">
       <header class="topbar">
-        <div class="topbar-left">
-          <div class="topbar-title">
-            <span style="color:var(--ink)">✦</span>
-            <span id="topTitle">Soul Loop Soul — 自循環降靈介面</span>
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <button class="drawer-btn" id="drawerBtn" type="button">☰ 來源</button>
+          <div class="topbar-left" style="min-width:0;">
+            <div class="topbar-title">
+              <span style="color:var(--ink)">✦</span>
+              <span id="topTitle">Soul Loop Soul — 自循環降靈介面</span>
+            </div>
+            <div class="topbar-meta" id="topMeta">正在建立自適應連線...</div>
           </div>
-          <div class="topbar-meta" id="topMeta">正在建立自適應連線...</div>
         </div>
         <button class="ghost-btn" id="clearViewBtn" type="button">✦ 重設畫面</button>
       </header>
@@ -920,32 +1104,32 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       <div class="quick-prompts" id="quickPrompts">
         <button class="chip" type="button" data-q="請先幫我總覽這個資料夾所有文件的重點與關聯。">✦ 總覽所有文件重點</button>
         <button class="chip" type="button" data-q="請比較各份文件的主要目標、關鍵做法與差異。">◈ 跨文件反轉對比</button>
-        <button class="chip" type="button" data-q="請把這個工作區的核心資料做成一個清晰的互動式 HTML 資訊儀表板。 " data-vibe="1">◇ Vibe 互動網頁簡報</button>
+        <button class="chip" type="button" data-q="請把這個工作區的核心資料做成一個清晰的互動式 HTML 資訊儀表板。" data-vibe="1">◇ Vibe 互動網頁簡報</button>
         <button class="chip" type="button" data-q="如果我是評審或決策者，最應該追問哪三個關鍵問題？">⟡ 模擬關鍵追問</button>
       </div>
 
       <div class="composer-wrap">
-        <div class="harness-bar" id="harnessBar">
-          <div class="souls-mode-badge" id="soulsModeBadge" title="行為模式直接遵循 .souls 定義">
-            ✦ .souls 模式載入中...
-          </div>
-          <div class="harness-toggles">
-            <label class="harness-toggle" id="vibeHtmlLabel" title="本次回覆啟用 Vibe Coding HTML 並內嵌沙盒預覽">
-              <input type="checkbox" id="useVibeHtmlToggle" />
-              <span>◇ Vibe HTML 預覽</span>
-              <span class="harness-lock-tag" id="vibeLockTag" style="display:none">.souls 關閉</span>
-            </label>
-            <label class="harness-toggle" id="imageGenLabel" title="本次回覆透過 Flux / Pollinations.ai 生成視覺圖像">
-              <input type="checkbox" id="useImageGenToggle" />
-              <span>◈ Flux / Pollinations 生圖</span>
-              <span class="harness-lock-tag" id="imageLockTag" style="display:none">.souls 關閉</span>
-            </label>
-          </div>
+        <div class="composer-card">
+          <form class="composer" id="chatForm">
+            <textarea id="msgInput" placeholder="輸入提問或指令（Enter 送出，Shift+Enter 換行）..." rows="2"></textarea>
+            <div class="composer-footer">
+              <div class="composer-tools">
+                <span class="souls-mode-badge" id="soulsModeBadge" title="行為模式直接遵循 .souls 定義">✦ .souls 載入中...</span>
+                <label class="harness-toggle" id="vibeHtmlLabel" title="本次回覆啟用 Vibe Coding HTML 並內嵌沙盒預覽">
+                  <input type="checkbox" id="useVibeHtmlToggle" />
+                  <span>◇ Vibe HTML 預覽</span>
+                  <span class="harness-lock-tag" id="vibeLockTag" style="display:none">.souls 關閉</span>
+                </label>
+                <label class="harness-toggle" id="imageGenLabel" title="本次回覆透過 Flux / Pollinations.ai 生成視覺圖像">
+                  <input type="checkbox" id="useImageGenToggle" />
+                  <span>◈ Flux / Pollinations 生圖</span>
+                  <span class="harness-lock-tag" id="imageLockTag" style="display:none">.souls 關閉</span>
+                </label>
+              </div>
+              <button class="send-btn" id="sendBtn" type="submit">✦ 召喚回應</button>
+            </div>
+          </form>
         </div>
-        <form class="composer" id="chatForm">
-          <textarea id="msgInput" placeholder="輸入提問或指令（Enter 送出，Shift+Enter 換行）..." rows="1"></textarea>
-          <button class="send-btn" id="sendBtn" type="submit">✦ 召喚回應</button>
-        </form>
       </div>
     </main>
   </div>
@@ -1320,16 +1504,25 @@ _WEB_UI_HTML = """<!DOCTYPE html>
         document.getElementById('sourceCount').textContent = String(sources.length);
         const listEl = document.getElementById('sourceList');
         listEl.innerHTML = '';
-        sources.forEach(s => {
-          const li = document.createElement('li');
-          li.className = 'source-item';
-          li.innerHTML = `<span class="glyph">◈</span><span>${escapeHtml(s)}</span>`;
-          li.addEventListener('click', () => {
-            msgInput.value = `請幫我整理「${s}」的核心重點、亮點與可能被挑戰的問題。`;
-            msgInput.focus();
+        if (sources.length === 0) {
+          listEl.innerHTML = '<li class="source-empty">尚未索引外部知識文件</li>';
+        } else {
+          sources.forEach(s => {
+            const li = document.createElement('li');
+            li.className = 'source-item';
+            li.title = s;
+            const cleanName = s.split('/').pop() || s;
+            const dotIdx = cleanName.lastIndexOf('.');
+            const ext = dotIdx > 0 ? cleanName.slice(dotIdx + 1, dotIdx + 5).toUpperCase() : 'DOC';
+            li.innerHTML = `<span class="source-ext">${escapeHtml(ext)}</span><span class="source-name">${escapeHtml(cleanName)}</span><span class="source-arrow">↗</span>`;
+            li.addEventListener('click', () => {
+              msgInput.value = `請幫我整理「${cleanName}」的核心重點、亮點與可能被挑戰的問題。`;
+              document.getElementById('sidebar').classList.remove('open');
+              msgInput.focus();
+            });
+            listEl.appendChild(li);
           });
-          listEl.appendChild(li);
-        });
+        }
 
         appendMessage(
           'bot',
@@ -1403,6 +1596,12 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       messagesEl.innerHTML = '';
     });
 
+    const drawerBtn = document.getElementById('drawerBtn');
+    const sidebarEl = document.getElementById('sidebar');
+    if (drawerBtn && sidebarEl) {
+      drawerBtn.addEventListener('click', () => sidebarEl.classList.toggle('open'));
+    }
+
     loadStatus();
   </script>
 </body>
@@ -1454,7 +1653,7 @@ def create_soul_web_app(
                 "generated_system_prompt": runtime.entity.identity.generated_system_prompt,
                 "traits": runtime.entity.identity.personality.traits,
                 "speaking_style": runtime.entity.identity.personality.speaking_style,
-                "knowledge_sources": runtime.entity.knowledge.sources,
+                "knowledge_sources": _sanitize_display_sources(runtime.entity.knowledge.sources),
                 "knowledge_chunks": len(runtime.knowledge.chunks),
                 "memory_stats": runtime.memory.stats(),
                 "turn_count": runtime.turn_count,
@@ -1472,7 +1671,11 @@ def create_soul_web_app(
                     {
                         "provider": k.provider,
                         "env_var": k.env_var,
-                        "source_file": Path(k.source_file).name,
+                        "source_file": (
+                            "[已遮蔽金鑰檔案]"
+                            if contains_secrets(Path(k.source_file).name)
+                            else Path(k.source_file).name
+                        ),
                         "masked_preview": k.masked_preview,
                     }
                     for k in detected_keys
@@ -1507,7 +1710,9 @@ def create_soul_web_app(
                 behavior_mode=None,
             )
         )
-        return JSONResponse(turn.model_dump(mode="json"))
+        turn_payload = turn.model_dump(mode="json")
+        turn_payload["citations"] = _sanitize_display_citations(turn_payload.get("citations") or [])
+        return JSONResponse(turn_payload)
 
     async def api_artifact(request: Request) -> Response:
         artifact_id = str(request.path_params.get("artifact_id") or "").strip()

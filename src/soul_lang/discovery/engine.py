@@ -65,8 +65,11 @@ class DiscoveryEngine:
             # 第二層：Pattern 規則特徵識別
             pattern_res = identify_by_patterns(info)
 
-            # 安全稽核：Secret 偵測與 Prompt Injection 掃描
+            # 安全稽核：同時掃描檔案內容與檔名本身的 Secret 偵測（防止使用者以 API Key 命名檔案而外洩）
             secret_findings = detect_secrets(info.text_preview) if info.is_text else []
+            name_secret_findings = detect_secrets(info.path.name)
+            if name_secret_findings:
+                secret_findings = [*secret_findings, *name_secret_findings]
             injection_report = (
                 inspect_untrusted_text(info.relative_path, info.text_preview)
                 if info.is_text
