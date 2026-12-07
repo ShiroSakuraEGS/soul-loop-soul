@@ -379,3 +379,51 @@ def test_web_studio_transpile_and_upgrade_endpoints(tmp_path: Path) -> None:
     u_results = u_resp.json()["results"]
     assert len(u_results) >= 1
     assert u_results[0]["to_version"] == "3.0.0"
+
+
+def test_elvish_encryption_does_not_affect_web_studio(tmp_path: Path) -> None:
+    """當專案 main.souls 已以精靈語加密封印時，Web Studio 必須 100% 正常啟動並保留原本 .souls 設定。"""
+    ws = tmp_path / "sealed_web_ws"
+    ws.mkdir()
+    (ws / "law.md").write_text("# 比較法筆記\n本文件記錄比較法核心條文與架構。\n", encoding="utf-8")
+
+    # 建立代理型專案並將其 main.souls 升級且加密封印（模擬 soul upgrade ... --to elvish --key "SakuraEGS"）
+    created = adaptive_create_soul(ws, entity_type="agent", syntax_mode="zh")
+    upgrade_souls_project(ws, target_dialect="elvish", key="SakuraEGS", dry_run=False)
+
+    # 確認磁碟上 main.souls 已經是精靈語加密封印
+    assert is_sealed_elvish((ws / "main.souls").read_text(encoding="utf-8"))
+
+    # 直接以該加密專案資料夾啟動 Web Studio（不傳任何解密金鑰！）
+    app, rt, _ = create_soul_web_app(
+        ws,
+        probe_local_models=False,
+        default_use_model=False,
+        auto_discover_api=False,
+    )
+    assert rt.souls_sealed is True
+    client = TestClient(app)
+
+    # 1. GET / 與 GET /api/status 皆正常回傳 200，且完整保留原本 .souls 的代理型模式與 Harness 權限
+    assert client.get("/").status_code == 200
+    st = client.get("/api/status")
+    assert st.status_code == 200
+    st_data = st.json()
+    assert st_data["souls_sealed"] is True
+    assert st_data["default_behavior_mode"] == "agent"
+    assert st_data["harness"]["vibe_html"] is True
+
+    # 2. POST /api/chat 與 Vibe HTML 預覽端點完全不受加密影響
+    chat_resp = client.post(
+        "/api/chat",
+        json={"message": "整理比較法筆記重點", "use_model": False, "use_vibe_html": True},
+    )
+    assert chat_resp.status_code == 200
+    chat_data = chat_resp.json()
+    assert chat_data["behavior_mode"] == "agent"
+    assert len(chat_data["artifacts"]) == 1
+    assert chat_data["artifacts"][0]["status"] == "ready"
+    art_resp = client.get(chat_data["artifacts"][0]["preview_url"])
+    assert art_resp.status_code == 200
+    assert "<!DOCTYPE html>" in art_resp.text
+

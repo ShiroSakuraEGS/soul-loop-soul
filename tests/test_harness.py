@@ -246,7 +246,13 @@ def test_web_studio_vibe_html_preview_and_artifact_security(tmp_path: Path) -> N
     )
     client = TestClient(app)
 
-    # 1. /api/status 回傳 harness 設定與預設行為模式
+    # 1. GET / 不應包含手動模式切換按鈕，/api/status 回傳 harness 設定與預設行為模式
+    html_page = client.get("/")
+    assert html_page.status_code == 200
+    assert 'id="modeCharBtn"' not in html_page.text
+    assert 'id="modeAgentBtn"' not in html_page.text
+    assert 'id="soulsModeBadge"' in html_page.text
+
     st = client.get("/api/status")
     assert st.status_code == 200
     st_data = st.json()
@@ -254,7 +260,7 @@ def test_web_studio_vibe_html_preview_and_artifact_security(tmp_path: Path) -> N
     assert st_data["harness"]["image_gen"] is True
     assert st_data["default_behavior_mode"] == "character"
 
-    # 2. /api/chat 同時開啟單次 Vibe HTML + Flux 生圖，並切換為代理型（嚴格依資料）
+    # 2. /api/chat 同時開啟單次 Vibe HTML + Flux 生圖；行為模式嚴格遵循原本 .souls（不被請求覆蓋）
     resp = client.post(
         "/api/chat",
         json={
@@ -267,7 +273,7 @@ def test_web_studio_vibe_html_preview_and_artifact_security(tmp_path: Path) -> N
     )
     assert resp.status_code == 200
     payload = resp.json()
-    assert payload["behavior_mode"] == "agent"
+    assert payload["behavior_mode"] == "character"
     assert len(payload["artifacts"]) == 2
 
     html_art = next(a for a in payload["artifacts"] if a["kind"] == "html")

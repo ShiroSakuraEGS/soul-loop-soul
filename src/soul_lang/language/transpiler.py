@@ -702,4 +702,37 @@ def translate_souls_file(
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(res.code, encoding="utf-8")
         written = out
+
+        # 若將專案 main.souls 轉譯或加密寫回，同步最新 harness 設定至 .soul_package/entity.json，
+        # 確保加密封印後 Web Studio 與執行期完全不受影響
+        pkg_candidate = (
+            out.parent
+            if (out.parent / "entity.json").is_file()
+            else out.parent / ".soul_package"
+        )
+        entity_file = pkg_candidate / "entity.json"
+        if entity_file.is_file():
+            try:
+                from soul_lang.entities.schemas import HarnessSpec, SoulEntity
+
+                plain_ir = compile_ir(
+                    unseal_souls_elvish(res.code, key) if res.encrypted and key else res.code,
+                    source_name=str(out),
+                )
+                harness_op = next((op for op in plain_ir.operations if isinstance(op, HarnessConfigOp)), None)
+                if harness_op is not None:
+                    ent = SoulEntity.model_validate(json.loads(entity_file.read_text(encoding="utf-8")))
+                    ent.harness = HarnessSpec(
+                        vibe_html=harness_op.vibe_html,
+                        html_preview=harness_op.html_preview,
+                        image_gen=harness_op.image_gen,
+                        image_provider=harness_op.image_provider.lower(),
+                        behavior_mode=harness_op.behavior_mode.lower(),
+                    )
+                    entity_file.write_text(
+                        json.dumps(ent.model_dump(mode="json"), ensure_ascii=False, indent=2),
+                        encoding="utf-8",
+                    )
+            except Exception:
+                pass
     return res, written

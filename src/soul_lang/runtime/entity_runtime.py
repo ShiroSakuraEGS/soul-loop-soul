@@ -21,6 +21,7 @@ from soul_lang.entities.prompt_renderer import render_system_prompt
 from soul_lang.entities.schemas import EntityManifest, HarnessSpec, SoulEntity
 from soul_lang.errors import SoulError, SoulErrorCode
 from soul_lang.harness.manager import SoulHarnessManager
+from soul_lang.language.elvish import is_sealed_elvish
 from soul_lang.language.ir import HarnessConfigOp
 from soul_lang.language.parser import compile_file
 from soul_lang.memory.manager import MemoryManager
@@ -61,6 +62,7 @@ class SoulEntityRuntime:
         memory_manager: MemoryManager,
         model_registry: ModelRegistry | None = None,
         probe_local_models: bool = False,
+        souls_sealed: bool = False,
     ) -> None:
         self.entity = entity
         self.manifest = manifest
@@ -69,6 +71,7 @@ class SoulEntityRuntime:
         self.memory = memory_manager
         self.model_registry = model_registry or ModelRegistry(secret_manager=SecretManager())
         self.probe_local_models = probe_local_models
+        self.souls_sealed = souls_sealed
         self.harness = SoulHarnessManager(
             self.package_dir,
             secret_manager=self.model_registry.secret_manager,
@@ -107,20 +110,26 @@ class SoulEntityRuntime:
         entity = SoulEntity.model_validate(json.loads(entity_file.read_text(encoding="utf-8")))
         manifest = EntityManifest.model_validate(json.loads(manifest_file.read_text(encoding="utf-8")))
 
-        # 若 `.souls` 中有明確宣告 HARNESS / 能力擴展 開關，以 `.souls` 為準即時同步（支援直接修改 .souls 開放或關閉）
+        # 若 `.souls` 為明文且有明確宣告 HARNESS / 能力擴展，以 `.souls` 為準即時同步；
+        # 若 `.souls` 已加密封印（Elvish Rune Seal），直接無縫沿用 entity.json 內已同步的設定，絕不影響執行與 Web 啟動。
+        souls_sealed = False
         for candidate_souls in (pkg.parent / "main.souls", pkg / "main.souls"):
             if candidate_souls.is_file():
                 try:
-                    ir = compile_file(candidate_souls)
-                    for op in ir.operations:
-                        if isinstance(op, HarnessConfigOp):
-                            entity.harness = HarnessSpec(
-                                vibe_html=op.vibe_html,
-                                html_preview=op.html_preview,
-                                image_gen=op.image_gen,
-                                image_provider=op.image_provider.lower(),
-                                behavior_mode=op.behavior_mode.lower(),
-                            )
+                    raw_souls = candidate_souls.read_text(encoding="utf-8")
+                    if is_sealed_elvish(raw_souls):
+                        souls_sealed = True
+                    else:
+                        ir = compile_file(candidate_souls)
+                        for op in ir.operations:
+                            if isinstance(op, HarnessConfigOp):
+                                entity.harness = HarnessSpec(
+                                    vibe_html=op.vibe_html,
+                                    html_preview=op.html_preview,
+                                    image_gen=op.image_gen,
+                                    image_provider=op.image_provider.lower(),
+                                    behavior_mode=op.behavior_mode.lower(),
+                                )
                 except Exception:
                     pass
                 break
@@ -151,6 +160,7 @@ class SoulEntityRuntime:
             memory_manager=memory_manager,
             model_registry=model_registry,
             probe_local_models=probe_local_models,
+            souls_sealed=souls_sealed,
         )
 
     def _persist_state(self) -> None:

@@ -641,29 +641,18 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       border-radius: 3px;
       font-size: 11.5px;
     }
-    .mode-switch {
+    .souls-mode-badge {
       display: inline-flex;
-      border: 1.5px solid var(--line);
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border: 1px solid var(--line);
       border-radius: 2px;
-      overflow: hidden;
       background: #ffffff;
-    }
-    .mode-btn {
-      border: none;
-      background: transparent;
-      color: var(--ink-2);
-      padding: 5px 10px;
-      font-size: 11.5px;
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 11px;
       font-weight: 700;
-      cursor: pointer;
-      transition: background 0.14s ease, color 0.14s ease;
-    }
-    .mode-btn + .mode-btn {
-      border-left: 1px solid var(--line);
-    }
-    .mode-btn.active {
-      background: #0a0d14;
-      color: #ffffff;
     }
     .harness-toggles {
       display: flex;
@@ -937,9 +926,8 @@ _WEB_UI_HTML = """<!DOCTYPE html>
 
       <div class="composer-wrap">
         <div class="harness-bar" id="harnessBar">
-          <div class="mode-switch" role="group" aria-label="回覆風格模式切換">
-            <button type="button" class="mode-btn active" id="modeCharBtn" data-mode="character">✦ 角色型 · 有個性</button>
-            <button type="button" class="mode-btn" id="modeAgentBtn" data-mode="agent">◈ 代理型 · 嚴格依資料</button>
+          <div class="souls-mode-badge" id="soulsModeBadge" title="行為模式直接遵循 .souls 定義">
+            ✦ .souls 模式載入中...
           </div>
           <div class="harness-toggles">
             <label class="harness-toggle" id="vibeHtmlLabel" title="本次回覆啟用 Vibe Coding HTML 並內嵌沙盒預覽">
@@ -1043,8 +1031,7 @@ _WEB_UI_HTML = """<!DOCTYPE html>
     const useModelToggle = document.getElementById('useModelToggle');
     const sessionInput = document.getElementById('sessionInput');
     const heroCore = document.getElementById('heroCore');
-    const modeCharBtn = document.getElementById('modeCharBtn');
-    const modeAgentBtn = document.getElementById('modeAgentBtn');
+    const soulsModeBadge = document.getElementById('soulsModeBadge');
     const useVibeHtmlToggle = document.getElementById('useVibeHtmlToggle');
     const useImageGenToggle = document.getElementById('useImageGenToggle');
     const vibeHtmlLabel = document.getElementById('vibeHtmlLabel');
@@ -1052,17 +1039,7 @@ _WEB_UI_HTML = """<!DOCTYPE html>
     const vibeLockTag = document.getElementById('vibeLockTag');
     const imageLockTag = document.getElementById('imageLockTag');
 
-    let selectedBehaviorMode = 'character';
-    let soulsHarnessPolicy = { vibe_html: true, html_preview: true, image_gen: true, image_provider: 'flux' };
-
-    function setBehaviorMode(mode) {
-      selectedBehaviorMode = mode === 'agent' ? 'agent' : 'character';
-      modeCharBtn.classList.toggle('active', selectedBehaviorMode === 'character');
-      modeAgentBtn.classList.toggle('active', selectedBehaviorMode === 'agent');
-    }
-
-    modeCharBtn.addEventListener('click', () => setBehaviorMode('character'));
-    modeAgentBtn.addEventListener('click', () => setBehaviorMode('agent'));
+    let soulsHarnessPolicy = { vibe_html: true, html_preview: true, image_gen: true, image_provider: 'pollinations' };
 
     function renderArtifactCard(art) {
       const card = document.createElement('div');
@@ -1306,9 +1283,14 @@ _WEB_UI_HTML = """<!DOCTYPE html>
 
         useModelToggle.checked = Boolean(data.default_use_model && data.active_provider);
 
-        // 同步 .souls 的 Harness 開放政策與預設模式
+        // 同步 .souls 的 Harness 開放政策與鎖定模式（不於 Web 手動覆蓋 .souls 模式）
         soulsHarnessPolicy = data.harness || soulsHarnessPolicy;
-        setBehaviorMode(data.default_behavior_mode || 'character');
+        const resolvedMode = data.default_behavior_mode === 'agent' ? 'agent' : 'character';
+        const modeText = resolvedMode === 'agent' ? '◈ .souls：代理型（嚴格依資料）' : '✦ .souls：角色型';
+        const sealSuffix = data.souls_sealed ? ' ｜ ✧ 精靈語加密' : '';
+        if (soulsModeBadge) {
+          soulsModeBadge.textContent = modeText + sealSuffix;
+        }
 
         const vibeOpen = Boolean(soulsHarnessPolicy.vibe_html);
         useVibeHtmlToggle.disabled = !vibeOpen;
@@ -1377,7 +1359,6 @@ _WEB_UI_HTML = """<!DOCTYPE html>
             use_model: useModelToggle.checked,
             use_vibe_html: !useVibeHtmlToggle.disabled && useVibeHtmlToggle.checked,
             use_image_gen: !useImageGenToggle.disabled && useImageGenToggle.checked,
-            behavior_mode: selectedBehaviorMode,
           }),
         });
         const data = await res.json();
@@ -1482,6 +1463,7 @@ def create_soul_web_app(
                 "default_use_model": default_use_model,
                 "harness": runtime.entity.harness.model_dump(),
                 "default_behavior_mode": SoulHarnessManager.resolve_behavior_mode(runtime.entity),
+                "souls_sealed": bool(getattr(runtime, "souls_sealed", False)),
                 "providers": [
                     {"provider": p.provider, "available": p.available, "detail": p.detail}
                     for p in providers
@@ -1512,9 +1494,8 @@ def create_soul_web_app(
         use_model = bool(body.get("use_model", default_use_model))
         use_vibe_html = bool(body.get("use_vibe_html", False))
         use_image_gen = bool(body.get("use_image_gen", False))
-        raw_mode = body.get("behavior_mode")
-        behavior_mode = str(raw_mode).strip().lower() if raw_mode else None
 
+        # 行為模式一律遵循原本 .souls / entity 設定，不於 Web 覆寫
         # 於工作執行緒執行同步 LLM／檢索與 Harness 產物流程，避免阻塞 ASGI 事件迴圈
         turn = await anyio.to_thread.run_sync(
             lambda: runtime.chat(
@@ -1523,7 +1504,7 @@ def create_soul_web_app(
                 use_model=use_model,
                 use_vibe_html=use_vibe_html,
                 use_image_gen=use_image_gen,
-                behavior_mode=behavior_mode,
+                behavior_mode=None,
             )
         )
         return JSONResponse(turn.model_dump(mode="json"))
