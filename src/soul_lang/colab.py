@@ -203,6 +203,56 @@ class ColabSoulSession:
             print(f"✦ {turn.entity_name} ({turn.model or turn.mode}):\n{turn.reply}{cite_str}")
         return turn
 
+    def launch_web(
+        self,
+        *,
+        port: int = 8000,
+        mode: str = "window",
+        height: int = 760,
+        use_model: bool = True,
+    ) -> Any:
+        """在背景啟動 Soul Web Studio（8000 埠），並於 Google Colab 自動開啟官方 HTTPS Proxy 網址或內嵌視窗。
+
+        參數：
+        - `port`: 監聽埠號（預設 8000）。
+        - `mode`: `"window"`（Colab 顯示可點擊的專屬網頁連結，點擊開新分頁）或 `"iframe"`（直接內嵌在儲存格中）。
+        """
+        import threading
+        import time
+
+        import uvicorn
+
+        from soul_lang.web_server import create_soul_web_app
+
+        web_app, _rt, _keys = create_soul_web_app(
+            self.workspace,
+            probe_local_models=False,
+            default_use_model=use_model,
+            auto_discover_api=False,
+            runtime=self.runtime,
+        )
+
+        config = uvicorn.Config(web_app, host="127.0.0.1", port=port, log_level="warning")
+        server = uvicorn.Server(config)
+        thread = threading.Thread(target=server.run, daemon=True)
+        thread.start()
+        time.sleep(0.8)
+
+        # 若位於 Google Colab，呼叫官方內建 Port Proxy（免裝 ngrok、免 Token）
+        try:
+            from google.colab import output as colab_output  # type: ignore[import-not-found]
+
+            if mode.lower() == "iframe":
+                print(f"✦ 已在 Colab 內嵌啟動 Soul Web Studio（Port {port}）")
+                colab_output.serve_kernel_port_as_iframe(port, height=height)
+            else:
+                print(f"✦ Soul Web Studio 已在背景啟動（Port {port}），請點擊下方專屬連結開啟完整網頁：")
+                colab_output.serve_kernel_port_as_window(port)
+        except ImportError:
+            print(f"✦ Soul Web Studio 已啟動：http://127.0.0.1:{port}/")
+
+        return server
+
     def launch_interactive(self, *, use_model: bool = True) -> None:
         """在 Colab / 終端機啟動連續互動對話迴圈（輸入 exit 離開）。"""
         print(f"✦ {self.name} 已降臨！（輸入 exit 結束對話）")

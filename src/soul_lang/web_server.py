@@ -1004,20 +1004,22 @@ def create_soul_web_app(
     probe_local_models: bool = True,
     default_use_model: bool = True,
     auto_discover_api: bool = True,
+    runtime: SoulEntityRuntime | None = None,
 ) -> tuple[Starlette, SoulEntityRuntime, list[DetectedApiKey]]:
     """建立可執行的 Starlette Web App、SoulEntityRuntime 與自動偵測的遮蔽版金鑰摘要。"""
-    pkg_dir = resolve_package_dir(target)
     detected_keys: list[DetectedApiKey] = []
-    model_registry: ModelRegistry | None = None
-    if auto_discover_api:
-        sm, detected_keys = auto_discover_and_bind_api_keys(pkg_dir)
-        model_registry = ModelRegistry(secret_manager=sm)
+    if runtime is None:
+        pkg_dir = resolve_package_dir(target)
+        model_registry: ModelRegistry | None = None
+        if auto_discover_api:
+            sm, detected_keys = auto_discover_and_bind_api_keys(pkg_dir)
+            model_registry = ModelRegistry(secret_manager=sm)
 
-    runtime = SoulEntityRuntime.from_package(
-        pkg_dir,
-        model_registry=model_registry,
-        probe_local_models=probe_local_models,
-    )
+        runtime = SoulEntityRuntime.from_package(
+            pkg_dir,
+            model_registry=model_registry,
+            probe_local_models=probe_local_models,
+        )
 
     async def index(_request: Request) -> HTMLResponse:
         return HTMLResponse(_WEB_UI_HTML)
