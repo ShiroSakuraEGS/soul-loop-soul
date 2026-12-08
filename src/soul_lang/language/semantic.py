@@ -13,6 +13,7 @@ from soul_lang.language.ir import (
     DeployOp,
     EducationProfileOp,
     HarnessConfigOp,
+    JudgmentPolicyOp,
     LoopOp,
     OpenChatOp,
     OrganizeOp,
@@ -217,6 +218,24 @@ def validate_ir(ir: SoulIR) -> SemanticValidationResult:
                         reason="SHARE 區塊的 `max_per_guest` 與 `global_rpm` 必須大於 0。",
                         location=f"{ir.source_name}:{op.source_line}",
                         resource="SHARE",
+                    )
+
+            elif isinstance(op, JudgmentPolicyOp):
+                raw_judge = " ".join([op.norm_file, str(op.extra)])
+                if contains_secrets(raw_judge):
+                    raise SoulError(
+                        SoulErrorCode.S009,
+                        reason="JUDGMENT 區塊禁止嵌入明文 API 金鑰。",
+                        location=f"{ir.source_name}:{op.source_line}",
+                        resource="JUDGMENT",
+                    )
+                if not (0 <= op.min_score <= 100):
+                    raise SoulError(
+                        SoulErrorCode.S010,
+                        error_type="Semantic Error",
+                        reason="JUDGMENT 區塊的 `min_score` 必須介於 0 至 100 之間。",
+                        location=f"{ir.source_name}:{op.source_line}",
+                        resource="JUDGMENT.MIN_SCORE",
                     )
 
             elif isinstance(op, OpenChatOp):

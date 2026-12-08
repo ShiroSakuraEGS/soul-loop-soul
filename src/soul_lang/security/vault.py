@@ -28,6 +28,7 @@ from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from soul_lang.errors import SoulError, SoulErrorCode
+from soul_lang.security.secrets import PROVIDER_ENV_ALIASES
 
 # 依 0.3.2 安全規格：PBKDF2-HMAC-SHA256 迭代次數為 600,000 次
 PBKDF2_ITERATIONS = 600_000
@@ -35,35 +36,6 @@ _SALT_BYTES = 16
 _NONCE_BYTES = 12
 _KEY_BYTES = 32
 _KEYRING_SERVICE = "soul-loop-soul-vault"
-
-# 常見供應商別名 → 標準環境變數名稱
-PROVIDER_ENV_ALIASES: dict[str, str] = {
-    "gemini": "GEMINI_API_KEY",
-    "google": "GEMINI_API_KEY",
-    "google_gemini": "GEMINI_API_KEY",
-    "openai": "OPENAI_API_KEY",
-    "anthropic": "ANTHROPIC_API_KEY",
-    "claude": "ANTHROPIC_API_KEY",
-    "openrouter": "OPENROUTER_API_KEY",
-    "xai": "XAI_API_KEY",
-    "grok": "XAI_API_KEY",
-    "groq": "GROQ_API_KEY",
-    "deepseek": "DEEPSEEK_API_KEY",
-    "mistral": "MISTRAL_API_KEY",
-    "perplexity": "PERPLEXITY_API_KEY",
-    "together": "TOGETHER_API_KEY",
-    "fireworks": "FIREWORKS_API_KEY",
-    "replicate": "REPLICATE_API_TOKEN",
-    "cerebras": "CEREBRAS_API_KEY",
-    "cohere": "COHERE_API_KEY",
-    "dashscope": "DASHSCOPE_API_KEY",
-    "hf": "HF_TOKEN",
-    "huggingface": "HF_TOKEN",
-    "bfl": "BFL_API_KEY",
-    "fal": "FAL_KEY",
-    "pollinations": "POLLINATIONS_API_KEY",
-    "github": "GITHUB_TOKEN",
-}
 
 
 def resolve_provider_env(provider: str) -> tuple[str, str]:

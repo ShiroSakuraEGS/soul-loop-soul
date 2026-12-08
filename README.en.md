@@ -24,7 +24,7 @@
   <a href="https://shirosakuraegs.github.io/soul-loop-soul/">Interactive Website</a> &nbsp;·&nbsp;
   <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/releases/latest/download/soul.exe">Direct Download soul.exe (Windows)</a> &nbsp;·&nbsp;
   <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/MCP_GUIDE.md">Official MCP Guide</a> &nbsp;·&nbsp;
-  <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SPEC_0.2.md">Language &amp; Architecture Spec</a> &nbsp;·&nbsp;
+  <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SPEC_0.3.md">Language &amp; Architecture Spec (0.3)</a> &nbsp;·&nbsp;
   <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/CHANGELOG.md">Changelog</a>
 </p>
 
@@ -36,17 +36,16 @@ Rather than reinventing LLMs or replacing Python, Soul Loop Soul lets human deve
 
 ---
 
-## Folder-to-Soul Adaptive Architecture
+## Folder-to-Soul Adaptive Architecture (v0.3.5)
 
-**"Any folder can become the birthplace of an AI Entity."**
+**"Any folder can become a verifiable, safety-judged, shareable AI Character."**
 
-Soul Loop Soul connects an end-to-end Folder-to-Soul pipeline with strict separation between **Soul Entity identity** and **deployment target**:
+Soul Loop Soul connects an end-to-end Folder-to-Soul pipeline with a tri-dialect styled CLI (`summon`/`召喚`/`⟡ᚲ`, `descend`/`降臨`/`☽ᚹ`, `seal`/`封印`/`⛨ᚲ`, `rewrite`/`改寫`/`⚘ᛖ`, `judge`/`審判`/`⚖ᛃ`, `transmute`/`轉換`/`⇌ᛏ`, `revert`/`反轉`/`↺ᛉ`, `manifest`/`現世`/`⟐ᛞ`, `authority`/`權能`/`⛓ᛘ`, `loop`/`自循環`/`∞ᚱ`, `adapt`/`自適應`/`⌖ᛞ`, `ascend`/`升階`/`✧ᚢ`):
 
-- **Adaptive Folder Entry (`soul open <folder>`)**: Automatically discovers, converts, safely classifies, and builds a Soul package if no `.souls` exists; otherwise offers **Run / Guided Edit / Safe Delete** (originals are never touched).
-- **AI Character Style Synthesis vs. AI Agent Mode**: Choose `--type character` to auto-synthesize style-matched personality traits, speaking style, visual appearance, and a Character System Prompt from folder names & texts—or `--type agent` for focused task/tool execution without persona theatrics.
-- **Built-in Web Studio (`soul web <target>`)**: Zero extra dependencies; launches an interactive web chat UI + REST API (`GET /api/status`, `POST /api/chat`) with live citations and persistent SQLite memory.
-- **12+ Mainstream AI API Prefix Auto-Binding**: Automatically detects folder API keys (Google AI `AIza` / `AQ.`, OpenAI, Anthropic, OpenRouter, xAI, Groq, Perplexity, etc.) and binds them **strictly in memory** without exposing plaintext to disk or frontend.
-- **Evidence-Based Interpretation, 4-Layer Validation & Cross-Environment Deployment**: 5 analyzers with `user_override.json` preservation, `AUTO_APPROVED` / `USER_APPROVAL_REQUIRED` / `BLOCKED` governance, and Local / Cloud / Embodied Device adapters sharing one `SoulCoreAPI`.
+- **AI Safety Judgment Engine (`soul judge` / `soul 審判` / `soul ⚖ᛃ`)**: Driven by an embedded `SKILL.md` ([docs/SOUL_JUDGMENT_SKILL.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SOUL_JUDGMENT_SKILL.md)) grounded in **15 academic studies on companion AI harms (P01–P15) across 8 harm dimensions (D1–D8, 89 matrix cells)**—with sincere gratitude to the literature synthesis contributors and original researchers. Generates an enforceable `01_審判規範.md` norm document and injects guardrails directly into the entity's system prompt.
+- **AES-256-GCM Encrypted Key Vault (`soul seal` / `soul 封印` / `soul ⛨ᚲ`)**: Protects API keys via `PBKDF2-HMAC-SHA256` (600,000 iterations) + `AES-256-GCM` in `~/.soul/keys.enc` (with OS keyring and Google Colab Secrets support).
+- **Education Persona Rewrite & 4-Category Trial Gate (`soul rewrite --profile edu` / `soul 改寫` / `soul ⚘ᛖ`)**: Audits folder topics, outdated data (>3 years), cultural sensitivity, and unclear sources, locks teacher edits in `00_角色設定.md`, and enforces 4 automatic trial checks (`S019`) before public sharing.
+- **Classroom Quick Share (`soul descend --share` / `soul 降臨` / `soul ☽ᚹ`)**: Spins up a Cloudflare Quick Tunnel with terminal & projection SVG QR codes, strict guest chat-only isolation, access codes, rate limiting, and 7-day auto-purging anonymous guest logs (including Google Colab `bot.launch_web(share=True)`).
 
 ---
 

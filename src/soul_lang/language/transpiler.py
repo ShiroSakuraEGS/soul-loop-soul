@@ -44,6 +44,7 @@ from soul_lang.language.ir import (
     IdentifyOp,
     InterpretOp,
     IROperation,
+    JudgmentPolicyOp,
     KnowledgeDefineOp,
     LoopOp,
     MemoryDefineOp,
@@ -554,6 +555,26 @@ def _emit_op(op: IROperation, dialect: Dialect, indent: str) -> list[str]:
             lines.append(f"{sub}require_code = {_bool_token(op.require_code, 'en')}")
             lines.append(f"{sub}max_per_guest = {op.max_per_guest}")
             lines.append(f"{sub}global_rpm = {op.global_rpm}")
+        return lines
+
+    if isinstance(op, JudgmentPolicyOp):
+        hdr = {"zh": "審判規範：", "en": "JUDGMENT:", "elvish": "⚖ ᛃ:"}[dialect]
+        lines.append(f"{indent}{hdr}")
+        if dialect == "zh":
+            lines.append(f"{sub}啟用 = {_bool_token(op.enabled, 'zh')}")
+            lines.append(f"{sub}規範檔 = {_q(op.norm_file)}")
+            lines.append(f"{sub}必須通過 = {_bool_token(op.require_pass, 'zh')}")
+            lines.append(f"{sub}最低分數 = {op.min_score}")
+        elif dialect == "elvish":
+            lines.append(f"{sub}{CANONICAL_KEY_TO_ELVISH['enabled']} = {_bool_token(op.enabled, 'elvish')}")
+            lines.append(f"{sub}{CANONICAL_KEY_TO_ELVISH['norm_file']} = {_q(op.norm_file)}")
+            lines.append(f"{sub}{CANONICAL_KEY_TO_ELVISH['require_pass']} = {_bool_token(op.require_pass, 'elvish')}")
+            lines.append(f"{sub}{CANONICAL_KEY_TO_ELVISH['min_score']} = {op.min_score}")
+        else:
+            lines.append(f"{sub}enabled = {_bool_token(op.enabled, 'en')}")
+            lines.append(f"{sub}norm_file = {_q(op.norm_file)}")
+            lines.append(f"{sub}require_pass = {_bool_token(op.require_pass, 'en')}")
+            lines.append(f"{sub}min_score = {op.min_score}")
         return lines
 
     if isinstance(op, AssembleOp):

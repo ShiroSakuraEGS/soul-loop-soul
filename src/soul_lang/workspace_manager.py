@@ -123,24 +123,32 @@ def detect_workspace_language(inventory: DiscoveryInventory, folder: Path) -> st
 def _build_adaptive_souls_code(
     profile: SoulsEditableProfile,
 ) -> str:
-    """以 v0.1 簡潔敘事風格生成融合 v0.1 轉檔分類與 v0.2 智慧建角的 `.souls` 程式碼。"""
+    """透過 Canonical IR 與 `emit_ir()` 單一出口生成融合轉檔分類與智慧建角的 `.souls` 程式碼（支援 zh / en / elvish）。"""
+    from soul_lang.language.ir import (
+        AgentDefineOp,
+        AnalyzeOp,
+        AssembleOp,
+        CharacterDefineOp,
+        ConvertOp,
+        CreateSoulOp,
+        CreationModeOp,
+        DeployOp,
+        GenerateReportOp,
+        HarnessConfigOp,
+        IdentifyOp,
+        InterpretOp,
+        ModelDefineOp,
+        OpenChatOp,
+        OrganizeOp,
+        ReviewPolicyOp,
+        SecurityProfileOp,
+        SoulIR,
+        UserGoalOp,
+        VerifyOp,
+    )
+    from soul_lang.language.transpiler import Dialect, emit_ir
+
     folder_str = Path(profile.source_folder).as_posix()
-    mode_en = profile.mode.upper()
-    mode_zh_map = {"AUTO": "自動模式", "GUIDED": "引導模式", "GOAL_DRIVEN": "目標導向"}
-    mode_zh = mode_zh_map.get(mode_en, mode_en)
-
-    deploy_en = profile.deploy_target.upper()
-    deploy_zh_map = {"LOCAL": "本機", "CLOUD": "雲端", "DEVICE": "實體裝置"}
-    deploy_zh = deploy_zh_map.get(deploy_en, deploy_en)
-
-    file_access_zh = {"READ_ONLY": "僅限讀取"}.get(profile.file_access.upper(), profile.file_access.upper())
-    ext_tools_zh = {"REQUIRE_APPROVAL": "需人工審批"}.get(
-        profile.external_tools.upper(), profile.external_tools.upper()
-    )
-    code_exec_zh = {"DISABLED": "停用", "SANDBOXED": "沙盒模式"}.get(
-        profile.code_execution.upper(), "停用"
-    )
-
     cats = profile.categories or [
         "SYSTEM_PROMPT",
         "MODEL",
@@ -151,178 +159,70 @@ def _build_adaptive_souls_code(
         "MEMORY",
         "TOOLS",
     ]
-    cats_block = "\n".join(f"        {c}" for c in cats)
     goal_escaped = (profile.goal or f"建立熟悉「{Path(folder_str).name}」資料夾內容的 AI 角色").replace('"', "'")
-    traits_zh = "、".join(profile.traits or ["理性清晰", "友善協作"])
-    traits_en_list = ", ".join(f'"{t}"' for t in (profile.traits or ["Analytical", "Helpful"]))
+    traits = profile.traits or (["理性清晰", "友善協作"] if profile.syntax_mode.lower() == "zh" else ["Analytical", "Helpful"])
     style_escaped = (profile.speaking_style or "清晰自然、附出處引用").replace('"', "'")
 
-    if profile.syntax_mode.lower() == "zh":
-        return (
-            f'PROJECT "{profile.project_name}"\n\n'
-            f"    # 1. 指定資料夾為靈魂起點\n\n"
-            f'    從「{folder_str}」建立靈魂。\n\n'
-            f"    模式：\n"
-            f"        {mode_zh}\n\n"
-            f"    目標：\n"
-            f'        "{goal_escaped}"\n\n'
-            f"    # 2. 探索、自動轉檔與安全分類\n\n"
-            f"    識別：\n"
-            f"        所有語言模型\n"
-            f"        所有 API\n"
-            f"        所有 MCP Server\n"
-            f"        所有 System Prompt\n"
-            f"        所有角色設定\n"
-            f"        所有知識文件\n"
-            f"        所有記憶資料\n\n"
-            f"    分析所有資源的用途及關係。\n"
-            f"    建立資源報告。\n\n"
-            f"    轉換所有支援的文件。\n\n"
-            f"    格式：\n"
-            f"        MARKDOWN\n\n"
-            f"    建立：\n"
-            f"        文件索引\n"
-            f"        知識庫\n"
-            f"        Metadata\n\n"
-            f"    保留原始文件。\n\n"
-            f"    將資源分類為：\n"
-            f"{cats_block}\n\n"
-            f"    未能識別的資源放入：\n"
-            f'        "./unclassified"\n\n'
-            f"    # 3. 證據導向推導與人工審閱\n\n"
-            f"    推導：\n"
-            f"        身份\n"
-            f"        人格\n"
-            f"        知識\n"
-            f"        能力\n"
-            f"        關係\n\n"
-            f"    審閱：\n"
-            f"        需要使用者確認\n"
-            f"        顯示證據\n"
-            f"        允許覆寫\n\n"
-            f"    # 4. 定義 AI 角色、代理與模型\n\n"
-            f'    召喚角色 "{profile.character_name}"\n\n'
-            f"    設定：\n"
-            f'        身份 = "{profile.role}"\n'
-            f'        性格 = "{traits_zh}"\n'
-            f'        說話風格 = "{style_escaped}"\n'
-            f'        語言 = "{profile.language}"\n'
-            f"        記憶 = 持久記憶\n\n"
-            f"    使用：\n"
-            f"        已識別的知識庫\n"
-            f"        已識別的記憶\n\n"
-            f"    代理：\n"
-            f"        啟用 = 否\n"
-            f"        自主層級 = 監督模式\n\n"
-            f"    模型：\n"
-            f"        供應商 = 自動\n"
-            f"        自動備援 = 是\n\n"
-            f"    # 5. 部署目標與安全邊界\n\n"
-            f"    部署：\n"
-            f"        目標 = {deploy_zh}\n"
-            f"        離線可用 = 是\n\n"
-            f"    安全：\n"
-            f"        檔案存取 = {file_access_zh}\n"
-            f"        外部工具 = {ext_tools_zh}\n"
-            f"        程式碼執行 = {code_exec_zh}\n\n"
-            f"    能力擴展：\n"
-            f"        網頁創作 = {'是' if profile.vibe_html else '否'}\n"
-            f"        網頁預覽 = {'是' if profile.html_preview else '否'}\n"
-            f"        生圖 = {'是' if profile.image_gen else '否'}\n"
-            f"        生圖引擎 = {profile.image_provider.upper()}\n"
-            f"        風格模式 = {'代理型' if profile.behavior_mode.upper() == 'AGENT' else '角色型'}\n\n"
-            f"    # 6. 組裝、驗證並啟動互動\n\n"
-            f"    組裝靈魂。\n"
-            f"    驗證靈魂。\n"
-            f"    驗證知識庫。\n"
-            f'    開啟角色 "{profile.character_name}" 的聊天介面。\n\n'
-            f"END\n"
-        )
-
-    return (
-        f'PROJECT "{profile.project_name}"\n\n'
-        f"    # 1. Start Soul from Folder\n\n"
-        f'    CREATE SOUL FROM "{folder_str}"\n\n'
-        f"    MODE:\n"
-        f"        {mode_en}\n\n"
-        f"    GOAL:\n"
-        f'        "{goal_escaped}"\n\n'
-        f"    # 2. Discover, Transform & Safely Classify Resources\n\n"
-        f"    IDENTIFY ALL:\n"
-        f"        LANGUAGE_MODELS\n"
-        f"        APIS\n"
-        f"        MCP_SERVERS\n"
-        f"        SYSTEM_PROMPTS\n"
-        f"        CHARACTER_PROFILES\n"
-        f"        KNOWLEDGE_FILES\n"
-        f"        MEMORY_DATA\n\n"
-        f"    ANALYZE RESOURCE PURPOSES AND RELATIONSHIPS.\n"
-        f"    GENERATE RESOURCE REPORT.\n\n"
-        f"    CONVERT ALL SUPPORTED DOCUMENTS.\n\n"
-        f"    FORMAT:\n"
-        f"        MARKDOWN\n\n"
-        f"    CREATE:\n"
-        f"        DOCUMENT_INDEX\n"
-        f"        KNOWLEDGE_BASE\n"
-        f"        METADATA\n\n"
-        f"    PRESERVE ORIGINAL FILES.\n\n"
-        f"    CLASSIFY:\n"
-        f"{cats_block}\n\n"
-        f"    MOVE UNKNOWN RESOURCES TO:\n"
-        f'        "./unclassified"\n\n'
-        f"    # 3. Evidence-Based Interpretation & Review\n\n"
-        f"    INTERPRET:\n"
-        f"        IDENTITY\n"
-        f"        PERSONALITY\n"
-        f"        KNOWLEDGE\n"
-        f"        CAPABILITIES\n"
-        f"        RELATIONSHIPS\n\n"
-        f"    REVIEW:\n"
-        f"        REQUIRE_USER_CONFIRMATION\n"
-        f"        SHOW_EVIDENCE\n"
-        f"        ALLOW_OVERRIDE\n\n"
-        f"    # 4. Assemble Character, Agent & Model\n\n"
-        f'    CREATE CHARACTER "{profile.character_name}"\n\n'
-        f"    IDENTITY:\n"
-        f'        type = "{profile.role}"\n\n'
-        f"    PERSONALITY:\n"
-        f"        traits = [{traits_en_list}]\n"
-        f'        speaking_style = "{style_escaped}"\n\n'
-        f"    LANGUAGE:\n"
-        f'        "{profile.language}"\n\n'
-        f"    MEMORY:\n"
-        f"        enabled = true\n"
-        f'        type = "PERSISTENT"\n\n'
-        f"    USE DISCOVERED:\n"
-        f"        KNOWLEDGE\n"
-        f"        MEMORY\n\n"
-        f"    AGENT:\n"
-        f"        enabled = false\n"
-        f"        autonomy = SUPERVISED\n\n"
-        f"    MODEL:\n"
-        f"        provider = AUTO\n"
-        f"        fallback = true\n\n"
-        f"    # 5. Deployment & Security Governance\n\n"
-        f"    DEPLOY:\n"
-        f"        target = {deploy_en}\n"
-        f"        offline_capable = true\n\n"
-        f"    SECURITY:\n"
-        f"        file_access = {profile.file_access.upper()}\n"
-        f"        external_tools = {profile.external_tools.upper()}\n"
-        f"        code_execution = {profile.code_execution.upper()}\n\n"
-        f"    HARNESS:\n"
-        f"        vibe_html = {'true' if profile.vibe_html else 'false'}\n"
-        f"        html_preview = {'true' if profile.html_preview else 'false'}\n"
-        f"        image_gen = {'true' if profile.image_gen else 'false'}\n"
-        f"        image_provider = {profile.image_provider.upper()}\n"
-        f"        behavior_mode = {profile.behavior_mode.upper()}\n\n"
-        f"    # 6. Assemble, Verify & Launch Chat\n\n"
-        f"    ASSEMBLE SOUL.\n"
-        f"    VERIFY SOUL.\n"
-        f"    VERIFY KNOWLEDGE BASE.\n"
-        f'    OPEN CHAT "{profile.character_name}"\n\n'
-        f"END\n"
+    ir = SoulIR(
+        project_name=profile.project_name,
+        operations=[
+            CreateSoulOp(source_folder=folder_str),
+            CreationModeOp(mode=profile.mode.upper()),
+            UserGoalOp(goal=goal_escaped),
+            IdentifyOp(
+                targets=[
+                    "LANGUAGE_MODEL",
+                    "API",
+                    "MCP_SERVER",
+                    "SYSTEM_PROMPT",
+                    "CHARACTER_PROFILE",
+                    "KNOWLEDGE",
+                    "MEMORY",
+                ]
+            ),
+            AnalyzeOp(mode="RELATIONSHIPS"),
+            GenerateReportOp(report_type="RESOURCE_REPORT"),
+            ConvertOp(
+                target="ALL_SUPPORTED",
+                output_format="MARKDOWN",
+                create_artifacts=["DOCUMENT_INDEX", "KNOWLEDGE_BASE", "METADATA"],
+                preserve_original=True,
+            ),
+            OrganizeOp(categories=list(cats), unknown_target="./unclassified", safe_copy_only=True),
+            InterpretOp(dimensions=["IDENTITY", "PERSONALITY", "KNOWLEDGE", "CAPABILITIES", "RELATIONSHIPS"]),
+            ReviewPolicyOp(require_user_confirmation=True, show_evidence=True, allow_override=True),
+            CharacterDefineOp(
+                name=profile.character_name,
+                identity={"type": profile.role},
+                personality={"traits": list(traits), "speaking_style": style_escaped},
+                language=profile.language,
+                memory={"enabled": True, "type": "PERSISTENT"},
+                use_discovered=["KNOWLEDGE", "MEMORY"],
+            ),
+            AgentDefineOp(name="DEFAULT_AGENT", permissions={"enabled": False, "autonomy": "SUPERVISED"}),
+            ModelDefineOp(name="DEFAULT_MODEL", provider="AUTO", selection={"fallback": True}),
+            DeployOp(target=profile.deploy_target.upper(), options={"offline_capable": True}),
+            SecurityProfileOp(
+                file_access=profile.file_access.upper(),
+                external_tools=profile.external_tools.upper(),
+                code_execution=profile.code_execution.upper(),
+            ),
+            HarnessConfigOp(
+                vibe_html=profile.vibe_html,
+                html_preview=profile.html_preview,
+                image_gen=profile.image_gen,
+                image_provider=profile.image_provider.upper(),
+                behavior_mode=profile.behavior_mode.upper(),
+            ),
+            AssembleOp(target_type="SOUL"),
+            VerifyOp(target="SOUL"),
+            VerifyOp(target="KNOWLEDGE_BASE"),
+            OpenChatOp(target=profile.character_name),
+        ],
     )
+    low_mode = profile.syntax_mode.lower()
+    dialect: Dialect = low_mode if low_mode in ("zh", "en", "elvish") else "en"  # type: ignore[assignment]
+    return emit_ir(ir, dialect=dialect)
 
 
 def adaptive_create_soul(

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "soul-loop-soul"
-version = "0.3.2"
-description = "Soul Loop Soul（自循環降靈）0.3.2 — 讓創造力擁有靈魂，讓智能擁有可能。三方言自適應 DSL、AES-256-GCM 秘鑰封印庫、教育特化角色重塑與 4 類試煉、Cloudflare 臨時分享結界"
+version = "0.3.5"
+description = "Soul Loop Soul（自循環降靈）0.3.5 — 讓創造力擁有靈魂，讓智能擁有可能。三方言酷炫指令集、AI 安全審判官（D1–D8 × 15 篇論文 SKILL.md）、AES-256-GCM 秘鑰封印庫、教育重塑與臨時分享結界"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {file = "LICENSE"}
@@ -91,7 +91,7 @@ soul-mcp = "soul_lang.mcp_server.server:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-soul_lang = ["language/*.lark"]
+soul_lang = ["language/*.lark", "judgment/*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

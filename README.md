@@ -24,7 +24,7 @@
   <a href="https://shirosakuraegs.github.io/soul-loop-soul/">官方互動網頁</a> &nbsp;·&nbsp;
   <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/releases/latest/download/soul.exe">直接下載 soul.exe (Windows)</a> &nbsp;·&nbsp;
   <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/MCP_GUIDE.md">官方 MCP 指南</a> &nbsp;·&nbsp;
-  <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SPEC_0.2.md">完整語言與架構規格</a> &nbsp;·&nbsp;
+  <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SPEC_0.3.md">完整語言與架構規格 (0.3)</a> &nbsp;·&nbsp;
   <a href="https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/CHANGELOG.md">更新紀錄</a>
 </p>
 
@@ -56,7 +56,7 @@ Soul Loop Soul 打通了從資料夾到可運行實體、教育角色重塑與�
    - `soul open`、`soul web --share`、`soul design`、`soul key`、`soul-mcp` 與 Colab `bot.launch_web(share=True)` 共用同一套核心管線。
 
 ### 官方技術規格書（`docs/`）
-- [SPEC_0.2.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SPEC_0.2.md) — 完整雙語語言與七層系統架構規格
+- [SPEC_0.3.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SPEC_0.3.md) — **現行主線規格**：三方言語法與精靈語封印、架構自更新、秘鑰封印庫、教育特化重塑與臨時分享結界（歷史 `SPEC_0.1.md` / `SPEC_0.2.md` 已歸檔於 `docs/archive/`）
 - [FOLDER_TO_SOUL_SPEC.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/FOLDER_TO_SOUL_SPEC.md) — 六階段 Folder-to-Soul 規格與驗收標準（AC01–AC15）
 - [ENTITY_SCHEMA.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/ENTITY_SCHEMA.md) — Portable Soul Entity 與結構化人格 Schema
 - [SOUL_IR_SPEC.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SOUL_IR_SPEC.md) — Canonical IR 操作節點規範
@@ -156,23 +156,32 @@ soul chat Aiko --offline-preview
 
 ---
 
-## CLI 指令總覽
+## CLI 三方言風格指令總覽（英文 / 中文 / 精靈語皆可直接執行）
 
-| 指令 | 說明 |
-|---|---|
-| `soul open <folder>` | 自適應資料夾入口（無 `.souls` 自動建立轉檔分類＋角色/Agent 分流；有則選運行／引導修改／安全刪除） |
-| `soul web <target>` | 啟動內建自循環降靈 Web Studio 網頁介面與 REST API（自動偵測資料夾主流 API 金鑰） |
-| `soul create <folder>` | 指定建角模式與部署目標建立 Portable Soul Entity Package |
-| `soul deploy <pkg>` | 檢查相容性或部署至 Local / Cloud / Device 模擬器 |
-| `soul init [dir]` | 建立標準專案目錄結構與範本 `main.souls` |
-| `soul parse <file.souls>` | 解析 `.souls`、靜態安全檢查並輸出 Canonical IR（支援 `--json`） |
-| `soul discover <folder>` | 執行四層混合資源探索、重複檢測與安全預警（支援 `--report` / `--llm`） |
-| `soul convert <folder>` | 將 10+ 格式轉為 AI-Readable Markdown、Metadata 與知識索引 |
-| `soul assemble <file.souls>` | 編譯並組裝 AI Character / Agent 規格包 |
-| `soul run <file.souls>` | 完整執行探索 → 轉換 → 安全整理 → 組裝 → 驗證流程 |
-| `soul chat <target>` | 開啟內建終端互動介面（支援 `--offline-preview` 與 `--auto-api`） |
-| `soul status` / `soul stop` | 檢查或安全停止執行期狀態 |
-| `soul mcp` / `soul-mcp` | 啟動自循環降靈官方 MCP Server（支援 `--workspace`、`--lang both\|zh\|en`） |
+> 執行 `soul epoch --dialects`（或 `soul 紀元 --dialects`）可隨時檢視完整對照表；所有既有英文名稱（如 `open`、`web`、`key`、`design`、`upgrade`、`parse`、`discover`、`run`、`mcp`）亦自動向下相容。
+
+| English 主指令 | 中文風格 | 精靈語符文 | 功能說明 |
+|---|---|---|---|
+| `soul summon <folder>` | `soul 召喚` | `soul ⟡ᚲ` | 自適應資料夾入口（自動探索轉檔建角；已有則運行／改寫／安全刪除） |
+| `soul descend <target>` | `soul 降臨` | `soul ☽ᚹ` | 啟動 Web Studio 與 `--share` 臨時分享結界（QR Code ＋ 訪客隔離 ＋ `--unlock`） |
+| `soul commune <target>` | `soul 通靈` | `soul ☽ᚳ` | 終端互動對話（三選一：`/chat`、`/vibe`、`/image` ＋ SQLite 持久記憶） |
+| `soul rewrite <folder>` | `soul 改寫` | `soul ⚘ᛖ` | 教育特化靈魂改寫與重塑（AI 資料健檢 → 問卷 → 鎖定 `00_角色設定.md` → 4 類試煉） |
+| `soul judge <target>` | `soul 審判` | `soul ⚖ᛃ` | **AI 安全審判官**：依 `SKILL.md` 與 15 篇論文八大危害維度（D1–D8）審判互動安全性並產出 `01_審判規範.md` |
+| `soul seal <subcmd>` | `soul 封印` | `soul ⛨ᚲ` | AES-256-GCM 秘鑰封印庫（`set`/`鑄鑰`、`unlock`/`解封`、`list`/`清冊`、`remove`/`銷毀`、`rotate`/`換印`） |
+| `soul manifest <pkg>` | `soul 現世` | `soul ⟐ᛞ` | 跨環境部署具現至 Local / Cloud / Device 模擬器 |
+| `soul ascend <dir>` | `soul 升階` | `soul ✧ᚢ` | 函數式 `.souls` 架構自更新（自動備份、保留鎖定角色與審判規範） |
+| `soul transmute <file>` | `soul 轉換` | `soul ⇌ᛏ` | 三方言無損轉換（`zh ⇄ en ⇄ elvish`）與精靈語封印 |
+| `soul revert <target>` | `soul 反轉` | `soul ↺ᛉ` | 反轉解封精靈語封印檔（`--decrypt-key`），或從 `.souls.bak.*` 備份安全回溯 |
+| `soul loop <file>` | `soul 自循環` | `soul ∞ᚱ` | 完整執行 `.souls` 自循環程式管線 |
+| `soul adapt <dir>` | `soul 自適應` | `soul ⌖ᛞ` | 四層混合唯讀資料夾自適應資源探索與關聯感知 |
+| `soul authority` | `soul 權能` | `soul ⛓ᛘ` | 展開官方雙語 MCP 權能伺服器（Antigravity / Claude / Cursor） |
+| `soul verify <file>` | `soul 校驗` | `soul ✓ᛈ` | 解析 `.souls`、靜態安全檢查並輸出 Canonical IR（支援 `--json`） |
+| `soul pulse` / `banish` | `soul 脈象` / `歸寂` | `soul ◈ᛊ` / `⏹ᛊ` | 檢視 Runtime 狀態，或安全停止伺服器與 `--share` 結界 |
+| `soul epoch` | `soul 紀元` | `soul ✧ᚹ` | 顯示版本橫幅與三語指令總表（`--dialects`） |
+
+### ⚖ AI 安全審判官與學術文獻致謝（v0.3.5）
+- 內建審判法典：[docs/SOUL_JUDGMENT_SKILL.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SOUL_JUDGMENT_SKILL.md)（封裝於 `soul_lang/judgment/SKILL.md`）。
+- 誠摯感謝提供 **15 篇人機親密與伴侶 AI 危害文獻（P01–P15：Shekhar & Mabaso 2026、Muldoon & Parke 2026、Sánchez Salas 2025、Kouros & Papa 2024、Eom et al. 2026、Bakir & McStay 2025、Liu et al. 2026、Ho et al. 2025、Abboud et al. 2026、Bayor et al. 2025、Malfacini 2025、De Freitas & Cohen 2024、Laestadius et al. 2024/2022、Yuan et al. 2024、Qian et al. 2025）× 八大同質性危害維度（D1–D8，共 89 格實證矩陣）** 之研究整理資料提供者與原論文作者群，讓每個 AI 角色與 Agent 皆能透過 `soul judge`（`soul 審判`）獲得量身訂製且有據可依的安全規範 `01_審判規範.md`。
 
 ---
 
@@ -180,16 +189,20 @@ soul chat Aiko --offline-preview
 
 ```text
 src/soul_lang/
-├── errors.py            # 標準錯誤碼 S001–S016 與六欄位結構化錯誤報告
-├── language/            # Layer 1：詞法正規化、零衝突 LALR(1) 文法、AST、Canonical IR 與語義檢查
-├── security/            # Safe-by-Default 權限結界、Secret 遮蔽與 Prompt Injection 防護
+├── errors.py            # 標準錯誤碼 S001–S019 與結構化錯誤報告
+├── cli/                 # 模組化 Typer + Rich 三方言風格命令列套件
+├── language/            # Layer 1：三方言詞法正規化、LALR(1) 文法、Canonical IR、互轉與架構演進
+├── security/            # AES-256-GCM 秘鑰封印庫（vault.py）、Safe-by-Default 結界與憑證掃描
+├── design/              # 教育特化資料健檢、候選角色重塑、`00_角色設定.md` 鎖定與 4 類自動試煉
+├── share/               # Cloudflare Quick Tunnel、純 Python QR Code、訪客隔離與 7 天匿名紀錄
 ├── discovery/           # 四層混合資源探索與跨檔案關聯圖推導
 ├── transform/           # 10+ 格式文件轉 AI-Readable Markdown 與知識索引
-├── organize/            # Safe Copy & SHA-256 驗證分類器、soul.manifest.yaml 與 resource_report.md
+├── organize/            # Safe Copy & SHA-256 驗證分類器與 resource_report.md
 ├── models_engine/       # Gemini/Gemma 4（五層備援 + 防彈解析）、OpenAI 與 Ollama 適配器
-├── mcp_server/          # 官方 MCP Server（8 Resources、7 Tools、4 雙語 Prompts）
-├── runtime/             # 15 狀態 Loop 控制器、資源調度器與執行期狀態持久化
-└── cli.py               # Typer + Rich 命令列介面
+├── harness/             # Vibe Coding HTML 沙盒與 Pollinations.ai / Flux 生圖
+├── mcp_server/          # 官方雙語 MCP Server
+├── runtime/             # 15 狀態 Loop 控制器、Entity Runtime 與執行期持久化
+└── web_server.py        # 內建 Web Studio 與訪客／重塑工坊 REST API
 ```
 
 ---
@@ -222,9 +235,9 @@ bot.chat("星霧咖啡館試點預算上限是多少？", print_reply=True)
 ## 更新紀錄（Changelog）
 
 完整歷史請參閱 [CHANGELOG.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/CHANGELOG.md)：
-- **0.2.1**：新增 `soul open` 自適應入口、`soul web` 內建網頁介面、AI 角色自動風格性格外貌 vs AI Agent 分流、12+ 主流 API 金鑰前綴自動綁定、統一簡潔雙語語法、四層 Gemini/Gemma 備援鏈、終端視覺主題與索引自癒。
-- **0.2.0**：建立 Folder-to-Soul 七層架構、五大證據分析器、四層驗證審批、SQLite 持久記憶與 Local / Cloud / Device 部署適配器。
-- **0.1.0**：發佈零衝突 LALR(1) 雙語編譯器、10+ 格式轉 Markdown、Safe-by-Default 安全整理與官方 MCP Server。
+- **0.3.5**：全新三方言風格指令集（`summon`/`召喚`、`descend`/`降臨`、`seal`/`封印`、`rewrite`/`改寫`、`judge`/`審判`、`transmute`/`轉換`、`revert`/`反轉`、`manifest`/`現世`、`authority`/`權能`、`loop`/`自循環`、`adapt`/`自適應`、`ascend`/`升階`）、驅動審判 AI 依 `SKILL.md` × 15 篇論文 D1–D8 審判產出 `01_審判規範.md`、核心程式碼去重與 CLI 套件模組化。
+- **0.3.2**：新增 `soul key` AES-256-GCM 秘鑰封印庫、`soul design --profile edu` 教育特化角色重塑與 4 類自動試煉門檻（`S019`）、`soul web --share` Cloudflare 臨時分享結界與訪客隔離。
+- **0.3.1 / 0.3.0**：新增函數式 `.souls` 架構自更新、三方言無損互轉與精靈語封印、Vibe Coding HTML、Pollinations Flux 生圖與三選一 RWD Web Studio。
 
 ## 授權條款
 

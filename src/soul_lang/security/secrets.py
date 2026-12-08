@@ -349,3 +349,80 @@ def auto_discover_and_bind_api_keys(
                     break
 
     return sm, detected
+
+
+# 常見 AI 供應商別名 → 標準環境變數名稱（秘鑰庫與安全掃描單一真相來源）
+PROVIDER_ENV_ALIASES: dict[str, str] = {
+    "gemini": "GEMINI_API_KEY",
+    "google": "GEMINI_API_KEY",
+    "google_gemini": "GEMINI_API_KEY",
+    "openai": "OPENAI_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
+    "claude": "ANTHROPIC_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
+    "xai": "XAI_API_KEY",
+    "grok": "XAI_API_KEY",
+    "groq": "GROQ_API_KEY",
+    "deepseek": "DEEPSEEK_API_KEY",
+    "mistral": "MISTRAL_API_KEY",
+    "perplexity": "PERPLEXITY_API_KEY",
+    "together": "TOGETHER_API_KEY",
+    "fireworks": "FIREWORKS_API_KEY",
+    "replicate": "REPLICATE_API_TOKEN",
+    "cerebras": "CEREBRAS_API_KEY",
+    "cohere": "COHERE_API_KEY",
+    "dashscope": "DASHSCOPE_API_KEY",
+    "hf": "HF_TOKEN",
+    "huggingface": "HF_TOKEN",
+    "bfl": "BFL_API_KEY",
+    "fal": "FAL_KEY",
+    "pollinations": "POLLINATIONS_API_KEY",
+    "github": "GITHUB_TOKEN",
+}
+
+
+def scan_workspace_secret_files(workspace: str | Path, *, max_depth: int = 2) -> list[str]:
+    """掃描專案資料夾內疑似含明文 API 金鑰的檔案名稱清單（供 CLI 警示與部署前安全檢查共用）。"""
+    root = Path(workspace).resolve()
+    if root.name == ".soul_package":
+        root = root.parent
+    if not root.is_dir():
+        return []
+
+    found: list[str] = []
+    seen: set[str] = set()
+
+    def _walk(cur: Path, depth: int) -> None:
+        if depth > max_depth:
+            return
+        try:
+            entries = sorted(cur.iterdir())
+        except OSError:
+            return
+        for fp in entries:
+            if fp.name in _AUTO_API_SKIP_DIRS or fp.name.startswith("."):
+                continue
+            if fp.is_dir():
+                _walk(fp, depth + 1)
+                continue
+            if not fp.is_file():
+                continue
+            rel = fp.relative_to(root).as_posix()
+            if rel in seen:
+                continue
+            if contains_secrets(fp.name):
+                seen.add(rel)
+                found.append(rel)
+                continue
+            if fp.suffix.lower() in _AUTO_API_TEXT_EXTS:
+                try:
+                    if fp.stat().st_size <= 256_000:
+                        snippet = fp.read_text(encoding="utf-8", errors="ignore")[:8000]
+                        if contains_secrets(snippet):
+                            seen.add(rel)
+                            found.append(rel)
+                except OSError:
+                    pass
+
+    _walk(root, 0)
+    return found

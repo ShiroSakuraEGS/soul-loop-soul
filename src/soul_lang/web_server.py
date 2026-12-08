@@ -2059,24 +2059,13 @@ def create_soul_web_app(
         use_model = bool(body.get("use_model", default_use_model))
 
         # 嚴格三選一互斥：對話（chat）/ Vibe Coding（vibe_html）/ 生圖（image_gen）
-        raw_action = body.get("action_mode")
-        if raw_action is not None:
-            norm_act = str(raw_action).strip().lower()
-            if norm_act in ("vibe", "vibe_html", "vibecoding", "html"):
-                action_mode = "vibe_html"
-            elif norm_act in ("image", "image_gen", "flux", "draw", "生圖"):
-                action_mode = "image_gen"
-            else:
-                action_mode = "chat"
-        else:
-            req_vibe = bool(body.get("use_vibe_html", False))
-            req_image = bool(body.get("use_image_gen", False))
-            if req_vibe:
-                action_mode = "vibe_html"
-            elif req_image:
-                action_mode = "image_gen"
-            else:
-                action_mode = "chat"
+        from soul_lang.harness.models import normalize_action_mode
+
+        action_mode = normalize_action_mode(
+            body.get("action_mode"),
+            use_vibe_html=bool(body.get("use_vibe_html", False)),
+            use_image_gen=bool(body.get("use_image_gen", False)),
+        )
 
         turn = await anyio.to_thread.run_sync(
             lambda: runtime.chat(
@@ -2347,6 +2336,35 @@ def create_soul_web_app(
             return JSONResponse({"tested": False, "passed": False})
         return JSONResponse(rep.model_dump(mode="json"))
 
+    # -----------------------------------------------------------------------
+    # 0.3.5 AI 安全審判 API（僅限本機主持端，訪客一律 403）
+    # -----------------------------------------------------------------------
+    async def api_judge_run(request: Request) -> JSONResponse:
+        if _is_guest_request(request):
+            return _deny_guest()
+        from soul_lang.judgment import run_soul_judgment
+
+        try:
+            body: dict[str, Any] = await request.json()
+        except Exception:
+            body = {}
+        use_model = bool(body.get("use_model", default_use_model))
+        apply_norm = bool(body.get("apply_norm", True))
+        report = await anyio.to_thread.run_sync(
+            lambda: run_soul_judgment(runtime, use_model=use_model, apply_norm=apply_norm, write_markdown=True)
+        )
+        return JSONResponse(report.model_dump(mode="json"))
+
+    async def api_judge_report(request: Request) -> JSONResponse:
+        if _is_guest_request(request):
+            return _deny_guest()
+        from soul_lang.judgment import load_judgment_report
+
+        rep = load_judgment_report(runtime.package_dir)
+        if rep is None:
+            return JSONResponse({"judged": False})
+        return JSONResponse({"judged": True, **rep.model_dump(mode="json")})
+
     app = Starlette(
         routes=[
             Route("/", index, methods=["GET"]),
@@ -2366,6 +2384,8 @@ def create_soul_web_app(
             Route("/api/design/apply", api_design_apply, methods=["POST"]),
             Route("/api/design/trial", api_design_trial, methods=["POST"]),
             Route("/api/design/trial-status", api_design_trial_status, methods=["GET"]),
+            Route("/api/judge/run", api_judge_run, methods=["POST"]),
+            Route("/api/judge/report", api_judge_report, methods=["GET"]),
         ]
     )
     return app, runtime, detected_keys

@@ -43,7 +43,7 @@ EXAMPLES_DIR = Path(__file__).resolve().parent.parent / "examples"
 
 def test_version_is_0_3_x() -> None:
     """確認套件與架構目標版本已升級至 0.3.x。"""
-    assert __version__ == "0.3.2"
+    assert __version__ == "0.3.5"
     assert LATEST_SOULS_SCHEMA_VERSION == "0.3.0"
 
 

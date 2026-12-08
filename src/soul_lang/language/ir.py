@@ -294,6 +294,17 @@ class SharePolicyOp(BaseIROp):
     extra: dict[str, Any] = Field(default_factory=dict)
 
 
+class JudgmentPolicyOp(BaseIROp):
+    """宣告 0.3.5 AI 安全審判規範策略（D1–D8 八維審判與 01_審判規範.md）。"""
+
+    operation: Literal["JUDGMENT_POLICY"] = "JUDGMENT_POLICY"
+    enabled: bool = True
+    norm_file: str = "01_審判規範.md"
+    require_pass: bool = False
+    min_score: int = 70
+    extra: dict[str, Any] = Field(default_factory=dict)
+
+
 IROperation = Annotated[
     Union[
         DiscoverOp,
@@ -324,6 +335,7 @@ IROperation = Annotated[
         HarnessConfigOp,
         EducationProfileOp,
         SharePolicyOp,
+        JudgmentPolicyOp,
     ],
     Field(discriminator="operation"),
 ]

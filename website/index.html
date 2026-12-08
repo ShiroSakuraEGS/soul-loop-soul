@@ -70,15 +70,15 @@
         <div>
           <div class="eyebrow">
             <span class="eyebrow-dot" aria-hidden="true"></span>
-            <span>SOUL LOOP SOUL（自循環降靈）0.3.2 · .SOULS DSL</span>
+            <span>SOUL LOOP SOUL（自循環降靈）0.3.5 · .SOULS DSL</span>
           </div>
 
           <h1>讓創造力擁有靈魂，<br />讓智能擁有可能。</h1>
           <p class="hero-en">Giving Creativity a Soul. Giving Intelligence Possibilities.</p>
           <p class="hero-lead">
-            準備一個資料夾，透過確定性三方言語法（<code>中文 / English / 精靈語加密</code>）與 <strong>教育特化角色重塑（<code>soul design</code>）</strong>，
-            搭配 <strong>AES-256-GCM 秘鑰封印庫（<code>soul key</code>）</strong> 與 <strong>臨時分享結界（<code>soul web --share</code>）</strong>，
-            一行指令產出 QR Code 讓學生跨網段直接與 AI 角色安全對話。
+            準備一個資料夾，透過三方言法則指令（<code>summon / 召喚</code>、<code>rewrite / 改寫</code>、<code>judge / 審判</code>、<code>seal / 封印</code>、<code>descend / 降臨</code>），
+            結合 <strong>15 篇學術文獻 × 八大危害維度（D1–D8）AI 安全審判官</strong> 與 <strong>Cloudflare 臨時分享結界</strong>，
+            讓任何資料夾安全化身為可跨網段對話的 AI 角色與 Agent。
           </p>
 
           <div class="hero-actions">
@@ -97,10 +97,10 @@
           </div>
 
           <div class="spec-strip">
-            <span><strong>soul web --share</strong> QR 臨時分享</span>
-            <span><strong>soul design</strong> 教育重塑＋試煉</span>
-            <span><strong>soul key</strong> AES-256-GCM 秘鑰庫</span>
-            <span><strong>中⇄英⇄精靈語</strong> 符號加密</span>
+            <span><strong>soul judge / 審判</strong> D1–D8 安全規範</span>
+            <span><strong>soul descend / 降臨</strong> QR 臨時分享</span>
+            <span><strong>soul seal / 封印</strong> AES-256-GCM 秘鑰</span>
+            <span><strong>soul summon / 召喚</strong> 三語法則指令</span>
           </div>
         </div>
 
@@ -127,7 +127,7 @@
           </div>
 
           <div class="tabs" role="tablist" aria-label="選擇開始方式">
-            <button class="tab active" role="tab" aria-selected="true" data-install="v032">0.3.2 分享 / 教育 / 秘鑰</button>
+            <button class="tab active" role="tab" aria-selected="true" data-install="v032">0.3.5 審判 / 三語指令</button>
             <button class="tab" role="tab" aria-selected="false" data-install="colab">Google Colab</button>
             <button class="tab" role="tab" aria-selected="false" data-install="pypi">PyPI (pip)</button>
             <button class="tab" role="tab" aria-selected="false" data-install="v30">0.3 升級 / 精靈語</button>
@@ -348,8 +348,22 @@
 
         <details class="details-box" open>
           <summary>
-            <span><strong>0.3.2</strong> — 臨時分享結界（<code>--share</code>）、教育特化角色重塑與 4 類試煉、AES-256-GCM 秘鑰封印庫</span>
+            <span><strong>0.3.5</strong> — AI 安全審判官（<code>soul judge / 審判</code> × 15 篇論文 D1–D8 <code>SKILL.md</code>）、三方言風格指令集與核心去重整合</span>
             <span style="font-family: var(--font-mono); font-size: 0.78rem;">最新</span>
+          </summary>
+          <div class="err-wrap" style="padding: 14px 20px 18px; line-height: 1.8; color: #1e293b; font-size: 0.9rem;">
+            <ul style="margin: 0; padding-left: 20px;">
+              <li><strong>AI 安全審判機制（<code>soul judge</code> / <code>soul 審判</code> / <code>soul ⚖ᛃ</code>）</strong>：內建審判法典 <code>SKILL.md</code>，整合 <strong>15 篇伴侶 AI 危害文獻（P01–P15）× 八大同質性危害維度（D1–D8，共 89 格實證矩陣）</strong>，驅動審判 AI 產出專屬 <code>01_審判規範.md</code> 並同步注入角色 System Prompt，附完整學術資料致謝與 <code>S020</code> 錯誤碼。</li>
+              <li><strong>全新酷炫三方言 CLI 指令集</strong>：支援 <code>summon</code>（召喚）、<code>descend</code>（降臨）、<code>seal</code>（封印）、<code>rewrite</code>（改寫）、<code>judge</code>（審判）、<code>transmute</code>（轉換）、<code>revert</code>（反轉）、<code>manifest</code>（現世）、<code>authority</code>（權能）、<code>loop</code>（自循環）、<code>adapt</code>（自適應）、<code>ascend</code>（升階）及精靈語符文直打，並相容舊英文別名。</li>
+              <li><strong>核心程式碼去重與 CLI 模組化</strong>：全面收斂防彈 JSON 解析、鎖定角色套用、Canonical IR 單一出口 `.souls` 生成，並歸檔歷史規格至 <code>docs/archive/</code>。</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="details-box">
+          <summary>
+            <span><strong>0.3.2</strong> — 臨時分享結界（<code>--share</code>）、教育特化角色重塑與 4 類試煉、AES-256-GCM 秘鑰封印庫</span>
+            <span style="font-family: var(--font-mono); font-size: 0.78rem; color: #64748b;">展開</span>
           </summary>
           <div class="err-wrap" style="padding: 14px 20px 18px; line-height: 1.8; color: #1e293b; font-size: 0.9rem;">
             <ul style="margin: 0; padding-left: 20px;">

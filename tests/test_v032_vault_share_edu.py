@@ -563,4 +563,59 @@ def test_embedded_web_ui_js_syntax(name: str, html_doc: str) -> None:
 
 
 def test_version_is_0_3_2() -> None:
-    assert __version__ == "0.3.2"
+    assert __version__ == "0.3.5"
+
+
+def test_tri_dialect_cli_aliases_and_removed_legacy_commands(tmp_path: Path) -> None:
+    """驗證三方言風格 CLI 指令（英文／中文／精靈語）皆可執行，且 5 個舊重疊指令已正式移除。"""
+    from typer.testing import CliRunner
+
+    from soul_lang.cli import app as cli_app
+
+    runner = CliRunner()
+    vault_file = tmp_path / "cli_keys.enc"
+
+    # 1. version / 紀元 / ✧ᚹ 皆可正常執行
+    for cmd in ("version", "epoch", "紀元", "✧ᚹ"):
+        res = runner.invoke(cli_app, [cmd])
+        assert res.exit_code == 0, f"{cmd} 執行失敗：{res.stdout}"
+        assert "0.3.5" in res.stdout
+
+    # 2. key list / 封印 清冊 / ⛨ᚲ ▤ᚲ 皆可正常執行
+    for args in (
+        ["key", "list", "--vault", str(vault_file), "--json"],
+        ["封印", "清冊", "--vault", str(vault_file), "--json"],
+        ["⛨ᚲ", "▤ᚲ", "--vault", str(vault_file), "--json"],
+    ):
+        res = runner.invoke(cli_app, args)
+        assert res.exit_code == 0, f"{args} 執行失敗：{res.stdout}"
+        assert res.stdout.strip() == "[]"
+
+    # 3. 精靈語別名 ⟡ᚲ（= open / 召喚）可直接建立專案
+    elv_ws = tmp_path / "elv_summon_ws"
+    elv_ws.mkdir()
+    (elv_ws / "lore.md").write_text("# 星辰紀錄\n精靈語召喚測試資料。\n", encoding="utf-8")
+    r_elv = runner.invoke(cli_app, ["⟡ᚲ", str(elv_ws), "--type", "character", "--offline"])
+    assert r_elv.exit_code == 0
+    assert (elv_ws / "main.souls").is_file()
+
+    # 4. transpile --decrypt-key 完整取代原 unseal
+    sealed = tmp_path / "sealed.souls"
+    unsealed_out = tmp_path / "restored.souls"
+    r_seal = runner.invoke(
+        cli_app,
+        ["轉譯", str(elv_ws / "main.souls"), "--to", "elvish", "--key", "rune-pass", "-o", str(sealed)],
+    )
+    assert r_seal.exit_code == 0
+    r_unseal = runner.invoke(
+        cli_app,
+        ["⇌ᛏ", str(sealed), "--decrypt-key", "rune-pass", "--to", "zh", "-o", str(unsealed_out)],
+    )
+    assert r_unseal.exit_code == 0
+    assert unsealed_out.is_file() and "PROJECT" in unsealed_out.read_text(encoding="utf-8")
+
+    # 5. 確認 5 個舊重疊指令已移除
+    for legacy in ("init", "create", "assemble", "convert", "unseal"):
+        r_old = runner.invoke(cli_app, [legacy, "--help"])
+        assert r_old.exit_code != 0, f"舊指令 `{legacy}` 應已移除！"
+

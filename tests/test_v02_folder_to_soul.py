@@ -332,22 +332,18 @@ def test_cloud_privacy_guard_and_v02_souls_runtime_and_cli_mcp_parity(tmp_path: 
     assert exec_res.security_profile is not None
     assert len(exec_res.characters) >= 1
 
-    # 2. CLI `soul create` 與 `soul deploy` 驗證（AC15）
+    # 2. CLI `soul open`（整合原 create）與 `soul deploy` 驗證（AC15）
+    import shutil
+
     runner = CliRunner()
-    cli_pkg = tmp_path / "cli_pkg"
-    res_create = runner.invoke(
+    cli_ws = tmp_path / "cli_sample_ws"
+    shutil.copytree(REPO_ROOT / "examples" / "sample_ai_project", cli_ws)
+    res_open = runner.invoke(
         cli_app,
-        [
-            "create",
-            str(REPO_ROOT / "examples" / "sample_ai_project"),
-            "--mode",
-            "auto",
-            "--output",
-            str(cli_pkg),
-            "--json",
-        ],
+        ["open", str(cli_ws), "--type", "character", "--offline"],
     )
-    assert res_create.exit_code == 0
+    assert res_open.exit_code == 0
+    cli_pkg = cli_ws / ".soul_package"
     assert (cli_pkg / "entity.manifest.json").exists()
 
     # Cloud 未授權部署必回傳 requires_approval，且預設不允許同步本機記憶

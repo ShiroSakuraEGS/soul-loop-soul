@@ -68,6 +68,7 @@ ELVISH_LINE_TO_CANONICAL: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^⌘\s*ᚺ\s*:$"), "HARNESS:"),
     (re.compile(r"^⚘\s*ᛖ\s*:$"), "EDUCATION:"),
     (re.compile(r"^⟐\s*ᛊ\s*:$"), "SHARE:"),
+    (re.compile(r"^⚖\s*ᛃ\s*:$"), "JUDGMENT:"),
     (re.compile(r"^✧\s*ᛟᛊ$"), "ASSEMBLE SOUL"),
     (re.compile(r"^✧\s*ᛊᛊ$"), "ASSEMBLE CHARACTER"),
     (re.compile(r"^✧\s*ᚾᛊ$"), "ASSEMBLE AGENT"),
@@ -177,6 +178,10 @@ ELVISH_KEY_TO_CANONICAL: dict[str, str] = {
     "ᛊ·ᚲ": "require_code",
     "ᛊ·ᛗ": "max_per_guest",
     "ᛊ·ᚷᚱ": "global_rpm",
+    # v0.3.5 AI 安全審判規範屬性鍵
+    "ᛃ·ᚾ": "norm_file",
+    "ᛃ·ᛈ": "require_pass",
+    "ᛃ·ᛊ": "min_score",
 }
 
 CANONICAL_KEY_TO_ELVISH: dict[str, str] = {v: k for k, v in ELVISH_KEY_TO_CANONICAL.items()}
@@ -247,7 +252,7 @@ def is_elvish_dialect(source: str) -> bool:
     """判斷輸入文字是否屬於可讀靈紋精靈語（或精靈語加密封印）。"""
     if is_sealed_elvish(source):
         return True
-    markers = ("✧ ᛟ", "⟡ ᚲ", "⌘ ᚺ:", "⛨ ᛊ:", "☉ ᛊ", "❖ ᛉ", "⚘ ᛖ:", "⟐ ᛊ:")
+    markers = ("✧ ᛟ", "⟡ ᚲ", "⌘ ᚺ:", "⛨ ᛊ:", "☉ ᛊ", "❖ ᛉ", "⚘ ᛖ:", "⟐ ᛊ:", "⚖ ᛃ:")
     return any(m in source for m in markers)
 
 

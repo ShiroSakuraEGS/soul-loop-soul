@@ -64,7 +64,7 @@ def test_e2e_run_zh_and_en_programs_offline(tmp_path: Path, monkeypatch: pytest.
 
 
 def test_cli_commands_workflow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """驗證 `soul` CLI 核心指令（init / parse / discover / convert / run / status / stop）。"""
+    """驗證精簡後的 `soul` CLI 核心指令與三語別名（open/召喚、parse、discover、run、status、stop）。"""
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
@@ -72,10 +72,14 @@ def test_cli_commands_workflow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
 
     runner = CliRunner()
 
-    # 1. soul init
-    r_init = runner.invoke(app, ["init", str(tmp_path / "demo_proj")])
-    assert r_init.exit_code == 0
-    assert (tmp_path / "demo_proj" / "main.souls").exists()
+    # 1. soul 召喚（中文風格別名 = soul open）
+    demo_dir = tmp_path / "demo_proj"
+    demo_dir.mkdir()
+    (demo_dir / "note.md").write_text("# 筆記\n自循環降靈核心說明。\n", encoding="utf-8")
+    r_open = runner.invoke(app, ["召喚", str(demo_dir), "--type", "character", "--offline"])
+    assert r_open.exit_code == 0
+    assert (demo_dir / "main.souls").exists()
+    assert (demo_dir / ".soul_package" / "knowledge" / "index" / "document_index.json").exists()
 
     # 2. soul parse
     r_parse = runner.invoke(app, ["parse", str(EXAMPLES_DIR / "main_zh.souls"), "--json"])
@@ -91,16 +95,7 @@ def test_cli_commands_workflow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     assert r_disc.exit_code == 0
     assert report_path.exists()
 
-    # 4. soul convert
-    conv_out = tmp_path / "conv_out"
-    r_conv = runner.invoke(
-        app,
-        ["convert", str(EXAMPLES_DIR / "sample_ai_project" / "knowledge"), "--output", str(conv_out)],
-    )
-    assert r_conv.exit_code == 0
-    assert (conv_out / "index" / "document_index.json").exists()
-
-    # 5. soul run (--offline)
+    # 4. soul run (--offline)
     run_out = tmp_path / "run_out"
     r_run = runner.invoke(
         app,
@@ -110,7 +105,7 @@ def test_cli_commands_workflow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     assert (run_out / "soul.manifest.yaml").exists()
     assert (run_out / "reports" / "resource_report.md").exists()
 
-    # 6. soul status & soul stop
+    # 5. soul status & soul stop
     r_status = runner.invoke(app, ["status"])
     assert r_status.exit_code == 0
     assert "Aiko" in r_status.stdout

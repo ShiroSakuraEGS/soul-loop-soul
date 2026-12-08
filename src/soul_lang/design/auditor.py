@@ -51,7 +51,7 @@ def _is_internal_or_secret(source: str) -> bool:
     name = Path(norm).name
     if contains_secrets(norm) or contains_secrets(name):
         return True
-    if name in ("00_角色設定.md", "resource_report.md", "knowledge_index.md", "document_index.md"):
+    if name in ("00_角色設定.md", "01_審判規範.md", "resource_report.md", "knowledge_index.md", "document_index.md"):
         return True
     return False
 

@@ -62,6 +62,7 @@ _STATEMENT_RULES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^(?:能力擴展|能力套件|擴展能力|工具套件|HARNESS)\s*:$", re.IGNORECASE), "HARNESS:"),
     (re.compile(r"^(?:教育設定|教學設定|教育特化|EDUCATION)\s*:$", re.IGNORECASE), "EDUCATION:"),
     (re.compile(r"^(?:分享結界|分享設定|臨時分享|SHARE)\s*:$", re.IGNORECASE), "SHARE:"),
+    (re.compile(r"^(?:審判規範|審判設定|安全審判|JUDGMENT)\s*:$", re.IGNORECASE), "JUDGMENT:"),
     (re.compile(r"^(?:組裝靈魂|建立靈魂個體)$"), "ASSEMBLE SOUL"),
     (re.compile(r"^ASSEMBLE\s+SOUL$", re.IGNORECASE), "ASSEMBLE SOUL"),
     (re.compile(r"^(?:驗證靈魂|校驗靈魂)$"), "VERIFY SOUL"),
@@ -288,6 +289,10 @@ _PROPERTY_KEY_SYNONYMS: dict[str, str] = {
     "課堂代碼": "require_code",
     "每人上限": "max_per_guest",
     "全站限流": "global_rpm",
+    # v0.3.5 審判規範屬性鍵
+    "規範檔": "norm_file",
+    "必須通過": "require_pass",
+    "最低分數": "min_score",
 }
 
 # 僅針對標準枚舉／布林屬性鍵執行中文右側值正規化（避免誤改自由文字欄位）
@@ -316,6 +321,7 @@ _ENUM_VALUE_KEYS: set[str] = {
     "grade_level",
     "locked",
     "require_code",
+    "require_pass",
 }
 
 _ENUM_VALUE_SYNONYMS: dict[str, str] = {
@@ -368,6 +374,7 @@ _BOOL_VALUE_KEYS: set[str] = {
     "image_gen",
     "locked",
     "require_code",
+    "require_pass",
 }
 
 _BOOL_VALUE_SYNONYMS: dict[str, str] = {
@@ -424,6 +431,7 @@ _RESERVED_HEAD_KEYWORDS: set[str] = {
     "HARNESS",
     "EDUCATION",
     "SHARE",
+    "JUDGMENT",
     "END",
 }
 

@@ -40,6 +40,7 @@ from soul_lang.language.ir import (
     IdentifyOp,
     InterpretOp,
     IROperation,
+    JudgmentPolicyOp,
     KnowledgeDefineOp,
     LoopOp,
     MemoryDefineOp,
@@ -288,6 +289,13 @@ class SoulRuntime:
                     logs.append(
                         f"套用臨時分享結界策略（enabled={op.enabled}, expire={op.expire}, "
                         f"require_code={op.require_code}, max_per_guest={op.max_per_guest}, global_rpm={op.global_rpm}）。"
+                    )
+
+                elif isinstance(op, JudgmentPolicyOp):
+                    ctx["judgment_policy"] = op.model_dump()
+                    logs.append(
+                        f"套用 AI 安全審判規範（enabled={op.enabled}, norm_file={op.norm_file}, "
+                        f"require_pass={op.require_pass}, min_score={op.min_score}）。"
                     )
 
                 elif isinstance(op, DiscoverOp):

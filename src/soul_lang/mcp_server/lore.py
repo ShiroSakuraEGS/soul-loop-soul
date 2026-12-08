@@ -35,6 +35,7 @@ ERROR_TAGS: dict[SoulErrorCode, tuple[str, str]] = {
     SoulErrorCode.S017: ("秘鑰封印庫加解密異常", "Key Vault Error"),
     SoulErrorCode.S018: ("臨時分享結界通道異常", "Share Tunnel Error"),
     SoulErrorCode.S019: ("尚未通過靈魂試煉門檻", "Soul Trial Gate Blocked"),
+    SoulErrorCode.S020: ("AI 安全審判（D1–D8）未通過", "Judgment Gate Failed"),
 }
 
 # 伺服器啟動雙語指引（簡潔、冷靜、具自循環降靈核心感）

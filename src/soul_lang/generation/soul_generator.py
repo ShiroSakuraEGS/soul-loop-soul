@@ -124,8 +124,8 @@ class SoulGenerator:
 
         # v0.3.2 保護機制：若資料夾已存在老師鎖定的 `00_角色設定.md` / `edu_persona_lock.json`，
         # 重新組裝時不得覆蓋老師確認過的角色名稱、形象、語氣、教育護欄與角色模式。
-        from soul_lang.design.edu_designer import build_edu_system_prompt, load_locked_persona
-        from soul_lang.design.models import CandidatePersona, EDU_DEFAULT_GUARDRAILS, GRADE_LEVEL_LABELS, GradeLevel, TeachingSurvey
+        from soul_lang.design.edu_designer import apply_locked_persona_to_entity, load_locked_persona
+        from soul_lang.design.models import CandidatePersona, GRADE_LEVEL_LABELS, GradeLevel, TeachingSurvey
 
         locked = load_locked_persona(inventory.root_path)
         if locked and locked.get("locked") is True:
@@ -139,26 +139,7 @@ class SoulGenerator:
                         if isinstance(survey_raw, dict)
                         else TeachingSurvey(grade_level=locked_persona.grade_level)
                     )
-                    entity.name = locked_persona.name
-                    entity.entity_type = EntityType.CHARACTER
-                    entity.identity.role = f"教育特化 AI 角色（{GRADE_LEVEL_LABELS[locked_persona.grade_level]}）"
-                    entity.identity.style_archetype = f"教育特化・{GRADE_LEVEL_LABELS[locked_persona.grade_level]}"
-                    entity.identity.appearance = locked_persona.image
-                    entity.identity.personality.traits = [
-                        f"適齡：{GRADE_LEVEL_LABELS[locked_persona.grade_level]}",
-                        "嚴守資料依據",
-                        "溫和引導回題",
-                        "尊重多元文化",
-                    ]
-                    entity.identity.personality.speaking_style = [
-                        locked_persona.tone,
-                        f"口頭禪：{locked_persona.catchphrase}",
-                    ]
-                    entity.identity.values = list(locked_persona.guardrails or EDU_DEFAULT_GUARDRAILS)
-                    entity.harness.behavior_mode = "character"
-                    entity.identity.generated_system_prompt = build_edu_system_prompt(
-                        locked_persona, locked_survey, entity
-                    )
+                    apply_locked_persona_to_entity(entity, locked_persona, locked_survey)
                 except Exception:
                     if locked.get("name"):
                         entity.name = str(locked["name"])
@@ -174,6 +155,16 @@ class SoulGenerator:
                 entity.entity_type = EntityType.CHARACTER
                 entity.harness.behavior_mode = "character"
 
+        # 若已有審判報告，於重新組裝時自動保留已生效之 D1–D8 審判規範區塊
+        from soul_lang.judgment.engine import inject_judgment_norm_into_prompt, load_judgment_report
+
+        existing_judgment = load_judgment_report(Path(inventory.root_path).resolve() / ".soul_package")
+        if existing_judgment is not None and existing_judgment.applied_to_entity:
+            entity.identity.generated_system_prompt = inject_judgment_norm_into_prompt(
+                entity.identity.generated_system_prompt or "",
+                existing_judgment,
+            )
+
         return entity
 
     def generate_souls_code(
@@ -181,141 +172,75 @@ class SoulGenerator:
         request: CreationRequest,
         entity: SoulEntity,
     ) -> str:
-        """生成融合 v0.1 簡潔風格與 v0.2 能力的零衝突 LALR(1) `.souls` 程式（支援純中文／純英文）。"""
+        """透過 Canonical IR 與 `emit_ir()` 單一出口生成零衝突 LALR(1) `.souls` 程式（支援 zh / en / elvish）。"""
+        from soul_lang.language.ir import (
+            AgentDefineOp,
+            AssembleOp,
+            CharacterDefineOp,
+            CreateSoulOp,
+            CreationModeOp,
+            DeployOp,
+            HarnessConfigOp,
+            InterpretOp,
+            ModelDefineOp,
+            OpenChatOp,
+            ReviewPolicyOp,
+            SecurityProfileOp,
+            SoulIR,
+            UserGoalOp,
+            VerifyOp,
+        )
+        from soul_lang.language.transpiler import Dialect, emit_ir
+
         folder_str = Path(request.workspace).as_posix()
-        mode_en = request.mode.value.upper()
-        mode_zh_map = {
-            "AUTO": "自動模式",
-            "GUIDED": "引導模式",
-            "GOAL_DRIVEN": "目標導向",
-        }
-        mode_zh = mode_zh_map.get(mode_en, mode_en)
-
-        deploy_en = request.deployment_target.value.upper()
-        deploy_zh_map = {
-            "LOCAL": "本機",
-            "CLOUD": "雲端",
-            "DEVICE": "實體裝置",
-        }
-        deploy_zh = deploy_zh_map.get(deploy_en, deploy_en)
-
         goal_str = (request.user_goal or f"建立 {entity.identity.role}：{entity.name}").replace('"', "'")
         traits = entity.identity.personality.traits or ["理性", "友善"]
-        traits_list = ", ".join(f'"{t}"' for t in traits)
-        traits_zh_str = "、".join(traits)
-        speaking_zh = "、".join(entity.identity.personality.speaking_style) or "清晰自然"
-        speaking_en = ", ".join(entity.identity.personality.speaking_style) or "Clear and helpful"
+        speaking_style = (
+            "、".join(entity.identity.personality.speaking_style)
+            if request.syntax_mode.lower() == "zh"
+            else ", ".join(entity.identity.personality.speaking_style)
+        ) or ("清晰自然" if request.syntax_mode.lower() == "zh" else "Clear and helpful")
         agent_enabled = entity.entity_type.value in ("agent", "character_agent", "composite")
-        agent_en = "true" if agent_enabled else "false"
-        agent_zh = "是" if agent_enabled else "否"
+        behavior_mode = "AGENT" if entity.entity_type == EntityType.AGENT else "CHARACTER"
 
-        if request.syntax_mode.lower() == "zh":
-            return (
-                f'PROJECT "{entity.name}"\n\n'
-                f"    # 1. 指定資料夾為靈魂起點\n\n"
-                f'    從「{folder_str}」建立靈魂。\n\n'
-                f"    模式：\n"
-                f"        {mode_zh}\n\n"
-                f"    目標：\n"
-                f'        "{goal_str}"\n\n'
-                f"    # 2. 證據導向推導與人工審閱\n\n"
-                f"    推導：\n"
-                f"        身份\n"
-                f"        人格\n"
-                f"        知識\n"
-                f"        能力\n"
-                f"        關係\n\n"
-                f"    審閱：\n"
-                f"        需要使用者確認\n"
-                f"        顯示證據\n"
-                f"        允許覆寫\n\n"
-                f"    # 3. 定義 AI 角色、代理與模型\n\n"
-                f'    召喚角色 "{entity.name}"\n\n'
-                f"    設定：\n"
-                f'        身份 = "{entity.identity.role}"\n'
-                f'        性格 = "{traits_zh_str}"\n'
-                f'        說話風格 = "{speaking_zh}"\n'
-                f'        語言 = "{entity.identity.language}"\n'
-                f"        記憶 = 持久記憶\n\n"
-                f"    代理：\n"
-                f"        啟用 = {agent_zh}\n"
-                f"        自主層級 = 監督模式\n\n"
-                f"    模型：\n"
-                f"        供應商 = 自動\n"
-                f"        自動備援 = 是\n\n"
-                f"    # 4. 部署目標與安全邊界\n\n"
-                f"    部署：\n"
-                f"        目標 = {deploy_zh}\n\n"
-                f"    安全：\n"
-                f"        檔案存取 = 僅限讀取\n"
-                f"        外部工具 = 需人工審批\n"
-                f"        程式碼執行 = 停用\n\n"
-                f"    能力擴展：\n"
-                f"        網頁創作 = {'是' if entity.harness.vibe_html else '否'}\n"
-                f"        網頁預覽 = {'是' if entity.harness.html_preview else '否'}\n"
-                f"        生圖 = {'是' if entity.harness.image_gen else '否'}\n"
-                f"        生圖引擎 = {entity.harness.image_provider.upper()}\n"
-                f"        風格模式 = {'代理型' if entity.entity_type == EntityType.AGENT else '角色型'}\n\n"
-                f"    # 5. 組裝、驗證並啟動互動\n\n"
-                f"    組裝靈魂。\n"
-                f"    驗證靈魂。\n"
-                f'    開啟角色 "{entity.name}" 的聊天介面。\n\n'
-                f"END\n"
-            )
-
-        return (
-            f'PROJECT "{entity.name}"\n\n'
-            f"    # 1. Start Soul from Folder\n\n"
-            f'    CREATE SOUL FROM "{folder_str}"\n\n'
-            f"    MODE:\n"
-            f"        {mode_en}\n\n"
-            f"    GOAL:\n"
-            f'        "{goal_str}"\n\n'
-            f"    # 2. Evidence-Based Interpretation & Review\n\n"
-            f"    INTERPRET:\n"
-            f"        IDENTITY\n"
-            f"        PERSONALITY\n"
-            f"        KNOWLEDGE\n"
-            f"        CAPABILITIES\n"
-            f"        RELATIONSHIPS\n\n"
-            f"    REVIEW:\n"
-            f"        REQUIRE_USER_CONFIRMATION\n"
-            f"        SHOW_EVIDENCE\n"
-            f"        ALLOW_OVERRIDE\n\n"
-            f"    # 3. Assemble Character, Agent & Model\n\n"
-            f'    CREATE CHARACTER "{entity.name}"\n\n'
-            f"    IDENTITY:\n"
-            f'        type = "{entity.identity.role}"\n\n'
-            f"    PERSONALITY:\n"
-            f"        traits = [{traits_list}]\n"
-            f'        speaking_style = "{speaking_en}"\n\n'
-            f"    LANGUAGE:\n"
-            f'        "{entity.identity.language}"\n\n'
-            f"    MEMORY:\n"
-            f"        enabled = true\n"
-            f'        type = "PERSISTENT"\n\n'
-            f"    AGENT:\n"
-            f"        enabled = {agent_en}\n"
-            f"        autonomy = SUPERVISED\n\n"
-            f"    MODEL:\n"
-            f"        provider = AUTO\n"
-            f"        fallback = true\n\n"
-            f"    # 4. Deployment & Security Governance\n\n"
-            f"    DEPLOY:\n"
-            f"        target = {deploy_en}\n\n"
-            f"    SECURITY:\n"
-            f"        file_access = READ_ONLY\n"
-            f"        external_tools = REQUIRE_APPROVAL\n"
-            f"        code_execution = DISABLED\n\n"
-            f"    HARNESS:\n"
-            f"        vibe_html = {'true' if entity.harness.vibe_html else 'false'}\n"
-            f"        html_preview = {'true' if entity.harness.html_preview else 'false'}\n"
-            f"        image_gen = {'true' if entity.harness.image_gen else 'false'}\n"
-            f"        image_provider = {entity.harness.image_provider.upper()}\n"
-            f"        behavior_mode = {'AGENT' if entity.entity_type == EntityType.AGENT else 'CHARACTER'}\n\n"
-            f"    # 5. Assemble, Verify & Launch Chat\n\n"
-            f"    ASSEMBLE SOUL.\n"
-            f"    VERIFY SOUL.\n"
-            f'    OPEN CHAT "{entity.name}"\n\n'
-            f"END\n"
+        ir = SoulIR(
+            project_name=entity.name,
+            operations=[
+                CreateSoulOp(source_folder=folder_str),
+                CreationModeOp(mode=request.mode.value.upper()),
+                UserGoalOp(goal=goal_str),
+                InterpretOp(dimensions=["IDENTITY", "PERSONALITY", "KNOWLEDGE", "CAPABILITIES", "RELATIONSHIPS"]),
+                ReviewPolicyOp(require_user_confirmation=True, show_evidence=True, allow_override=True),
+                CharacterDefineOp(
+                    name=entity.name,
+                    identity={"type": entity.identity.role},
+                    personality={"traits": list(traits), "speaking_style": speaking_style},
+                    language=entity.identity.language,
+                    memory={"enabled": True, "type": "PERSISTENT"},
+                ),
+                AgentDefineOp(
+                    name="DEFAULT_AGENT",
+                    permissions={"enabled": agent_enabled, "autonomy": "SUPERVISED"},
+                ),
+                ModelDefineOp(name="DEFAULT_MODEL", provider="AUTO", selection={"fallback": True}),
+                DeployOp(target=request.deployment_target.value.upper(), options={"offline_capable": True}),
+                SecurityProfileOp(
+                    file_access="READ_ONLY",
+                    external_tools="REQUIRE_APPROVAL",
+                    code_execution="DISABLED",
+                ),
+                HarnessConfigOp(
+                    vibe_html=entity.harness.vibe_html,
+                    html_preview=entity.harness.html_preview,
+                    image_gen=entity.harness.image_gen,
+                    image_provider=entity.harness.image_provider.upper(),
+                    behavior_mode=behavior_mode,
+                ),
+                AssembleOp(target_type="SOUL"),
+                VerifyOp(target="SOUL"),
+                OpenChatOp(target=entity.name),
+            ],
         )
+        low_mode = request.syntax_mode.lower()
+        dialect: Dialect = low_mode if low_mode in ("zh", "en", "elvish") else "en"  # type: ignore[assignment]
+        return emit_ir(ir, dialect=dialect)

@@ -35,10 +35,13 @@ python -m PyInstaller `
     --name soul `
     --paths src `
     --add-data "src/soul_lang/language/grammar.lark;soul_lang/language" `
+    --add-data "src/soul_lang/judgment/SKILL.md;soul_lang/judgment" `
     --collect-submodules lark `
     --collect-data lark `
     --collect-submodules mcp `
     --collect-submodules keyring `
+    --collect-submodules soul_lang.cli `
+    --collect-submodules soul_lang.judgment `
     --hidden-import cryptography.hazmat.primitives.ciphers.aead `
     --hidden-import soul_lang.cli `
     --hidden-import soul_lang.language.parser `

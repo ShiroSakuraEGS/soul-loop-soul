@@ -41,6 +41,7 @@ from soul_lang.language.ir import (
     IdentifyOp,
     InterpretOp,
     IROperation,
+    JudgmentPolicyOp,
     KnowledgeDefineOp,
     LoopOp,
     MemoryDefineOp,
@@ -703,6 +704,36 @@ def _compile_statements(statements: list[ASTStatement], *, source_name: str) -> 
                         require_code=_share_bool(props.get("require_code"), False),
                         max_per_guest=_share_int(props.get("max_per_guest"), 30),
                         global_rpm=_share_int(props.get("global_rpm"), 30),
+                        extra=props,
+                        source_line=stmt.span.line,
+                    )
+                )
+                continue
+
+            if head0 == "JUDGMENT":
+                props = _extract_assignments(stmt.body)
+
+                def _judge_bool(val: Any, default: bool) -> bool:
+                    if val is None:
+                        return default
+                    if isinstance(val, bool):
+                        return val
+                    return str(val).strip().lower() in {"true", "1", "yes", "on", "enabled"}
+
+                def _judge_int(val: Any, default: int) -> int:
+                    if val is None:
+                        return default
+                    try:
+                        return int(val)
+                    except (TypeError, ValueError):
+                        return default
+
+                ops.append(
+                    JudgmentPolicyOp(
+                        enabled=_judge_bool(props.get("enabled"), True),
+                        norm_file=str(props.get("norm_file", "01_審判規範.md")),
+                        require_pass=_judge_bool(props.get("require_pass"), False),
+                        min_score=_judge_int(props.get("min_score"), 70),
                         extra=props,
                         source_line=stmt.span.line,
                     )

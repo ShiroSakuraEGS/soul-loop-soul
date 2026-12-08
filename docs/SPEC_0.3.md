@@ -1,4 +1,4 @@
-﻿# Soul Loop Soul（自循環降靈）0.3 架構規格
+# Soul Loop Soul（自循環降靈）0.3 架構規格
 
 > **讓創造力擁有靈魂，讓智能擁有可能。**
 > *Giving Creativity a Soul. Giving Intelligence Possibilities.*
@@ -116,6 +116,30 @@ soul transpile main_zh.souls --to elvish -o main_elvish.souls
 # 加密封印為精靈語密文
 soul transpile main_zh.souls --to elvish --key "my-secret-rune" -o secret.souls
 
-# 解封並轉回中文或英文
-soul unseal secret.souls --key "my-secret-rune" --to zh -o restored_zh.souls
+# 解封並轉回中文或英文（已整合至 transpile）
+soul transpile secret.souls --decrypt-key "my-secret-rune" --to zh -o restored_zh.souls
 ```
+
+---
+
+## 4. v0.3.2 延伸架構：秘鑰封印庫、教育特化重塑與臨時分享結界
+
+### 4.1 秘鑰封印庫（`soul key` / `soul 封印` / `soul ⛨ᚲ`）
+- **加密標準**：`PBKDF2-HMAC-SHA256`（600,000 次迭代）＋ `AES-256-GCM`（每筆獨立隨機 16-byte Salt、12-byte Nonce 與 AAD）。
+- **儲存層級**：Google Colab Secrets → 作業系統金鑰庫（Windows 認證管理員／macOS 鑰匙圈 `keyring`）→ `~/.soul/keys.enc` 加密檔（永不寫入專案資料夾）。
+- **記憶體隔離**：解鎖後明文僅存於執行中行程記憶體，所有日誌、錯誤與清單僅顯示末 4 碼（`S017`）。
+
+### 4.2 教育特化重塑與全專案試煉門檻（`soul design` / `soul 重塑` / `soul ⚘ᛖ`）
+- **AI 資料健檢**：自動標示涵蓋／缺漏主題、超過 3 年之過舊數據（支援西元與民國年）、原住民族與地方信仰文化尊重旗標、以及來源／授權不明檔案。
+- **鎖定保護**：老師確認後的設定鎖定寫入 `<workspace>/00_角色設定.md`（`soul_design_lock: true`），`soul upgrade` 與重新組裝皆不得覆寫。
+- **4 類自動試煉（`S019`）**：所有專案於開啟 `--share` 前必須通過「數據準確」、「未知誠實」、「越界拒答」與「適齡表達」4 類測試（`.soul_package/trial_report.json` 綁定角色指紋）。
+
+### 4.3 課堂臨時分享結界（`soul web --share` / `soul 降臨 --share` / `soul ☽ᚹ --share`）
+- 透過 Cloudflare Quick Tunnel（自動搜尋 PATH 或下載 `cloudflared` 至 `~/.soul/bin/`）於 30 秒內取得公開網址並渲染終端／大螢幕投影 SVG QR Code。
+- **訪客嚴格隔離**：訪客僅限純聊天模式，全面封鎖 Vibe Coding、生圖、檔案瀏覽、原始檔下載與設定端點（回傳 `403`）；支援 `--code` 課堂代碼、`--expire` 自動關閉、限流保護（`429`）與 7 天自動清除之匿名對話紀錄。
+- **三方言 DSL 擴充**：新增 `EDUCATION:`（`教育設定：` / `⚘ ᛖ:`）與 `SHARE:`（`分享結界：` / `⟐ ᛊ:`），維持 `zh ⇄ en ⇄ elvish` 100% 無損互轉。
+
+### 4.4 精簡三方言 CLI 指令集
+執行 `soul version --dialects` 可檢視全部 15 組「英文 / 中文風格 / 精靈語符文」三方言對照指令（如 `open`/`召喚`/`⟡ᚲ`、`design`/`重塑`/`⚘ᛖ`、`web`/`降臨`/`☽ᚹ`、`chat`/`通靈`/`☽ᚳ`、`key`/`封印`/`⛨ᚲ`）。
+
+> 歷史規格文件（0.1、0.2）已歸檔於 `docs/archive/`。

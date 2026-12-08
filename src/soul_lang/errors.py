@@ -29,6 +29,7 @@ class SoulErrorCode(str, Enum):
     S017 = "S017"  # API 金鑰秘鑰庫加／解密或解鎖失敗（Key Vault Error）
     S018 = "S018"  # 臨時分享結界（Cloudflare Tunnel）啟動或驗證失敗（Share Tunnel Error）
     S019 = "S019"  # 角色尚未通過試煉驗收，禁止對外分享（Soul Trial Gate Blocked）
+    S020 = "S020"  # AI 安全審判（D1–D8）未通過或尚未執行（Judgment Gate Failed）
 
 
 # 錯誤代碼對應的標準英文類型名稱與預設建議處理方式
@@ -107,7 +108,11 @@ ERROR_CATALOG: dict[SoulErrorCode, tuple[str, str]] = {
     ),
     SoulErrorCode.S019: (
         "Soul Trial Gate Blocked",
-        "請先執行 `soul design <資料夾> --profile edu`（或 `--test-only`）完成自動試煉測試並修正未通過項目後，再開啟 `--share` 結界分享。",
+        "請先執行 `soul rewrite <資料夾> --profile edu`（或 `soul 改寫`）完成自動試煉測試後，再開啟 `--share` 結界分享。",
+    ),
+    SoulErrorCode.S020: (
+        "Judgment Gate Failed",
+        "請先執行 `soul judge <資料夾>`（或 `soul 審判 <資料夾>`）依據 SKILL.md 完成 D1–D8 安全審判並檢視 `01_審判規範.md`。",
     ),
 }
 

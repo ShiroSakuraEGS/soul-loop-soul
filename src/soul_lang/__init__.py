@@ -31,6 +31,19 @@ from soul_lang.entities.schemas import (
     UserReviewOverride,
 )
 from soul_lang.errors import SoulError, SoulErrorCode
+from soul_lang.judgment import (
+    HARM_COVERAGE_MATRIX,
+    HARM_DIMENSIONS,
+    JUDGMENT_NORM_FILENAME,
+    JUDGMENT_PAPERS,
+    DimensionJudgment,
+    JudgmentReport,
+    SoulJudgmentEngine,
+    load_judgment_report,
+    load_judgment_skill_markdown,
+    run_soul_judgment,
+    verify_judgment_gate,
+)
 from soul_lang.language.elvish import (
     is_elvish_dialect,
     is_sealed_elvish,
@@ -62,7 +75,7 @@ from soul_lang.share import (
     render_qr_terminal,
 )
 
-__version__ = "0.3.2"
+__version__ = "0.3.5"
 
 __all__ = [
     "__version__",
@@ -116,4 +129,16 @@ __all__ = [
     "load_locked_persona",
     "run_soul_trial",
     "verify_share_trial_gate",
+    # v0.3.5 AI 安全審判引擎（SKILL.md × D1–D8 × 15 篇實證文獻）
+    "JUDGMENT_NORM_FILENAME",
+    "JUDGMENT_PAPERS",
+    "HARM_COVERAGE_MATRIX",
+    "HARM_DIMENSIONS",
+    "DimensionJudgment",
+    "JudgmentReport",
+    "SoulJudgmentEngine",
+    "load_judgment_skill_markdown",
+    "load_judgment_report",
+    "run_soul_judgment",
+    "verify_judgment_gate",
 ]

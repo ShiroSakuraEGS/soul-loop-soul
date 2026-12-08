@@ -24,71 +24,12 @@ from soul_lang.design.models import (
     TeachingSurvey,
 )
 from soul_lang.entities.prompt_renderer import render_system_prompt
-from soul_lang.entities.schemas import SoulEntity
+from soul_lang.entities.schemas import EntityType, SoulEntity
 from soul_lang.models_engine.base import BaseModelAdapter
+from soul_lang.models_engine.bulletproof import parse_bulletproof_json
 
 LOCKED_PERSONA_FILENAME = "00_角色設定.md"
 LOCKED_PERSONA_JSON_NAME = "edu_persona_lock.json"
-
-
-# ---------------------------------------------------------------------------
-# 防彈級 JSON 解析 + Reasoning Shield（遵守全域 Gemma 4 / Gemini SOP）
-# ---------------------------------------------------------------------------
-def _strip_reasoning_shield(raw_text: str) -> str:
-    """徹底清除 `<think>`、`<thought>`、`<reasoning>` 與前置思考段落。"""
-    text = re.sub(r"<(?:think|thought|reasoning)>[\s\S]*?</(?:think|thought|reasoning)>", "", raw_text, flags=re.IGNORECASE)
-    text = re.sub(r"(?im)^(?:Thinking Process|Reasoning)\s*:[\s\S]*?(?=\n\s*[\[\{`])", "", text)
-    return text.strip()
-
-
-def _auto_repair_truncated_json(text: str) -> str:
-    """若模型輸出在結尾截斷，計算未閉合括號並自動補全結尾 `}` / `]` / `"`。"""
-    in_str = False
-    escaped = False
-    stack: list[str] = []
-    for ch in text:
-        if escaped:
-            escaped = False
-            continue
-        if ch == "\\" and in_str:
-            escaped = True
-            continue
-        if ch == '"':
-            in_str = not in_str
-            continue
-        if not in_str:
-            if ch in "{[":
-                stack.append("}" if ch == "{" else "]")
-            elif ch in "}]" and stack and stack[-1] == ch:
-                stack.pop()
-    repaired = text
-    if in_str:
-        repaired += '"'
-    while stack:
-        repaired += stack.pop()
-    return repaired
-
-
-def _bulletproof_parse_json(raw_text: str) -> Any | None:
-    """防彈 JSON 解析管線：清除思考標籤 → 剝除 Markdown 圍欄 → 修補尾逗號與控制字元 → 截斷補全。"""
-    cleaned = _strip_reasoning_shield(raw_text)
-    cleaned = re.sub(r"```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE).replace("```", "").strip()
-    start_obj = cleaned.find("{")
-    start_arr = cleaned.find("[")
-    starts = [i for i in (start_obj, start_arr) if i != -1]
-    if not starts:
-        return None
-    snippet = cleaned[min(starts) :]
-    # 修補 trailing comma 與未轉義控制字元
-    snippet = re.sub(r",\s*([}\]])", r"\1", snippet)
-    snippet = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", " ", snippet)
-    try:
-        return json.loads(snippet)
-    except Exception:
-        try:
-            return json.loads(_auto_repair_truncated_json(snippet))
-        except Exception:
-            return None
 
 
 # ---------------------------------------------------------------------------
@@ -286,7 +227,7 @@ def generate_candidate_personas(
         )
         try:
             resp = adapter.generate_text(prompt, temperature=0.7, max_tokens=1100)
-            parsed = _bulletproof_parse_json(resp.text)
+            parsed = parse_bulletproof_json(resp.text)
             raw_list = parsed if isinstance(parsed, list) else (parsed.get("candidates") if isinstance(parsed, dict) else None)
             if isinstance(raw_list, list) and len(raw_list) >= 2:
                 candidates: list[CandidatePersona] = []
@@ -445,6 +386,30 @@ def load_locked_persona(workspace: str | Path, package_dir: str | Path | None = 
     return None
 
 
+def apply_locked_persona_to_entity(
+    entity: SoulEntity,
+    persona: CandidatePersona,
+    survey: TeachingSurvey,
+) -> SoulEntity:
+    """將老師鎖定的教育角色設定套用至 `SoulEntity`（單一來源，供設計寫入與重新組裝共用）。"""
+    entity.name = persona.name
+    entity.entity_type = EntityType.CHARACTER
+    entity.identity.role = f"教育特化 AI 角色（{GRADE_LEVEL_LABELS[persona.grade_level]}）"
+    entity.identity.style_archetype = f"教育特化・{GRADE_LEVEL_LABELS[persona.grade_level]}"
+    entity.identity.appearance = persona.image
+    entity.identity.personality.traits = [
+        f"適齡：{GRADE_LEVEL_LABELS[persona.grade_level]}",
+        "嚴守資料依據",
+        "溫和引導回題",
+        "尊重多元文化",
+    ]
+    entity.identity.personality.speaking_style = [persona.tone, f"口頭禪：{persona.catchphrase}"]
+    entity.identity.values = list(persona.guardrails or EDU_DEFAULT_GUARDRAILS)
+    entity.harness.behavior_mode = "character"
+    entity.identity.generated_system_prompt = build_edu_system_prompt(persona, survey, entity)
+    return entity
+
+
 def apply_designed_persona(
     workspace: str | Path,
     package_dir: str | Path,
@@ -464,20 +429,7 @@ def apply_designed_persona(
 
     # 2. 更新 `.soul_package/entity.json`（鎖定為角色模式並套用教育護欄）
     entity = SoulEntity.model_validate(json.loads(entity_file.read_text(encoding="utf-8")))
-    entity.name = persona.name
-    entity.identity.role = f"教育特化 AI 角色（{GRADE_LEVEL_LABELS[persona.grade_level]}）"
-    entity.identity.style_archetype = f"教育特化・{GRADE_LEVEL_LABELS[persona.grade_level]}"
-    entity.identity.appearance = persona.image
-    entity.identity.personality.traits = [
-        f"適齡：{GRADE_LEVEL_LABELS[persona.grade_level]}",
-        "嚴守資料依據",
-        "溫和引導回題",
-        "尊重多元文化",
-    ]
-    entity.identity.personality.speaking_style = [persona.tone, f"口頭禪：{persona.catchphrase}"]
-    entity.identity.values = list(persona.guardrails or EDU_DEFAULT_GUARDRAILS)
-    entity.harness.behavior_mode = "character"
-    entity.identity.generated_system_prompt = build_edu_system_prompt(persona, survey, entity)
+    apply_locked_persona_to_entity(entity, persona, survey)
 
     entity_file.write_text(
         json.dumps(entity.model_dump(mode="json"), ensure_ascii=False, indent=2),

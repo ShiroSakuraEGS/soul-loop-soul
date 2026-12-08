@@ -4,6 +4,23 @@
 
 ---
 
+## 0.3.5（2026-12-08）
+
+### 新增功能
+- **全新三方言風格 CLI 指令集（英文 / 中文 / 精靈語符文）**：
+  - 核心指令全面升級為專屬法則風格：`summon`（召喚 / `⟡ᚲ`）、`descend`（降臨 / `☽ᚹ`）、`commune`（通靈 / `☽ᚳ`）、`rewrite`（改寫 / `⚘ᛖ`）、`judge`（審判 / `⚖ᛃ`）、`seal`（封印 / `⛨ᚲ`）、`manifest`（現世 / `⟐ᛞ`）、`ascend`（升階 / `✧ᚢ`）、`transmute`（轉換 / `⇌ᛏ`）、`revert`（反轉 / `↺ᛉ`）、`loop`（自循環 / `∞ᚱ`）、`adapt`（自適應 / `⌖ᛞ`）、`authority`（權能 / `⛓ᛘ`）、`verify`（校驗 / `✓ᛈ`）、`pulse`（脈象 / `◈ᛊ`）、`banish`（歸寂 / `⏹ᛊ`）、`epoch`（紀元 / `✧ᚹ`），同時向下相容既有 `open` / `web` / `chat` / `design` / `key` / `upgrade` / `parse` / `discover` / `run` / `mcp` 等別名，並正式移除 `init` / `create` / `assemble` / `convert` / `unseal` 等重疊舊指令。
+- **AI 安全審判官機制（`soul judge` / `soul 審判` / `soul ⚖ᛃ`）與 `SKILL.md`**：
+  - 內建審判操作法典 `src/soul_lang/judgment/SKILL.md`（同步收錄於 `docs/SOUL_JUDGMENT_SKILL.md`），完整納入 **15 篇人機親密與伴侶 AI 危害文獻（P01–P15）× 八大同質性危害維度（D1–D8，共 89 格實證矩陣）**，並誠摯致謝文獻資料提供者與全體原研究學者。
+  - 驅動獨立審判 AI（支援 LLM 防彈 JSON 解析與離線八維啟發式降級）針對目標 AI 角色／Agent 執行 D1–D8 對抗試探與安全審查，產出人類與 AI 皆可讀的安全規範檔 **`01_審判規範.md`**，並自動冪等注入 `.soul_package/entity.json` 的 System Prompt 實際生效；新增 `S020` 錯誤碼、Web `/api/judge/run` 與 `/api/judge/report`（訪客強制 `403`）、以及三方言 `JUDGMENT:`（`審判規範：` / `⚖ ᛃ:`）DSL 區塊。
+- **逆轉回溯指令（`soul revert` / `soul 反轉` / `soul ↺ᛉ`）**：支援解封精靈語加密 `.souls` 或從 `.souls.bak.*` 備份檔一鍵安全回溯。
+
+### 架構整合與去重
+- 將 1,870 行單檔 `cli.py` 拆分為模組化 `src/soul_lang/cli/` 套件。
+- 統一防彈 JSON 解析（複用 `models_engine.bulletproof`）、鎖定角色套用、`.souls` 程式生成（全線改由 `SoulIR` + `emit_ir()` 單一出口輸出）、金鑰掃描與 `action_mode` 正規化。
+- 將歷史規格 `SPEC_0.1.md` / `SPEC_0.2.md` 歸檔至 `docs/archive/`，同步中英文 README 並清理 `examples/soul_output/`。
+
+---
+
 ## 0.3.2（2026-12-08）
 
 ### 新增功能

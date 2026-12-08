@@ -372,8 +372,8 @@ $ soul web "./my_presentations"
     ᚲᚱᚷᚺ ᚠᚢᚦᚨ ᛁᛃᛇᛈ ᛉᛊᚹᚾ ...
 ❖ ᛉ
 
-$ soul unseal secret.souls --key "SakuraEGS" --to zh   # 驗證 HMAC 並無損還原
-$ soul web "./my_project"                             # 加密後依然可直接啟動 Web Studio`,
+$ soul transpile secret.souls --decrypt-key "SakuraEGS" --to zh   # 驗證 HMAC 並無損還原
+$ soul web "./my_project"                                         # 加密後依然可直接啟動 Web Studio`,
   },
   zh: {
     filename: "examples/main_zh.souls",
@@ -853,20 +853,23 @@ const ERROR_CODES = [
   ["S017", "Key Vault Error", "API 秘鑰封印庫加解密失敗、密碼錯誤或金鑰遭竄改（AES-256-GCM 驗證攔截）。"],
   ["S018", "Share Tunnel Error", "臨時分享結界（Cloudflare Quick Tunnel）建立失敗或時效格式錯誤，本機模式不受影響。"],
   ["S019", "Soul Trial Gate Blocked", "角色尚未通過最新版 4 類自動試煉驗收，依安全規範禁止開啟 `--share` 公開分享。"],
+  ["S020", "Judgment Gate Failed", "角色尚未執行或未通過依據 15 篇論文 D1–D8 基準之 AI 安全審判（請執行 `soul judge`）。"],
 ];
 
 const INSTALL_GUIDES = {
   v032: {
-    desc: "0.3.2 三大新能力：AES-256-GCM 秘鑰封印、教育特化資料健檢與角色重塑、以及一行指令開啟 Cloudflare 臨時分享結界＋QR Code。",
-    cmd: `# 1. 一次封印 API 金鑰（AES-256-GCM，永不進專案資料夾）
-soul key set gemini
-soul key list                                        # 僅顯示供應商與末 4 碼
+    desc: "0.3.5 全新三方言風格指令集（英文 / 中文 / 精靈語直打）＋ 驅動 AI 依 SKILL.md（15 篇論文 D1–D8）審判產出 01_審判規範.md。",
+    cmd: `# 1. 封印 API 金鑰（AES-256-GCM）與召喚資料夾靈魂
+soul seal set gemini                                  # 中文：soul 封印 鑄鑰 gemini
+soul summon ./我的資料夾 --type character              # 中文：soul 召喚 / 精靈語：soul ⟡ᚲ
 
-# 2. 教育特化重塑：資料健檢 → 教學問卷 → 鎖定 00_角色設定.md → 4 類試煉
-soul design ./我的教學資料夾 --profile edu
+# 2. 改寫教育角色並啟動 AI 安全審判（依 SKILL.md 產出 01_審判規範.md）
+soul rewrite ./我的資料夾 --profile edu                # 中文：soul 改寫 / 精靈語：soul ⚘ᛖ
+soul judge ./我的資料夾 --unlock                       # 中文：soul 審判 / 精靈語：soul ⚖ᛃ
 
-# 3. 開啟課堂臨時分享結界（公開網址 + 終端與大螢幕投影 QR Code）
-soul web ./我的教學資料夾 --unlock --share --expire 2h --code abc123`,
+# 3. 降臨網頁工作台並展開 Cloudflare 臨時分享結界（QR Code）
+soul descend ./我的資料夾 --unlock --share --expire 2h --code abc123
+soul epoch --dialects                                 # 查看完整三方言指令表`,
   },
   colab: {
     desc: "在 Google Colab 貼上以下程式碼即可降靈角色，並透過 bot.launch_web(share=True) 透過 Cloudflare Tunnel 讓學生跨網段掃 QR Code 對話。",
@@ -878,11 +881,11 @@ bot.chat("星霧咖啡館試點預算上限是多少？", print_reply=True)
 bot.launch_web(port=8000, share=True, expire="2h", code="class01", run_trial=True)`,
   },
   pypi: {
-    desc: "正式上架 PyPI（v0.3.2），支援 Python 3.11+；加裝 [all] 一次啟用多格式轉檔、秘鑰庫、教育重塑、臨時分享與 Web Studio。",
+    desc: "正式上架 PyPI（v0.3.5），支援 Python 3.11+；加裝 [all] 一次啟用多格式轉檔、AI 安全審判、秘鑰封印庫、教育改寫與臨時分享結界。",
     cmd: `pip install -U "soul-loop-soul[all]"
-soul open ./my_folder --type character
-soul design ./my_folder --profile edu
-soul web ./my_folder --share --expire 2h`,
+soul summon ./my_folder --type character
+soul judge ./my_folder
+soul descend ./my_folder --share --expire 2h`,
   },
   v30: {
     desc: "0.3 核心新指令：舊專案函數式架構自更新、中文 ⇄ 英文 ⇄ 精靈語無損互轉、PBKDF2 加密封印與終端三選一模式。",
@@ -890,10 +893,10 @@ soul web ./my_folder --share --expire 2h`,
 soul upgrade ./old_project --dry-run
 soul upgrade ./old_project
 
-# 2. 三方言互轉（zh ⇄ en ⇄ elvish）與精靈語加密封印（不影響 soul web）
+# 2. 三方言互轉（zh ⇄ en ⇄ elvish）與精靈語加密封印／解封（不影響 soul web）
 soul transpile ./old_project/main.souls --to en -o main_en.souls
 soul upgrade ./old_project --to elvish --key "my-secret-rune"
-soul unseal ./old_project/main.souls --key "my-secret-rune" --to zh
+soul transpile ./old_project/main.souls --decrypt-key "my-secret-rune" --to zh
 
 # 3. 終端三選一模式（對話 / Vibe Coding / 生圖）
 soul chat ./old_project --mode chat      # 互動中輸入 /chat、/vibe、/image 切換`,
