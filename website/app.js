@@ -857,22 +857,8 @@ const ERROR_CODES = [
 ];
 
 const INSTALL_GUIDES = {
-  v032: {
-    desc: "0.3.5 全新三方言風格指令集（英文 / 中文 / 精靈語直打）＋ 驅動 AI 依 SKILL.md（15 篇論文 D1–D8）審判產出 01_審判規範.md。",
-    cmd: `# 1. 封印 API 金鑰（AES-256-GCM）與召喚資料夾靈魂
-soul seal set gemini                                  # 中文：soul 封印 鑄鑰 gemini
-soul summon ./我的資料夾 --type character              # 中文：soul 召喚 / 精靈語：soul ⟡ᚲ
-
-# 2. 改寫教育角色並啟動 AI 安全審判（依 SKILL.md 產出 01_審判規範.md）
-soul rewrite ./我的資料夾 --profile edu                # 中文：soul 改寫 / 精靈語：soul ⚘ᛖ
-soul judge ./我的資料夾 --unlock                       # 中文：soul 審判 / 精靈語：soul ⚖ᛃ
-
-# 3. 降臨網頁工作台並展開 Cloudflare 臨時分享結界（QR Code）
-soul descend ./我的資料夾 --unlock --share --expire 2h --code abc123
-soul epoch --dialects                                 # 查看完整三方言指令表`,
-  },
   colab: {
-    desc: "在 Google Colab 貼上以下程式碼即可降靈角色，並透過 bot.launch_web(share=True) 透過 Cloudflare Tunnel 讓學生跨網段掃 QR Code 對話。",
+    desc: "在 Google Colab 貼上以下程式碼即可降靈角色（自動讀取 Colab Secrets），並透過 bot.launch_web(share=True) 開啟 Cloudflare 臨時分享結界與 QR Code。",
     cmd: `!pip install -q "soul-loop-soul[all]"
 from soul_lang import summon
 
@@ -881,39 +867,41 @@ bot.chat("星霧咖啡館試點預算上限是多少？", print_reply=True)
 bot.launch_web(port=8000, share=True, expire="2h", code="class01", run_trial=True)`,
   },
   pypi: {
-    desc: "正式上架 PyPI（v0.3.5），支援 Python 3.11+；加裝 [all] 一次啟用多格式轉檔、AI 安全審判、秘鑰封印庫、教育改寫與臨時分享結界。",
+    desc: "正式上架 PyPI（v0.3.5，Python 3.11+），加裝 [all] 一次啟用多格式轉檔、秘鑰封印、教育改寫、AI 安全審判（D1–D8）與臨時分享結界；英／中／精靈語指令皆可直打。",
     cmd: `pip install -U "soul-loop-soul[all]"
-soul summon ./my_folder --type character
-soul judge ./my_folder
-soul descend ./my_folder --share --expire 2h`,
-  },
-  v30: {
-    desc: "0.3 核心新指令：舊專案函數式架構自更新、中文 ⇄ 英文 ⇄ 精靈語無損互轉、PBKDF2 加密封印與終端三選一模式。",
-    cmd: `# 1. 讓舊版專案自動升級至 0.3 架構（先自動備份，絕不覆寫原設定）
-soul upgrade ./old_project --dry-run
-soul upgrade ./old_project
-
-# 2. 三方言互轉（zh ⇄ en ⇄ elvish）與精靈語加密封印／解封（不影響 soul web）
-soul transpile ./old_project/main.souls --to en -o main_en.souls
-soul upgrade ./old_project --to elvish --key "my-secret-rune"
-soul transpile ./old_project/main.souls --decrypt-key "my-secret-rune" --to zh
-
-# 3. 終端三選一模式（對話 / Vibe Coding / 生圖）
-soul chat ./old_project --mode chat      # 互動中輸入 /chat、/vibe、/image 切換`,
+soul seal set gemini                                  # 中文：soul 封印 鑄鑰 gemini
+soul summon ./my_folder --type character              # 中文：soul 召喚 / 精靈語：soul ⟡ᚲ
+soul judge ./my_folder --unlock                       # 中文：soul 審判（產出 01_審判規範.md）
+soul descend ./my_folder --unlock --share --expire 2h # 中文：soul 降臨（展開 QR Code 分享）
+soul epoch --dialects                                 # 查看完整三方言風格指令對照表`,
   },
   exe: {
-    desc: "Windows 免安裝獨立執行檔（免裝 Python），適合 AI 角色設計師與一般使用者。",
+    desc: "Windows 免安裝獨立執行檔（免裝 Python），下載後直接於 PowerShell 執行英／中／精靈語法則指令。",
     cmd: `# 直接下載：https://github.com/ShiroSakuraEGS/soul-loop-soul/releases/latest/download/soul.exe
-.\\soul.exe open .\\my_folder --type character
-.\\soul.exe web .\\my_folder`,
+.\\soul.exe seal set gemini                           # 加密封印 API 金鑰至 ~/.soul/keys.enc
+.\\soul.exe summon .\\my_folder --type character       # 或：.\\soul.exe 召喚 .\\my_folder
+.\\soul.exe judge .\\my_folder --unlock                # 執行 D1–D8 安全審判並產出 01_審判規範.md
+.\\soul.exe descend .\\my_folder --unlock --share      # 啟動 Web Studio 與 QR Code 分享結界`,
   },
   python: {
-    desc: "直接嵌入現有 Python 專案或 AI 代理管線（支援一鍵偵測資料夾 API 金鑰）。",
-    cmd: `from soul_lang import summon
+    desc: "直接嵌入現有 Python 專案或 AI 代理管線，程式化執行資料夾召喚、AI 安全審判與對話。",
+    cmd: `from soul_lang import summon, run_soul_judgment
 
 bot = summon("./my_folder", entity_type="character")
-print(bot.profile()["appearance"])
+report = run_soul_judgment(bot.runtime)               # 依 SKILL.md 執行 D1–D8 審判並寫入 01_審判規範.md
+print(report.verdict, report.safety_score)
 bot.chat("幫我整理這個資料夾的核心重點", print_reply=True)`,
+  },
+  linux: {
+    desc: "Linux（Ubuntu / Debian / Arch / WSL）推薦使用虛擬環境安裝，內建自動下載 Linux 版 cloudflared 至 ~/.soul/bin/ 與加密秘鑰庫支援。",
+    cmd: `python3 -m venv .venv && source .venv/bin/activate
+pip install -U "soul-loop-soul[all]"
+
+soul seal set gemini                                  # 封印金鑰至 ~/.soul/keys.enc (0600 權限)
+soul summon ./my_folder --type character              # 召喚並組裝 .soul_package
+soul rewrite ./my_folder --profile edu                # 教育特化改寫與 4 類自動試煉
+soul judge ./my_folder --unlock                       # AI 安全審判（產出 01_審判規範.md）
+soul descend ./my_folder --unlock --share --no-open   # 無頭伺服器模式開啟 Cloudflare 分享連結`,
   },
 };
 
@@ -1191,8 +1179,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   renderMcp();
 
-  // 5. 快速開始與安裝區塊（預設顯示 0.3.2 分享 / 教育 / 秘鑰）
-  let instKey = "v032";
+  // 5. 快速開始與安裝區塊（預設顯示 Google Colab）
+  let instKey = "colab";
   const instDescEl = document.getElementById("install-desc");
   const instCmdEl = document.getElementById("install-cmd-text");
 
