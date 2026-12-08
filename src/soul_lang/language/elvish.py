@@ -1,4 +1,4 @@
-"""Soul Loop Soul 3.0 — 精靈語符號方言（Elvish Glyph Dialect）與加密封印引擎（Rune Seal）。
+"""Soul Loop Soul 0.3 — 精靈語符號方言（Elvish Glyph Dialect）與加密封印引擎（Rune Seal）。
 
 提供雙層精靈語能力：
 1. **靈紋精靈語語法（Readable Elvish Dialect）**：
@@ -308,7 +308,7 @@ def seal_souls_elvish(source: str, key: str, *, salt: bytes | None = None) -> st
     rune_matrix = _bytes_to_runes(body + tag)
 
     return (
-        "# ✧ Soul Loop Soul 3.0 — 精靈語加密封印（Elvish Rune Seal · PBKDF2-HMAC-SHA256）✧\n"
+        "# ✧ Soul Loop Soul 0.3 — 精靈語加密封印（Elvish Rune Seal · PBKDF2-HMAC-SHA256）✧\n"
         "# 使用 `soul unseal <檔案> --key <密鑰>` 或 `transpile_souls(..., decryption_key=...)` 解封還原\n"
         f"{_SEAL_HEADER}\n"
         f"{rune_matrix}\n"

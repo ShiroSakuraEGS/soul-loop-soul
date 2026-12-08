@@ -309,7 +309,7 @@ LoopOp.model_rebuild()
 class SoulIR(BaseModel):
     """整份 `.souls` 程式的 Canonical IR 根物件。"""
 
-    ir_version: str = "3.0.0"
+    ir_version: str = "0.3.0"
     source_name: str = "<memory>"
     project_name: str | None = None
     operations: list[IROperation] = Field(default_factory=list)

@@ -41,10 +41,10 @@ from soul_lang.workspace_manager import adaptive_create_soul
 EXAMPLES_DIR = Path(__file__).resolve().parent.parent / "examples"
 
 
-def test_version_is_3_0_x() -> None:
-    """確認套件與架構目標版本已升級至 3.0.x。"""
-    assert __version__ == "3.0.1"
-    assert LATEST_SOULS_SCHEMA_VERSION == "3.0.0"
+def test_version_is_0_3_x() -> None:
+    """確認套件與架構目標版本已升級至 0.3.x。"""
+    assert __version__ == "0.3.1"
+    assert LATEST_SOULS_SCHEMA_VERSION == "0.3.0"
 
 
 # ===========================================================================
@@ -71,14 +71,14 @@ END
 """
     ir_before = compile_ir(legacy_zh, source_name="legacy.souls")
     insp = inspect_souls_architecture(ir_before, source=legacy_zh)
-    assert insp.detected_generation == "1.0"
+    assert insp.detected_generation == "0.1"
     assert insp.needs_upgrade is True
     assert set(insp.missing_blocks) == {"DEPLOY", "SECURITY", "HARNESS"}
 
     res = upgrade_souls_source(legacy_zh, source_name="legacy.souls")
     assert res.upgraded is True
-    assert res.from_generation == "1.0"
-    assert res.to_version == "3.0.0"
+    assert res.from_generation == "0.1"
+    assert res.to_version == "0.3.0"
     assert res.target_dialect == "zh"
     assert len(res.changes) >= 3
 
@@ -163,7 +163,7 @@ END
     assert applied[0].entity_json_updated is True
 
     updated_ent = json.loads(entity_path.read_text(encoding="utf-8"))
-    assert updated_ent["schema_version"] == "3.0.0"
+    assert updated_ent["schema_version"] == "0.3.0"
     assert updated_ent["harness"]["image_provider"] == "pollinations"
 
 
@@ -378,7 +378,7 @@ def test_web_studio_transpile_and_upgrade_endpoints(tmp_path: Path) -> None:
     assert u_resp.status_code == 200
     u_results = u_resp.json()["results"]
     assert len(u_results) >= 1
-    assert u_results[0]["to_version"] == "3.0.0"
+    assert u_results[0]["to_version"] == "0.3.0"
 
 
 def test_elvish_encryption_does_not_affect_web_studio(tmp_path: Path) -> None:

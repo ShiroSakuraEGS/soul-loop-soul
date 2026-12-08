@@ -325,7 +325,7 @@ def test_cloud_privacy_guard_and_v02_souls_runtime_and_cli_mcp_parity(tmp_path: 
     # 1. 直接編譯並執行 examples/folder_to_soul_v02.souls
     v02_file = REPO_ROOT / "examples" / "folder_to_soul_v02.souls"
     ir = compile_file(v02_file)
-    assert ir.ir_version == "3.0.0"
+    assert ir.ir_version == "0.3.0"
     exec_res = SoulRuntime(probe_local_models=False).execute_ir(ir, output_dir=tmp_path / "v02_run_out")
     assert exec_res.interpretation is not None
     assert exec_res.deployment_plan is not None

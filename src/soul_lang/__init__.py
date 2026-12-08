@@ -1,4 +1,4 @@
-"""Soul Loop Soul（自循環降靈）3.0 — 程式語言與自適應降靈核心套件。"""
+"""Soul Loop Soul（自循環降靈）0.3 — 程式語言與自適應降靈核心套件。"""
 
 from soul_lang.colab import (
     ColabSoulSession,
@@ -41,7 +41,7 @@ from soul_lang.language.transpiler import (
     transpile_souls,
 )
 
-__version__ = "3.0.1"
+__version__ = "0.3.1"
 
 __all__ = [
     "__version__",

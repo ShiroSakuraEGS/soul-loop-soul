@@ -1911,7 +1911,7 @@ def create_soul_web_app(
             return JSONResponse({"error": exc.detail.reason, "code": exc.code.value}, status_code=400)
 
     async def api_souls_upgrade(request: Request) -> JSONResponse:
-        """對目前工作區執行函數式 3.0 `.souls` 架構自更新（支援 dry_run 預覽）。"""
+        """對目前工作區執行函數式 0.3 `.souls` 架構自更新（支援 dry_run 預覽）。"""
         try:
             body: dict[str, Any] = await request.json()
         except Exception:

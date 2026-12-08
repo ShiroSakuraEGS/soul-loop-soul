@@ -1,9 +1,9 @@
-# Soul Loop Soul（自循環降靈）3.0 架構規格
+﻿# Soul Loop Soul（自循環降靈）0.3 架構規格
 
 > **讓創造力擁有靈魂，讓智能擁有可能。**
 > *Giving Creativity a Soul. Giving Intelligence Possibilities.*
 
-本文件定義 **Soul Loop Soul 3.0** 新增之三大核心能力：
+本文件定義 **Soul Loop Soul 0.3** 新增之三大核心能力：
 
 ---
 
@@ -17,7 +17,7 @@ source -> detect_dialect -> compile_ir -> inspect_souls_architecture -> evolve_i
 
 ### 核心特性
 - **純函式、零副作用**：`inspect_souls_architecture()`、`evolve_ir()`、`upgrade_souls_source()` 皆為純函式，回傳全新 `SoulIR` 與升級摘要，不更動原物件。
-- **絕不覆寫使用者心血**：既有角色設定、性格、說話風格、目標以及已關閉的 Harness 權限（例如 `網頁創作 = 否`）完整保留，只補齊缺失的 3.0 區塊並更新架構版本至 `3.0.0`。
+- **絕不覆寫使用者心血**：既有角色設定、性格、說話風格、目標以及已關閉的 Harness 權限（例如 `網頁創作 = 否`）完整保留，只補齊缺失的 0.3 區塊並更新架構版本至 `0.0.3`。
 - **先驗證、先備份、再寫入**：`upgrade_souls_project()` 寫回磁碟前強制先通過 `compile_ir` 與 `validate_ir`，並自動建立 `.bak.<timestamp>` 備份檔，同時同步 `.soul_package/entity.json`。
 
 ### CLI 與 Python 呼叫方式
@@ -70,7 +70,7 @@ results = upgrade_souls_project("./my_project", dry_run=False)
 
 ## 3. 三方言雙向無損互轉 × 精靈語（Elvish Glyph）符號加密語言
 
-透過 **Canonical IR**，Soul Loop Soul 3.0 支援三種第一級方言雙向互轉：
+透過 **Canonical IR**，Soul Loop Soul 0.3 支援三種第一級方言雙向互轉：
 
 | 方言代碼 | 說明 | 可直接編譯執行 |
 |---|---|---|

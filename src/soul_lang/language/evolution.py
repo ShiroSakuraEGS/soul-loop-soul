@@ -1,6 +1,6 @@
-"""Soul Loop Soul 3.0 — 函數式 `.souls` 架構自更新引擎（Schema Evolution Pipeline）。
+"""Soul Loop Soul 0.3 — 函數式 `.souls` 架構自更新引擎（Schema Evolution Pipeline）。
 
-當語言核心演進至新架構（例如加入 `HARNESS`、Pollinations Flux、`SECURITY`、`DEPLOY` 等 3.0 能力）時，
+當語言核心演進至新架構（例如加入 `HARNESS`、Pollinations Flux、`SECURITY`、`DEPLOY` 等 0.3 能力）時，
 既有舊專案的 `.souls` 與 `.soul_package/entity.json` 可透過本模組的純函數式管線安全自我更新：
 
     source -> detect -> compile_ir -> inspect_architecture -> evolve_ir -> emit_ir -> validate_ir -> (optional commit)
@@ -45,14 +45,14 @@ from soul_lang.language.transpiler import (
     emit_ir,
 )
 
-LATEST_SOULS_SCHEMA_VERSION = "3.0.0"
+LATEST_SOULS_SCHEMA_VERSION = "0.3.0"
 _VERSION_BANNER_RE = re.compile(r"Soul\s+Loop\s+Soul\s+(\d+\.\d+(?:\.\d+)?)", re.IGNORECASE)
 
 
 class ArchitectureInspection(BaseModel):
     """對一份 `.souls` 的架構世代與缺件診斷報告。"""
 
-    detected_generation: str  # "1.0" / "2.0" / "3.0"
+    detected_generation: str  # "0.1" / "0.2" / "0.3"
     declared_version: str | None = None
     target_version: str = LATEST_SOULS_SCHEMA_VERSION
     dialect: DetectedDialect
@@ -80,7 +80,7 @@ class SoulsUpgradeResult(BaseModel):
 
 
 def inspect_souls_architecture(ir: SoulIR, source: str = "") -> ArchitectureInspection:
-    """純函式：診斷 `.souls` 的架構版本與缺失的 3.0 核心區塊。"""
+    """純函式：診斷 `.souls` 的架構版本與缺失的 0.3 核心區塊。"""
     dialect = detect_souls_dialect(source) if source else "en"
     m = _VERSION_BANNER_RE.search(source)
     declared_version = m.group(1) if m else None
@@ -102,13 +102,13 @@ def inspect_souls_architecture(ir: SoulIR, source: str = "") -> ArchitectureInsp
         missing.append("HARNESS")
 
     if has_harness and has_security and has_deploy and declared_version == LATEST_SOULS_SCHEMA_VERSION:
-        gen = "3.0"
+        gen = "0.3"
     elif has_harness:
-        gen = "2.5"
+        gen = "0.2.5"
     elif has_v2_ops or has_security or has_deploy:
-        gen = "2.0"
+        gen = "0.2"
     else:
-        gen = "1.0"
+        gen = "0.1"
 
     needs_upgrade = bool(missing) or (declared_version != LATEST_SOULS_SCHEMA_VERSION)
     return ArchitectureInspection(
@@ -145,7 +145,7 @@ def evolve_ir(
     enable_vibe_html: bool = True,
     enable_image_gen: bool = True,
 ) -> tuple[SoulIR, list[str]]:
-    """純函式：將舊版 Canonical IR 無損演進至 3.0 架構，回傳全新 SoulIR 與變更清單。"""
+    """純函式：將舊版 Canonical IR 無損演進至 0.3 架構，回傳全新 SoulIR 與變更清單。"""
     changes: list[str] = []
     existing_ops = [op.model_copy(deep=True) for op in ir.operations]
 
@@ -156,7 +156,7 @@ def evolve_ir(
     injected: list[IROperation] = []
     if not has_deploy:
         injected.append(DeployOp(target="LOCAL", options={"offline_capable": True}))
-        changes.append("補齊 3.0 `DEPLOY` 部署區塊（預設 LOCAL、離線可用）")
+        changes.append("補齊 0.3 `DEPLOY` 部署區塊（預設 LOCAL、離線可用）")
 
     if not has_security:
         injected.append(
@@ -166,7 +166,7 @@ def evolve_ir(
                 code_execution="DISABLED",
             )
         )
-        changes.append("補齊 3.0 `SECURITY` 安全治理區塊（僅限讀取、外部工具需審批、停用程式碼執行）")
+        changes.append("補齊 0.3 `SECURITY` 安全治理區塊（僅限讀取、外部工具需審批、停用程式碼執行）")
 
     if not has_harness:
         mode = (default_behavior_mode or _infer_default_behavior_mode(existing_ops)).upper()
@@ -181,7 +181,7 @@ def evolve_ir(
             )
         )
         changes.append(
-            f"補齊 3.0 `HARNESS` 能力擴展區塊（vibe_html={enable_vibe_html}, "
+            f"補齊 0.3 `HARNESS` 能力擴展區塊（vibe_html={enable_vibe_html}, "
             f"image_gen={enable_image_gen}, image_provider={provider}, behavior_mode={mode}）"
         )
 
@@ -196,7 +196,7 @@ def evolve_ir(
     if not inserted and injected:
         new_ops.extend(injected)
 
-    # 若原檔缺少 PROJECT 封裝，自動補上專案名以符合 3.0 結構
+    # 若原檔缺少 PROJECT 封裝，自動補上專案名以符合 0.3 結構
     project_name = ir.project_name
     if not project_name:
         first_char = next((op.name for op in existing_ops if isinstance(op, CharacterDefineOp)), None)
@@ -229,7 +229,7 @@ def upgrade_souls_source(
     decryption_key: str | None = None,
     source_name: str = "<memory>",
 ) -> SoulsUpgradeResult:
-    """純函式（`str -> SoulsUpgradeResult`）：將舊版 `.souls` 原始碼自更新為 3.0 架構。
+    """純函式（`str -> SoulsUpgradeResult`）：將舊版 `.souls` 原始碼自更新為 0.3 架構。
 
     - 若未指定 `target_dialect`，自動維持原檔方言（`zh` / `en` / `elvish`）。
     - 若原檔為精靈語加密封印（`elvish_sealed`），傳入 `decryption_key` 即可自動解封升級，

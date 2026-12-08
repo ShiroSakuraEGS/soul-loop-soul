@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "soul-loop-soul"
-version = "3.0.1"
-description = "Soul Loop Soul（自循環降靈）3.0 — 讓創造力擁有靈魂，讓智能擁有可能。三方言自適應 DSL（中文／英文／精靈語加密）、函數式架構自更新、Vibe HTML 與 Pollinations Flux 生圖"
+version = "0.3.1"
+description = "Soul Loop Soul（自循環降靈）0.3 — 讓創造力擁有靈魂，讓智能擁有可能。三方言自適應 DSL（中文／英文／精靈語加密）、函數式架構自更新、Vibe HTML 與 Pollinations Flux 生圖"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {file = "LICENSE"}

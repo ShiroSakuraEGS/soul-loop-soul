@@ -505,7 +505,7 @@ def cmd_chat(
                 f"模型模式：{model_label}｜目前動作模式：[bold]{action_labels[current_action]}[/bold]\n"
                 f"三選一切換指令：`/chat`（對話）｜`/vibe`（Vibe Coding HTML）｜`/image`（生圖）\n"
                 f"其他指令：`/status` 查看狀態、`/exit` 或 `quit` 安全停止並保存記憶。",
-                title="Soul Loop Soul 3.0 — 互動對話介面",
+                title="Soul Loop Soul 0.3 — 互動對話介面",
                 border_style="green",
             )
         )
@@ -1191,7 +1191,7 @@ def cmd_upgrade(
     backup: bool = typer.Option(True, "--backup/--no-backup", help="寫入前是否自動建立 `.bak` 備份檔"),
     as_json: bool = typer.Option(False, "--json", help="以 JSON 格式輸出升級結果"),
 ) -> None:
-    """[3.0] 函數式 `.souls` 架構自更新：讓舊版 Soul 自動演進至 3.0 架構並保留所有既有設定。"""
+    """[0.3] 函數式 `.souls` 架構自更新：讓舊版 Soul 自動演進至 0.3 架構並保留所有既有設定。"""
     from soul_lang.language.evolution import upgrade_souls_project
 
     try:
@@ -1213,13 +1213,13 @@ def cmd_upgrade(
         return
 
     for r in results:
-        status_txt = "預覽模式（未寫檔）" if r.dry_run else ("已升級並寫回" if r.upgraded else "已是最新 3.0 架構")
+        status_txt = "預覽模式（未寫檔）" if r.dry_run else ("已升級並寫回" if r.upgraded else "已是最新 0.3 架構")
         changes_txt = "\n".join(f"  • {c}" for c in r.changes) if r.changes else "  • 無須異動"
         extra_lines = []
         if r.backup_path:
             extra_lines.append(f"備份檔：`{r.backup_path}`")
         if r.entity_json_updated:
-            extra_lines.append("已同步更新 `.soul_package/entity.json` 至 3.0.0")
+            extra_lines.append("已同步更新 `.soul_package/entity.json` 至 0.3.0")
         extra = ("\n" + "\n".join(extra_lines)) if extra_lines else ""
         console.print(
             arcane_panel(
@@ -1227,7 +1227,7 @@ def cmd_upgrade(
                 f"世代演進：{r.from_generation} ➔ [soul.gold]{r.to_version}[/soul.gold]（方言：{r.source_dialect} ➔ {r.target_dialect}）\n"
                 f"狀態：{status_txt}\n"
                 f"變更摘要：\n{changes_txt}{extra}",
-                title="Soul Loop Soul 3.0 — 架構自更新報告",
+                title="Soul Loop Soul 0.3 — 架構自更新報告",
                 tone="arcane",
             )
         )
@@ -1242,7 +1242,7 @@ def cmd_transpile(
     key: Optional[str] = typer.Option(None, "--key", help="選填：以指定金鑰輸出為精靈語加密封印（PBKDF2-HMAC-SHA256）"),
     decrypt_key: Optional[str] = typer.Option(None, "--decrypt-key", help="若來源檔已精靈語加密封印，請提供解密金鑰"),
 ) -> None:
-    """[3.0] `.souls` 三方言雙向無損互轉（`zh ⇄ en ⇄ elvish`）與精靈語符號加密封印。"""
+    """[0.3] `.souls` 三方言雙向無損互轉（`zh ⇄ en ⇄ elvish`）與精靈語符號加密封印。"""
     from soul_lang.language.transpiler import translate_souls_file
 
     out_target = source_file if in_place else output
@@ -1265,7 +1265,7 @@ def cmd_transpile(
                 f"來源方言：{res.source_dialect} ➔ 目標方言：[soul.gold]{res.target_dialect}[/soul.gold]{seal_note}\n"
                 f"操作節點數：{res.operation_count} ｜ 往返無損驗證：{'通過 ✓' if res.roundtrip_verified else '略過'}\n"
                 f"輸出檔案：`{written}`",
-                title="Soul Loop Soul 3.0 — 方言轉譯完成",
+                title="Soul Loop Soul 0.3 — 方言轉譯完成",
                 tone="arcane",
             )
         )
@@ -1280,7 +1280,7 @@ def cmd_unseal(
     to_dialect: Optional[str] = typer.Option(None, "--to", "-t", help="選填：解封後直接轉譯為 zh | en | elvish"),
     output: Optional[Path] = typer.Option(None, "--output", "-o", help="輸出檔案路徑（省略則列印至終端）"),
 ) -> None:
-    """[3.0] 驗證完整性並解封精靈語加密封印（Elvish Rune Seal）。"""
+    """[0.3] 驗證完整性並解封精靈語加密封印（Elvish Rune Seal）。"""
     from soul_lang.language.elvish import unseal_souls_elvish
     from soul_lang.language.transpiler import transpile_souls
 

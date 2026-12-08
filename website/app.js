@@ -230,8 +230,8 @@ function initSoulLoopCanvas() {
 // ---------------------------------------------------------------------------
 const CODE_EXAMPLES = {
   v02: {
-    filename: "examples/main_v02_zh.souls (3.0)",
-    note: "✓ 3.0 統一語法：於 `.souls` 直接控管 Vibe Coding HTML、Pollinations Flux 生圖與角色型／代理型（嚴格依資料）模式，中英文與精靈語完全等價。",
+    filename: "examples/main_v02_zh.souls (0.3)",
+    note: "✓ 0.3 統一語法：於 `.souls` 直接控管 Vibe Coding HTML、Pollinations Flux 生圖與角色型／代理型（嚴格依資料）模式，中英文與精靈語完全等價。",
     source: `PROJECT "My_Unified_Soul"
 
     # 1. 指定資料夾為靈魂起點
@@ -249,7 +249,7 @@ const CODE_EXAMPLES = {
         MARKDOWN
     保留原始文件。
 
-    # 3. 召喚角色、部署、安全與 3.0 Harness 能力擴展
+    # 3. 召喚角色、部署、安全與 0.3 Harness 能力擴展
     召喚角色 "Aiko"
     設定：
         身份 = "知識型 AI 角色"
@@ -280,7 +280,7 @@ const CODE_EXAMPLES = {
 
 END`,
     ir: {
-      ir_version: "3.0.0",
+      ir_version: "0.3.0",
       project_name: "My_Unified_Soul",
       operations: [
         { operation: "CREATE_SOUL", source_folder: "./sample_ai_project" },
@@ -299,7 +299,7 @@ END`,
     runtimeLog: `$ soul open "./my_presentations" --type character
 ✦ 偵測到資料夾尚未建立 .souls，啟動自適應降靈流程...
 ▸ 自動轉檔：3 份 PDF → Markdown + 可檢索知識片段（保留原檔）
-▸ 已自動啟用 3.0 Harness：Vibe HTML 預覽 ＋ Pollinations.ai Flux
+▸ 已自動啟用 0.3 Harness：Vibe HTML 預覽 ＋ Pollinations.ai Flux
 
 $ soul web "./my_presentations"
 ✦ Web Studio 啟動於 http://127.0.0.1:8000
@@ -308,7 +308,7 @@ $ soul web "./my_presentations"
   elvish: {
     filename: "examples/main_elvish.souls (靈紋精靈語)",
     note: "✓ 精靈語（Elvish Glyph）是第一級可執行方言，可直接編譯回 100% 相同 IR；加上 --key 即可加密封印為 PBKDF2 + HMAC 符文碑文（且不影響 Web 運行）。",
-    source: `# ✧ Soul Loop Soul 3.0 — Elvish Glyph Dialect ✧
+    source: `# ✧ Soul Loop Soul 0.3 — Elvish Glyph Dialect ✧
 ✧ ᛟ "My_Unified_Soul"
 
     ⟡ ᚲ "./sample_ai_project"
@@ -348,7 +348,7 @@ $ soul web "./my_presentations"
 
 ❖ ᛉ`,
     ir: {
-      ir_version: "3.0.0",
+      ir_version: "0.3.0",
       project_name: "My_Unified_Soul",
       dialect_equivalence: "zh == en == elvish (100% Identical Canonical IR)",
       operations: [
@@ -367,7 +367,7 @@ $ soul web "./my_presentations"
     runtimeLog: `$ soul transpile main_zh.souls --to elvish --key "SakuraEGS" -o secret.souls
 ✦ 來源方言：zh ➔ 目標方言：elvish_sealed（PBKDF2-HMAC-SHA256 加密封印）
 
-# ✧ Soul Loop Soul 3.0 — 精靈語加密封印 ✧
+# ✧ Soul Loop Soul 0.3 — 精靈語加密封印 ✧
 ✧ ᛊᛟᚢᛚ·ᛊᛖᚨᛚ ✧
     ᚲᚱᚷᚺ ᚠᚢᚦᚨ ᛁᛃᛇᛈ ᛉᛊᚹᚾ ...
 ❖ ᛉ
@@ -864,14 +864,14 @@ bot.chat("星霧咖啡館試點預算上限是多少？", print_reply=True)
 bot.launch_web(port=8000, mode="window")                  # 在 Colab 開啟 8000 埠網頁工作台`,
   },
   pypi: {
-    desc: "正式上架 PyPI（v3.0.1），支援 Python 3.11+；加裝 [all] 一次啟用多格式轉檔、Web Studio、Vibe HTML 與 Pollinations Flux 生圖。",
+    desc: "正式上架 PyPI（v0.3.1），支援 Python 3.11+；加裝 [all] 一次啟用多格式轉檔、Web Studio、Vibe HTML 與 Pollinations Flux 生圖。",
     cmd: `pip install -U "soul-loop-soul[all]"
 soul open ./my_folder --type character
 soul web ./my_folder                     # 三選一：對話 / Vibe Coding / 生圖`,
   },
   v30: {
-    desc: "3.0 核心新指令：舊專案函數式架構自更新、中文 ⇄ 英文 ⇄ 精靈語無損互轉、PBKDF2 加密封印與終端三選一模式。",
-    cmd: `# 1. 讓舊版專案自動升級至 3.0 架構（先自動備份，絕不覆寫原設定）
+    desc: "0.3 核心新指令：舊專案函數式架構自更新、中文 ⇄ 英文 ⇄ 精靈語無損互轉、PBKDF2 加密封印與終端三選一模式。",
+    cmd: `# 1. 讓舊版專案自動升級至 0.3 架構（先自動備份，絕不覆寫原設定）
 soul upgrade ./old_project --dry-run
 soul upgrade ./old_project
 

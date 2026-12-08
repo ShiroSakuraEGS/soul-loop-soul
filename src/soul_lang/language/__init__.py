@@ -1,4 +1,4 @@
-"""Soul Loop Soul 3.0 語言層（Layer 1）公開介面。"""
+"""Soul Loop Soul 0.3 語言層（Layer 1）公開介面。"""
 
 from soul_lang.language.ast_nodes import AssignmentNode, BlockNode, CommandNode, ProgramAST
 from soul_lang.language.elvish import (

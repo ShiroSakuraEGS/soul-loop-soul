@@ -1,4 +1,4 @@
-"""Soul Loop Soul 3.0 — 三方言雙向轉譯引擎（`zh ⇄ en ⇄ elvish` 與精靈語加密封印）。
+"""Soul Loop Soul 0.3 — 三方言雙向轉譯引擎（`zh ⇄ en ⇄ elvish` 與精靈語加密封印）。
 
 透過 Canonical IR 作為中介表示，實現：
 1. `zh -> en` / `en -> zh` 自動無損互轉。

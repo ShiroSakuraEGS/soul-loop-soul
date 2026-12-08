@@ -180,7 +180,7 @@ class FluxImageEngine:
                 encoded = _truncate_encoded_prompt(prompt, max_encoded_len=460)
                 headers: dict[str, str] = {
                     "Accept": "image/*",
-                    "User-Agent": "SoulLoopSoul/3.0",
+                    "User-Agent": "SoulLoopSoul/0.3",
                 }
                 if api_key:
                     headers["Authorization"] = f"Bearer {api_key}"
