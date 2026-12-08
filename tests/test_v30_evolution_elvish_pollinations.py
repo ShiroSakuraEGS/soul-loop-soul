@@ -41,9 +41,9 @@ from soul_lang.workspace_manager import adaptive_create_soul
 EXAMPLES_DIR = Path(__file__).resolve().parent.parent / "examples"
 
 
-def test_version_is_3_0_0() -> None:
-    """確認套件與架構目標版本已升級至 3.0.0。"""
-    assert __version__ == "3.0.0"
+def test_version_is_3_0_x() -> None:
+    """確認套件與架構目標版本已升級至 3.0.x。"""
+    assert __version__ == "3.0.1"
     assert LATEST_SOULS_SCHEMA_VERSION == "3.0.0"
 
 

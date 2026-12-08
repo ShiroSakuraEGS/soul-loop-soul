@@ -230,8 +230,8 @@ function initSoulLoopCanvas() {
 // ---------------------------------------------------------------------------
 const CODE_EXAMPLES = {
   v02: {
-    filename: "examples/main_v02_zh.souls",
-    note: "✓ 統一簡潔雙語語法：無需重複 END，單一資料夾即可完成自動轉檔、安全分類、證據推導、角色／Agent 召喚與本機／網頁啟動。",
+    filename: "examples/main_v02_zh.souls (3.0)",
+    note: "✓ 3.0 統一語法：於 `.souls` 直接控管 Vibe Coding HTML、Pollinations Flux 生圖與角色型／代理型（嚴格依資料）模式，中英文與精靈語完全等價。",
     source: `PROJECT "My_Unified_Soul"
 
     # 1. 指定資料夾為靈魂起點
@@ -249,26 +249,7 @@ const CODE_EXAMPLES = {
         MARKDOWN
     保留原始文件。
 
-    將資源分類為：
-        SYSTEM_PROMPT
-        MODEL
-        KNOWLEDGE
-        MEMORY
-
-    # 3. 證據導向推導與人工審閱
-    推導：
-        身份
-        人格
-        知識
-        能力
-        關係
-
-    審閱：
-        需要使用者確認
-        顯示證據
-        允許覆寫
-
-    # 4. 召喚角色、部署與安全治理
+    # 3. 召喚角色、部署、安全與 3.0 Harness 能力擴展
     召喚角色 "Aiko"
     設定：
         身份 = "知識型 AI 角色"
@@ -286,25 +267,30 @@ const CODE_EXAMPLES = {
         外部工具 = 需人工審批
         程式碼執行 = 停用
 
+    能力擴展：
+        網頁創作 = 是
+        網頁預覽 = 是
+        生圖 = 是
+        生圖引擎 = POLLINATIONS
+        風格模式 = 角色型
+
     組裝靈魂。
     驗證靈魂。
     開啟角色 "Aiko" 的聊天介面。
 
 END`,
     ir: {
-      ir_version: "0.2.0",
+      ir_version: "3.0.0",
       project_name: "My_Unified_Soul",
       operations: [
         { operation: "CREATE_SOUL", source_folder: "./sample_ai_project" },
         { operation: "CREATION_MODE", mode: "GOAL_DRIVEN" },
         { operation: "USER_GOAL", goal: "成為熟悉專案文件與工具邊界的 AI 角色顧問" },
         { operation: "CONVERT", target: "ALL_SUPPORTED", output_format: "MARKDOWN", preserve_original: true },
-        { operation: "ORGANIZE", categories: ["SYSTEM_PROMPT", "MODEL", "KNOWLEDGE", "MEMORY"], safe_copy_only: true },
-        { operation: "INTERPRET_SOUL", dimensions: ["IDENTITY", "PERSONALITY", "KNOWLEDGE", "CAPABILITIES", "RELATIONSHIPS"] },
-        { operation: "REVIEW_INFERENCE", require_user_confirmation: true, show_evidence: true, allow_override: true },
         { operation: "CHARACTER_DEFINE", name: "Aiko", language: "繁體中文", memory: { enabled: true, type: "PERSISTENT" } },
         { operation: "DEPLOY_ENTITY", target: "LOCAL", options: { offline_capable: true } },
         { operation: "SECURITY_PROFILE", file_access: "READ_ONLY", external_tools: "REQUIRE_APPROVAL", code_execution: "DISABLED" },
+        { operation: "HARNESS_CONFIG", vibe_html: true, html_preview: true, image_gen: true, image_provider: "POLLINATIONS", behavior_mode: "CHARACTER" },
         { operation: "ASSEMBLE", target_type: "SOUL" },
         { operation: "VERIFY", target: "SOUL" },
         { operation: "OPEN_CHAT", target: "Aiko" },
@@ -312,14 +298,82 @@ END`,
     },
     runtimeLog: `$ soul open "./my_presentations" --type character
 ✦ 偵測到資料夾尚未建立 .souls，啟動自適應降靈流程...
-▸ 探索與語言偵測完成：繁體中文｜風格原型「商務簡報與策略顧問風」
-▸ 自動轉檔：9 份 PDF → Markdown + 134 條可檢索知識片段（保留原檔）
-▸ 自動安全分類：Safe Copy & SHA-256 驗證通過
-▸ 自動生成角色性格、外貌描寫與 System Prompt → .soul_package/entity.json
+▸ 自動轉檔：3 份 PDF → Markdown + 可檢索知識片段（保留原檔）
+▸ 已自動啟用 3.0 Harness：Vibe HTML 預覽 ＋ Pollinations.ai Flux
 
 $ soul web "./my_presentations"
-✦ 已自動載入資料夾內 Google AI API 金鑰（僅存於後端記憶體）
-✦ Web Studio 啟動於 http://127.0.0.1:8000`,
+✦ Web Studio 啟動於 http://127.0.0.1:8000
+✦ 單次回覆支援三選一：✦ 對話 ｜ ◇ Vibe Coding ｜ ◈ 生圖`,
+  },
+  elvish: {
+    filename: "examples/main_elvish.souls (靈紋精靈語)",
+    note: "✓ 精靈語（Elvish Glyph）是第一級可執行方言，可直接編譯回 100% 相同 IR；加上 --key 即可加密封印為 PBKDF2 + HMAC 符文碑文（且不影響 Web 運行）。",
+    source: `# ✧ Soul Loop Soul 3.0 — Elvish Glyph Dialect ✧
+✧ ᛟ "My_Unified_Soul"
+
+    ⟡ ᚲ "./sample_ai_project"
+
+    ◈ ᛗ:
+        ᛗ·ᚹ
+
+    ✦ ᚷ:
+        "成為熟悉專案文件與工具邊界的 AI 角色顧問"
+
+    ☉ ᛊ "Aiko"
+    ⚙ ᛜ:
+        ᛊ·ᛏ = "知識型 AI 角色"
+        ᛊ·ᛈ = "敏銳犀利、溫和好奇"
+        ᛊ·ᛚ = "繁體中文"
+        ᛊ·ᛘ = ᛘ·ᛈ
+
+    ⟐ ᛞ:
+        ᛞ·ᛏ = ᛞ·ᛚ
+        ᛞ·ᛟ = ᛇ
+
+    ⛨ ᛊ:
+        ⛨·ᚠ = ⛨·ᚱ
+        ⛨·ᛖ = ⛨·ᚨ
+        ⛨·ᚲ = ⛨·⊘
+
+    ⌘ ᚺ:
+        ᚺ·ᚹ = ᛇ
+        ᚺ·ᛈ = ᛇ
+        ᚺ·ᛁ = ᛇ
+        ᚺ·ᛖ = ᚺ·ᛈᛚ
+        ᚺ·ᛒ = ᚺ·ᛊ
+
+    ✧ ᛟᛊ
+    ✓ ᛟ
+    ☽ ᚳ "Aiko"
+
+❖ ᛉ`,
+    ir: {
+      ir_version: "3.0.0",
+      project_name: "My_Unified_Soul",
+      dialect_equivalence: "zh == en == elvish (100% Identical Canonical IR)",
+      operations: [
+        { operation: "CREATE_SOUL", source_folder: "./sample_ai_project" },
+        { operation: "CREATION_MODE", mode: "GOAL_DRIVEN" },
+        { operation: "USER_GOAL", goal: "成為熟悉專案文件與工具邊界的 AI 角色顧問" },
+        { operation: "CHARACTER_DEFINE", name: "Aiko", language: "繁體中文", memory: { enabled: true, type: "PERSISTENT" } },
+        { operation: "DEPLOY_ENTITY", target: "LOCAL", options: { offline_capable: true } },
+        { operation: "SECURITY_PROFILE", file_access: "READ_ONLY", external_tools: "REQUIRE_APPROVAL", code_execution: "DISABLED" },
+        { operation: "HARNESS_CONFIG", vibe_html: true, html_preview: true, image_gen: true, image_provider: "POLLINATIONS", behavior_mode: "CHARACTER" },
+        { operation: "ASSEMBLE", target_type: "SOUL" },
+        { operation: "VERIFY", target: "SOUL" },
+        { operation: "OPEN_CHAT", target: "Aiko" },
+      ],
+    },
+    runtimeLog: `$ soul transpile main_zh.souls --to elvish --key "SakuraEGS" -o secret.souls
+✦ 來源方言：zh ➔ 目標方言：elvish_sealed（PBKDF2-HMAC-SHA256 加密封印）
+
+# ✧ Soul Loop Soul 3.0 — 精靈語加密封印 ✧
+✧ ᛊᛟᚢᛚ·ᛊᛖᚨᛚ ✧
+    ᚲᚱᚷᚺ ᚠᚢᚦᚨ ᛁᛃᛇᛈ ᛉᛊᚹᚾ ...
+❖ ᛉ
+
+$ soul unseal secret.souls --key "SakuraEGS" --to zh   # 驗證 HMAC 並無損還原
+$ soul web "./my_project"                             # 加密後依然可直接啟動 Web Studio`,
   },
   zh: {
     filename: "examples/main_zh.souls",
@@ -810,10 +864,24 @@ bot.chat("星霧咖啡館試點預算上限是多少？", print_reply=True)
 bot.launch_web(port=8000, mode="window")                  # 在 Colab 開啟 8000 埠網頁工作台`,
   },
   pypi: {
-    desc: "正式上架 PyPI，支援 Python 3.11+；加裝 [all] 一次啟用 PDF/DOCX/XLSX/PPTX 轉檔、網頁工作台與雲端模型支援。",
-    cmd: `pip install "soul-loop-soul[all]"
+    desc: "正式上架 PyPI（v3.0.1），支援 Python 3.11+；加裝 [all] 一次啟用多格式轉檔、Web Studio、Vibe HTML 與 Pollinations Flux 生圖。",
+    cmd: `pip install -U "soul-loop-soul[all]"
 soul open ./my_folder --type character
-soul web ./my_folder`,
+soul web ./my_folder                     # 三選一：對話 / Vibe Coding / 生圖`,
+  },
+  v30: {
+    desc: "3.0 核心新指令：舊專案函數式架構自更新、中文 ⇄ 英文 ⇄ 精靈語無損互轉、PBKDF2 加密封印與終端三選一模式。",
+    cmd: `# 1. 讓舊版專案自動升級至 3.0 架構（先自動備份，絕不覆寫原設定）
+soul upgrade ./old_project --dry-run
+soul upgrade ./old_project
+
+# 2. 三方言互轉（zh ⇄ en ⇄ elvish）與精靈語加密封印（不影響 soul web）
+soul transpile ./old_project/main.souls --to en -o main_en.souls
+soul upgrade ./old_project --to elvish --key "my-secret-rune"
+soul unseal ./old_project/main.souls --key "my-secret-rune" --to zh
+
+# 3. 終端三選一模式（對話 / Vibe Coding / 生圖）
+soul chat ./old_project --mode chat      # 互動中輸入 /chat、/vibe、/image 切換`,
   },
   exe: {
     desc: "Windows 免安裝獨立執行檔（免裝 Python），適合 AI 角色設計師與一般使用者。",
@@ -847,11 +915,13 @@ function highlightSouls(source) {
     "IDENTITY", "PERSONALITY", "LANGUAGE", "USE", "DISCOVERED", "CONNECT", "AVAILABLE",
     "MODELS", "VERIFY", "KNOWLEDGE", "BASE", "OPEN", "CHAT", "END", "MEMBER", "WORKFLOW",
     "OUTPUT", "API", "ENDPOINT", "AUTH", "SECRET", "METHOD", "MCP", "SOURCE", "PERMISSIONS", "LOOP",
+    "HARNESS", "FLUX", "POLLINATIONS", "AUTO", "LOCAL", "CLOUD", "DEVICE",
   ]);
   const zhKw = [
     "探索", "識別", "分析所有資源的用途及關係", "建立資源報告", "轉換所有支援的文件", "格式",
     "保留原始文件", "整理所有資源", "召喚角色", "設定", "使用", "連接可用的模型",
     "驗證角色設定", "驗證知識庫", "開啟角色", "的聊天介面", "開始互動",
+    "能力擴展", "部署", "安全", "組裝靈魂", "驗證靈魂",
   ];
 
   return source

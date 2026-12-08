@@ -70,15 +70,15 @@
         <div>
           <div class="eyebrow">
             <span class="eyebrow-dot" aria-hidden="true"></span>
-            <span>SOUL LOOP SOUL（自循環降靈）· .SOULS DSL</span>
+            <span>SOUL LOOP SOUL（自循環降靈）3.0 · .SOULS DSL</span>
           </div>
 
           <h1>讓創造力擁有靈魂，<br />讓智能擁有可能。</h1>
           <p class="hero-en">Giving Creativity a Soul. Giving Intelligence Possibilities.</p>
           <p class="hero-lead">
-            指定任何資料夾，透過確定性雙語語法（<code>.souls</code>）自動完成轉檔、安全分類與風格推導，
-            一鍵降靈為自帶知識庫與持久記憶的 <strong>AI 角色（AI Character）</strong> 或任務導向 <strong>AI 代理（AI Agent）</strong>，
-            於本機終端、網頁工作台或 Google Colab 即時互動。
+            指定任何資料夾，透過確定性三方言語法（<code>中文 / English / 精靈語加密</code>）自動轉檔、安全分類並降靈為
+            <strong>AI 角色（有個性）</strong> 或 <strong>AI 代理（嚴格依資料）</strong>；支援 <strong>對話 / Vibe Coding HTML 即時預覽 / Pollinations Flux 生圖</strong>
+            三選一互動，以及函數式 <code>.souls</code> 架構自更新。
           </p>
 
           <div class="hero-actions">
@@ -97,10 +97,10 @@
           </div>
 
           <div class="spec-strip">
-            <span><strong>soul open</strong> 自適應降靈</span>
-            <span><strong>soul web</strong> 網頁工作台</span>
-            <span><strong>AI 角色 / 代理</strong> 多元性格外貌</span>
-            <span><strong>12+ API</strong> 自動安全綁定</span>
+            <span><strong>soul upgrade</strong> 架構自更新</span>
+            <span><strong>對話 / Vibe / 生圖</strong> 三選一</span>
+            <span><strong>中⇄英⇄精靈語</strong> 符號加密</span>
+            <span><strong>角色 / 嚴格依資料</strong> .souls 鎖定</span>
           </div>
         </div>
 
@@ -129,6 +129,7 @@
           <div class="tabs" role="tablist" aria-label="選擇開始方式">
             <button class="tab active" role="tab" aria-selected="true" data-install="colab">Google Colab</button>
             <button class="tab" role="tab" aria-selected="false" data-install="pypi">PyPI (pip)</button>
+            <button class="tab" role="tab" aria-selected="false" data-install="v30">3.0 升級 / 精靈語</button>
             <button class="tab" role="tab" aria-selected="false" data-install="exe">Windows soul.exe</button>
             <button class="tab" role="tab" aria-selected="false" data-install="python">Python SDK</button>
           </div>
@@ -159,17 +160,17 @@
       <div class="wrap">
         <div class="section-head">
           <div>
-            <span class="section-kicker">02 / Bilingual Syntax &amp; Canonical IR</span>
-            <h2>中文、英文、混寫，編譯為完全一致的標準 IR</h2>
-            <p>採用零衝突 <code>LALR(1)</code> 文法，自然縮排無多餘 <code>END</code>，中英文皆對應相同執行語義。</p>
+            <span class="section-kicker">02 / Tri-Dialect Syntax &amp; Canonical IR</span>
+            <h2>中文、英文、精靈語，編譯為完全一致的標準 IR</h2>
+            <p>支援 <code>zh ⇄ en ⇄ elvish</code> 無損互轉與 PBKDF2 + HMAC 精靈語加密封印（且加密完全不影響 Web 運行）。</p>
           </div>
 
           <div class="tabs" role="tablist" aria-label="切換 .souls 語法範例">
-            <button class="tab active" role="tab" aria-selected="true" data-example="v02">整合降靈</button>
+            <button class="tab active" role="tab" aria-selected="true" data-example="v02">3.0 整合降靈</button>
+            <button class="tab" role="tab" aria-selected="false" data-example="elvish">精靈語 (Elvish)</button>
             <button class="tab" role="tab" aria-selected="false" data-example="zh">中文範例</button>
             <button class="tab" role="tab" aria-selected="false" data-example="en">英文範例</button>
             <button class="tab" role="tab" aria-selected="false" data-example="mixed">中英混寫</button>
-            <button class="tab" role="tab" aria-selected="false" data-example="entities">多代理協作</button>
           </div>
         </div>
 
@@ -225,26 +226,26 @@
 
             <g>
               <rect x="20" y="34" width="270" height="136" rx="4" fill="#FFFFFF" stroke="#0A0D14" stroke-width="1.5" />
-              <text x="40" y="64" fill="#0A0D14" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">01 · INTERFACE &amp; DSL</text>
-              <text x="40" y="92" fill="#0A0D14" font-family="Inter, Noto Sans TC, sans-serif" font-size="15" font-weight="800">統一入口與雙語編譯器</text>
-              <text x="40" y="118" fill="#334155" font-family="JetBrains Mono, monospace" font-size="11.5">soul open · soul web · Colab</text>
-              <text x="40" y="140" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="11.5">LALR(1) · Canonical IR · MCP</text>
+              <text x="40" y="64" fill="#0A0D14" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">01 · TRI-DIALECT DSL</text>
+              <text x="40" y="92" fill="#0A0D14" font-family="Inter, Noto Sans TC, sans-serif" font-size="15" font-weight="800">三方言編譯與架構自更新</text>
+              <text x="40" y="118" fill="#334155" font-family="JetBrains Mono, monospace" font-size="11.5">zh ⇄ en ⇄ elvish · soul upgrade</text>
+              <text x="40" y="140" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="11.5">LALR(1) · Rune Seal · MCP</text>
             </g>
 
             <g>
               <rect x="330" y="34" width="300" height="136" rx="4" fill="#FFFFFF" stroke="#0A0D14" stroke-width="1.5" />
-              <text x="350" y="64" fill="#0A0D14" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">02 · DISCOVERY &amp; SYNTHESIS</text>
-              <text x="350" y="92" fill="#0A0D14" font-family="Inter, Noto Sans TC, sans-serif" font-size="15" font-weight="800">探索・轉檔・風格降靈・封裝</text>
-              <text x="350" y="118" fill="#334155" font-family="JetBrains Mono, monospace" font-size="11.5">AI 角色多元性格外貌 / AI 代理</text>
-              <text x="350" y="140" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="11.5">Markdown 索引 · 靈魂封裝</text>
+              <text x="350" y="64" fill="#0A0D14" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">02 · DISCOVERY &amp; HARNESS</text>
+              <text x="350" y="92" fill="#0A0D14" font-family="Inter, Noto Sans TC, sans-serif" font-size="15" font-weight="800">探索・角色／嚴格代理・能力擴展</text>
+              <text x="350" y="118" fill="#334155" font-family="JetBrains Mono, monospace" font-size="11.5">Vibe HTML 預覽 · Pollinations Flux</text>
+              <text x="350" y="140" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="11.5">.souls 總開關 × 安全金鑰過濾</text>
             </g>
 
             <g>
               <rect x="670" y="34" width="270" height="136" rx="4" fill="#FFFFFF" stroke="#0A0D14" stroke-width="1.5" />
-              <text x="690" y="64" fill="#0A0D14" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">03 · RUNTIME &amp; DEPLOY</text>
-              <text x="690" y="92" fill="#0A0D14" font-family="Inter, Noto Sans TC, sans-serif" font-size="15" font-weight="800">執行期、記憶與跨環境部署</text>
-              <text x="690" y="118" fill="#334155" font-family="JetBrains Mono, monospace" font-size="11.5">SQLite 記憶 · 4 階模型備援</text>
-              <text x="690" y="140" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="11.5">Web Studio · Local · Cloud · Device</text>
+              <text x="690" y="64" fill="#0A0D14" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">03 · RUNTIME &amp; STUDIO</text>
+              <text x="690" y="92" fill="#0A0D14" font-family="Inter, Noto Sans TC, sans-serif" font-size="15" font-weight="800">Web Studio RWD 與跨環境部署</text>
+              <text x="690" y="118" fill="#334155" font-family="JetBrains Mono, monospace" font-size="11.5">對話 / Vibe / 生圖 三選一模式</text>
+              <text x="690" y="140" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="11.5">SQLite 記憶 · Local / Colab / MCP</text>
             </g>
           </svg>
         </div>
@@ -346,8 +347,24 @@
 
         <details class="details-box" open>
           <summary>
-            <span><strong>0.2.1</strong> — 自適應降靈入口、網頁工作台、Colab 三行體驗與多元性格外貌合成</span>
+            <span><strong>3.0.1 / 3.0.0</strong> — 函數式自更新、三方言與精靈語加密、Vibe HTML、Pollinations Flux 與三選一 RWD 工作台</span>
             <span style="font-family: var(--font-mono); font-size: 0.78rem;">最新</span>
+          </summary>
+          <div class="err-wrap" style="padding: 14px 20px 18px; line-height: 1.8; color: #1e293b; font-size: 0.9rem;">
+            <ul style="margin: 0; padding-left: 20px;">
+              <li><strong>函數式 <code>.souls</code> 架構自更新（<code>soul upgrade</code>）</strong>：純函式演進管線讓舊版專案自動升級至 3.0 架構，自動備份並同步 <code>entity.json</code>，絕不覆蓋使用者既有設定。</li>
+              <li><strong>三方言無損互轉 × 精靈語符號加密（<code>soul transpile</code> / <code>soul unseal</code>）</strong>：支援 <code>zh ⇄ en ⇄ elvish</code> 雙向轉譯，並提供 PBKDF2-HMAC-SHA256 + HMAC 防竄改精靈語加密封印；加密後的專案仍可直接啟動 <code>soul web</code> 完全不受影響。</li>
+              <li><strong>Harness 能力擴展（<code>能力擴展：</code> / <code>HARNESS:</code>）</strong>：於 <code>.souls</code> 集中控制開放或關閉 <strong>Vibe Coding HTML（沙盒即時預覽）</strong> 與 <strong>Pollinations.ai / Flux 生圖</strong>（免費免金鑰開箱即用，自動將中文需求濃縮為英文 Flux 提示詞）。</li>
+              <li><strong>對話 / Vibe Coding / 生圖 嚴格三選一（Web Studio ＆ <code>soul chat</code>）</strong>：前端改為三選一互斥切換按鈕並支援 <code>/chat</code>、<code>/vibe</code>、<code>/image</code> 終端切換；角色型（有個性）與代理型（嚴格根據資料）由 <code>.souls</code> 鎖定。</li>
+              <li><strong>Web Studio 手機 RWD 與資安淨化</strong>：完整適配手機抽屜側邊欄、<code>100dvh</code> 與使用者訊息靠右對齊，從源頭排除 <code>.soul_package/</code> 重複項目與含明文 API Key 之檔名。</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="details-box">
+          <summary>
+            <span><strong>0.2.1</strong> — 自適應降靈入口、網頁工作台、Colab 三行體驗與多元性格外貌合成</span>
+            <span style="font-family: var(--font-mono); font-size: 0.78rem; color: #64748b;">展開</span>
           </summary>
           <div class="err-wrap" style="padding: 14px 20px 18px; line-height: 1.8; color: #1e293b; font-size: 0.9rem;">
             <ul style="margin: 0; padding-left: 20px;">
