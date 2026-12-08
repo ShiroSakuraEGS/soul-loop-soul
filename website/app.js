@@ -67,33 +67,78 @@ function initSoulLoopCanvas() {
 
     const cx = width * 0.5 + pointer.x * 8;
     const cy = height * 0.5 + pointer.y * 8;
-    const r = Math.min(width, height) * 0.36;
+    const r = Math.min(width, height) * 0.35;
 
-    // 1. 極細同心幾何線條參考環（白底純黑科幻製圖）
+    // 1. 無邊框有機融合：極柔和中心淡白光暈，讓背景 28px 建築網格從四周自然滲入
     ctx.save();
     ctx.translate(cx, cy);
+
+    const aura = ctx.createRadialGradient(0, 0, r * 0.15, 0, 0, r * 1.38);
+    aura.addColorStop(0, "rgba(255, 255, 255, 0.76)");
+    aura.addColorStop(0.62, "rgba(255, 255, 255, 0.32)");
+    aura.addColorStop(1, "rgba(255, 255, 255, 0)");
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.38, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 緩慢呼吸的外層虛線星環（自然淡入背景網格）
+    const breath = reducedMotion ? 0 : Math.sin(phase * 0.8) * 3.5;
+    ctx.save();
+    ctx.rotate(reducedMotion ? 0 : -phase * 0.05);
+    ctx.setLineDash([2, 8]);
+    ctx.strokeStyle = "rgba(10, 13, 20, 0.16)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.24 + breath, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
 
     ctx.strokeStyle = "rgba(10, 13, 20, 0.22)";
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(0, 0, r * 1.04, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 1.02, 0, Math.PI * 2);
     ctx.stroke();
 
     ctx.setLineDash([3, 5]);
-    ctx.strokeStyle = "rgba(10, 13, 20, 0.38)";
+    ctx.strokeStyle = "rgba(10, 13, 20, 0.34)";
     ctx.beginPath();
-    ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 0.76, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // 十字準星
-    ctx.strokeStyle = "rgba(10, 13, 20, 0.14)";
+    // 漸層淡出十字準星（邊緣完全融進背景，無硬截斷感）
+    const axisLen = r * 1.32;
+    const hGrad = ctx.createLinearGradient(-axisLen, 0, axisLen, 0);
+    hGrad.addColorStop(0, "rgba(10, 13, 20, 0)");
+    hGrad.addColorStop(0.5, "rgba(10, 13, 20, 0.16)");
+    hGrad.addColorStop(1, "rgba(10, 13, 20, 0)");
+    ctx.strokeStyle = hGrad;
     ctx.beginPath();
-    ctx.moveTo(-r * 1.12, 0);
-    ctx.lineTo(r * 1.12, 0);
-    ctx.moveTo(0, -r * 1.12);
-    ctx.lineTo(0, r * 1.12);
+    ctx.moveTo(-axisLen, 0);
+    ctx.lineTo(axisLen, 0);
     ctx.stroke();
+
+    const vGrad = ctx.createLinearGradient(0, -axisLen, 0, axisLen);
+    vGrad.addColorStop(0, "rgba(10, 13, 20, 0)");
+    vGrad.addColorStop(0.5, "rgba(10, 13, 20, 0.16)");
+    vGrad.addColorStop(1, "rgba(10, 13, 20, 0)");
+    ctx.strokeStyle = vGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, -axisLen);
+    ctx.lineTo(0, axisLen);
+    ctx.stroke();
+
+    // 漂浮於外環的微細星塵軌道點
+    for (let d = 0; d < 6; d++) {
+      const ang = (d * Math.PI) / 3 + (reducedMotion ? 0 : phase * 0.08);
+      const dist = r * 1.24 + breath;
+      ctx.fillStyle = "rgba(10, 13, 20, 0.28)";
+      ctx.beginPath();
+      ctx.arc(Math.cos(ang) * dist, Math.sin(ang) * dist, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // 2. 無限自循環莫比烏斯黑色線條（Soul Loop）
     const rx = r * 0.96;

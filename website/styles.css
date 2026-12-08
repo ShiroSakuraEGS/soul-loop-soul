@@ -319,54 +319,24 @@ pre code {
   font-weight: 700;
 }
 
-/* 右側純 Coding Canvas 容器 */
+/* 右側純 Coding Canvas 容器（無邊框、透明底，直接有機融入背景建築網格） */
 .hero-canvas-frame {
   position: relative;
   aspect-ratio: 1 / 1;
-  max-width: 420px;
+  max-width: 460px;
   width: 100%;
   margin-left: auto;
-  border-radius: var(--radius-lg);
-  background: #ffffff;
-  border: 1.5px solid var(--line);
-  box-shadow: 4px 4px 0 #0a0d14;
-  overflow: hidden;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
 }
-
-.hero-canvas-frame::before,
-.hero-canvas-frame::after {
-  content: "+";
-  position: absolute;
-  top: 8px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--fg);
-  z-index: 2;
-  pointer-events: none;
-}
-
-.hero-canvas-frame::before { left: 10px; }
-.hero-canvas-frame::after { right: 10px; }
 
 #soul-loop-canvas {
   width: 100%;
   height: 100%;
   display: block;
-}
-
-.canvas-caption {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--fg-muted);
-  pointer-events: none;
+  background: transparent;
 }
 
 /* ---------- 通用精簡區段 ---------- */
@@ -815,10 +785,16 @@ pre code {
     grid-template-columns: 1fr;
   }
 
+  /* 手機與平板單欄時：先呈現動態視覺，再接標題與說明文字 */
+  .hero-grid {
+    gap: 16px;
+  }
+
   .hero-canvas-frame {
-    max-width: 340px;
+    order: -1;
+    max-width: 300px;
     width: 100%;
-    margin: 0 auto;
+    margin: -8px auto 0;
   }
 
   .section-head {
@@ -897,7 +873,12 @@ pre code {
   }
 
   .hero {
-    padding: 40px 0 36px;
+    padding: 18px 0 34px;
+  }
+
+  .hero-canvas-frame {
+    max-width: 268px;
+    margin: -4px auto 4px;
   }
 
   .section {
