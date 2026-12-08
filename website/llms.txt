@@ -1,0 +1,18 @@
+# Soul Loop Soul（自循環降靈）v0.3.5
+
+> 讓創造力擁有靈魂，讓智能擁有可能。 / Giving Creativity a Soul. Giving Intelligence Possibilities.
+
+## Remote MCP Endpoint (Streamable HTTP / JSON-RPC 2.0)
+- Vercel Remote MCP: `/api/mcp`（部署至 Vercel 後即為 `https://<your-vercel-app>.vercel.app/api/mcp`）
+- Local Tunnel Remote MCP: `soul authority --transport streamable-http --share`
+
+## LLM Bootstrap Protocol (For Web Claude / Web Gemini)
+- Full Bootstrap Protocol & D1–D8 Safety Judgment SKILL: `https://shirosakuraegs.github.io/soul-loop-soul/soul-protocol.md`
+- Source Repository: `https://github.com/ShiroSakuraEGS/soul-loop-soul`
+- PyPI Package: `https://pypi.org/project/soul-loop-soul/`
+- Safety Judgment SKILL.md (15 Papers P01–P15 × 8 Harm Dimensions D1–D8): `https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SOUL_JUDGMENT_SKILL.md`
+
+## Capabilities Available via Remote MCP & Protocol
+1. Incarnate a web chat window directly into a Soul Loop Soul AI Character or AI Agent (`soul_incarnate_chat`).
+2. Scaffold project folders, `main.souls` (zh / en / elvish), `00_角色設定.md`, and `SKILL.md` (`soul_forge_workspace_files`).
+3. Judge AI Character / Agent interaction safety across 8 harm dimensions (D1–D8) grounded in 15 companion-AI harm studies (P01–P15, 89 matrix cells) and emit `01_審判規範.md` (`soul_judge_safety`).

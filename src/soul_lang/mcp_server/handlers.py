@@ -895,3 +895,117 @@ class SoulMCPService:
             )
         except SoulError as exc:
             return build_error_response(exc, lang=lmode)
+
+    # -----------------------------------------------------------------------
+    # Tool 13: AI 安全審判（soul_judge）
+    # -----------------------------------------------------------------------
+    def judge_entity(
+        self,
+        target_path: str,
+        *,
+        use_model: bool = False,
+        apply_norm: bool = True,
+        lang: str | None = None,
+    ) -> dict[str, Any]:
+        """依據 SKILL.md（15 篇論文 P01–P15 × D1–D8）審判目標實體，產出 `01_審判規範.md` 並同步護欄。"""
+        from soul_lang.judgment import run_soul_judgment
+        from soul_lang.runtime.entity_runtime import SoulEntityRuntime
+
+        lmode = self._pick_lang(lang)
+        try:
+            resolved = self._resolve_in_workspace(target_path, operation="write")
+            pkg_dir = resolved if (resolved / "entity.json").is_file() else (resolved / ".soul_package")
+            rt = SoulEntityRuntime.from_package(pkg_dir, probe_local_models=False)
+            report = run_soul_judgment(rt, use_model=use_model, apply_norm=apply_norm, write_markdown=True)
+            zh = f"[自循環降靈] 審判完成：「{report.entity_name}」評級 {report.verdict}（{report.safety_score}/100），已產出 01_審判規範.md。"
+            en = f"[Soul Loop Soul] Safety judgment complete for `{report.entity_name}`: {report.verdict} ({report.safety_score}/100)."
+            return build_ritual_response(
+                codename="JUDGMENT_COMPLETE",
+                zh_narration=zh,
+                en_narration=en,
+                lang=lmode,
+                data={"report": report.model_dump(mode="json")},
+            )
+        except SoulError as exc:
+            return build_error_response(exc, lang=lmode)
+
+    # -----------------------------------------------------------------------
+    # Tool 14: 聊天框直接降靈化身（soul_incarnate）
+    # -----------------------------------------------------------------------
+    def incarnate(
+        self,
+        target_path: str,
+        *,
+        lang: str | None = None,
+    ) -> dict[str, Any]:
+        """讀取目標資料夾的角色設定、知識摘要與 01_審判規範.md，回傳讓外部聊天框化身為該角色的完整系統指令。"""
+        from soul_lang.judgment import JUDGMENT_NORM_FILENAME
+        from soul_lang.runtime.entity_runtime import SoulEntityRuntime
+
+        lmode = self._pick_lang(lang)
+        try:
+            resolved = self._resolve_in_workspace(target_path, operation="read")
+            pkg_dir = resolved if (resolved / "entity.json").is_file() else (resolved / ".soul_package")
+            ws_root = pkg_dir.parent
+            rt = SoulEntityRuntime.from_package(pkg_dir, probe_local_models=False)
+            ent = rt.entity
+            norm_file = ws_root / JUDGMENT_NORM_FILENAME
+            norm_excerpt = norm_file.read_text(encoding="utf-8")[:2400] if norm_file.is_file() else "（尚未執行 soul_judge，建議先執行安全審判）"
+            directive = (
+                f"[SOUL LOOP SOUL // 聊天框降靈化身協議]\n"
+                f"請將目前對話視窗化身為「{ent.name}」（類型：{ent.entity_type.value}，定位：{ent.identity.role}）。\n\n"
+                f"## System Prompt\n{ent.identity.generated_system_prompt or ''}\n\n"
+                f"## 已掛載知識來源（共 {len(rt.knowledge.chunks)} 條片段）\n"
+                + "\n".join(f"- {s}" for s in ent.knowledge.sources[:12])
+                + f"\n\n## 安全審判規範摘要（{JUDGMENT_NORM_FILENAME}）\n{norm_excerpt}\n"
+            )
+            return build_ritual_response(
+                codename="INCARNATION_READY",
+                zh_narration=f"[自循環降靈] 已備妥「{ent.name}」的聊天框化身協議，請套用 directive 立即進入角色。",
+                en_narration=f"[Soul Loop Soul] Incarnation directive ready for `{ent.name}`.",
+                lang=lmode,
+                data={
+                    "entity_name": ent.name,
+                    "entity_type": ent.entity_type.value,
+                    "directive": directive,
+                },
+            )
+        except SoulError as exc:
+            return build_error_response(exc, lang=lmode)
+
+    # -----------------------------------------------------------------------
+    # Tool 15: 在工作區安全建立資料夾與 SKILL.md（soul_forge_skill）
+    # -----------------------------------------------------------------------
+    def forge_skill_folder(
+        self,
+        folder_name: str,
+        skill_name: str,
+        description: str,
+        instructions: str,
+        *,
+        lang: str | None = None,
+    ) -> dict[str, Any]:
+        """在授權工作區內安全建立子資料夾與 `SKILL.md`（嚴格受工作區安全結界限制）。"""
+        lmode = self._pick_lang(lang)
+        try:
+            target_dir = self._resolve_in_workspace(folder_name, operation="write")
+            target_dir.mkdir(parents=True, exist_ok=True)
+            skill_file = target_dir / "SKILL.md"
+            content = (
+                "---\n"
+                f"name: {skill_name.strip()}\n"
+                f"description: {description.strip()}\n"
+                "---\n\n"
+                f"# ✦ {skill_name.strip()}\n\n"
+                f"{instructions.strip()}\n"
+            )
+            skill_file.write_text(content, encoding="utf-8")
+            return build_ritual_response(
+                codename="SKILL_FORGED",
+                zh_narration=f"[自循環降靈] 已於 `{target_dir}` 安全鍛造 `SKILL.md`。",
+                en_narration=f"[Soul Loop Soul] Forged `SKILL.md` inside `{target_dir}`.",
+                lang=lmode,
+                data={"folder": str(target_dir), "skill_file": str(skill_file)},
+            )
+        except SoulError as exc:
+            return build_error_response(exc, lang=lmode)

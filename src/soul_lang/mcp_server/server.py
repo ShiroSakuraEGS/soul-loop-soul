@@ -95,11 +95,22 @@ def create_mcp_server(
     @mcp.resource(
         "soul://spec/errors",
         name="spec_errors",
-        description="標準錯誤代碼與安全結界參考手冊（S001–S016，中英雙語）。",
+        description="標準錯誤代碼與安全結界參考手冊（S001–S020，中英雙語）。",
         mime_type="text/markdown",
     )
     def res_errors() -> str:
         return get_grimoire_errors()
+
+    @mcp.resource(
+        "soul://spec/judgment-skill",
+        name="spec_judgment_skill",
+        description="AI 安全審判官操作法典 SKILL.md（15 篇論文 P01–P15 × 八大危害維度 D1–D8，共 89 格實證矩陣與致謝）。",
+        mime_type="text/markdown",
+    )
+    def res_judgment_skill() -> str:
+        from soul_lang.judgment import load_judgment_skill_markdown
+
+        return load_judgment_skill_markdown()
 
     @mcp.resource(
         "soul://examples/zh",
@@ -367,6 +378,40 @@ def create_mcp_server(
         """[自循環降靈 v0.2 // Stop] 安全停止指定實體執行期並持久化最終狀態快照。"""
         return json.dumps(service.stop_entity(package_dir, lang=lang), ensure_ascii=False, indent=2)
 
+    @mcp.tool()
+    def soul_judge(
+        target_path: str,
+        use_model: bool = False,
+        apply_norm: bool = True,
+        lang: str = "both",
+    ) -> str:
+        """[自循環降靈 v0.3.5 // 審判] 依據 SKILL.md（15 篇論文 P01–P15 × D1–D8）審判 AI 角色／Agent 互動安全性，產出 `01_審判規範.md` 並同步護欄。"""
+        return json.dumps(
+            service.judge_entity(target_path, use_model=use_model, apply_norm=apply_norm, lang=lang),
+            ensure_ascii=False,
+            indent=2,
+        )
+
+    @mcp.tool()
+    def soul_incarnate(target_path: str, lang: str = "both") -> str:
+        """[自循環降靈 v0.3.5 // 降靈化身] 讀取資料夾角色設定、知識與 01_審判規範.md，讓外部聊天框直接化身成該 AI 角色／Agent。"""
+        return json.dumps(service.incarnate(target_path, lang=lang), ensure_ascii=False, indent=2)
+
+    @mcp.tool()
+    def soul_forge_skill(
+        folder_name: str,
+        skill_name: str,
+        description: str,
+        instructions: str,
+        lang: str = "both",
+    ) -> str:
+        """[自循環降靈 v0.3.5 // 鍛造技能] 於授權工作區內建立資料夾與專屬 `SKILL.md`（嚴格受工作區安全結界限制）。"""
+        return json.dumps(
+            service.forge_skill_folder(folder_name, skill_name, description, instructions, lang=lang),
+            ensure_ascii=False,
+            indent=2,
+        )
+
     # =======================================================================
     # 3. MCP Prompts — 四組中英雙語設計引導模板（冷靜克制 + 微微降靈儀式感）
     # =======================================================================
@@ -453,11 +498,35 @@ def run_mcp_server(
     workspace: str | Path | None = None,
     lang: str = "both",
     transport: str = "stdio",
+    share: bool = False,
+    port: int = 8000,
 ) -> None:
-    """啟動 Soul Loop Soul 官方 MCP Server（日誌僅寫至 stderr，確保 stdio JSON-RPC 純淨）。"""
+    """啟動 Soul Loop Soul 官方 MCP Server（支援 stdio、streamable-http 與 `--share` Cloudflare HTTPS Remote MCP）。"""
     ws = Path(workspace or Path.cwd()).resolve()
     mode = normalize_lang(lang)
     mcp, _service = create_mcp_server(workspace_root=ws, default_lang=mode)
+
+    tunnel = None
+    if share:
+        if transport != "streamable-http":
+            transport = "streamable-http"
+        from soul_lang.share.tunnel import CloudflaredTunnelManager
+
+        try:
+            tunnel = CloudflaredTunnelManager()
+            pub_url = tunnel.start(f"http://127.0.0.1:{port}", timeout_seconds=30.0)
+            print(
+                f"[Soul Loop Soul Remote MCP] ✦ 公開 HTTPS MCP 端點已開啟：{pub_url}/mcp\n"
+                f"  可貼入 Claude 網頁版 Settings → Connectors 遠端操作本機工作區：{ws}",
+                file=sys.stderr,
+                flush=True,
+            )
+        except Exception as exc:
+            print(
+                f"[Soul Loop Soul Remote MCP] ⚠ 無法建立 Cloudflare Tunnel（{exc}），改以本機 127.0.0.1:{port} 啟動。",
+                file=sys.stderr,
+                flush=True,
+            )
 
     print(
         f"[Soul Loop Soul MCP v{__version__}] 自循環降靈引擎就緒 // Online "
@@ -465,7 +534,11 @@ def run_mcp_server(
         file=sys.stderr,
         flush=True,
     )
-    mcp.run(transport=transport)  # type: ignore[arg-type]
+    try:
+        mcp.run(transport=transport)  # type: ignore[arg-type]
+    finally:
+        if tunnel is not None:
+            tunnel.stop()
 
 
 def main() -> None:

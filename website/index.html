@@ -246,13 +246,31 @@
           </svg>
         </div>
 
-        <!-- 折疊 1：官方 MCP 接入設定 -->
-        <details class="details-box">
+        <!-- 折疊 1：官方 MCP 接入設定（遠端 Remote /api/mcp + 本機 soul-mcp + 網頁版網址降靈） -->
+        <details class="details-box" open>
           <summary>
-            <span>官方 MCP Server（<code>soul-mcp</code>）設定與工具預覽（Antigravity / Claude / Cursor）</span>
+            <span>官方 MCP Server（Remote <code>/api/mcp</code> · 本機 <code>soul-mcp</code> · 網頁版 Gemini / Claude 網址降靈）</span>
             <span style="font-family: var(--font-mono); font-size: 0.78rem;">展開</span>
           </summary>
           <div style="padding: 0 18px 18px;">
+            <!-- Remote MCP 與網頁版網址降靈快速串接 -->
+            <div class="split" style="margin-bottom: 14px;">
+              <div class="pane">
+                <div class="pane-bar">
+                  <span class="pane-label">Remote MCP Streamable HTTP（Claude Web / Antigravity / Cursor）</span>
+                  <button class="btn btn-outline btn-sm" id="copy-remote-mcp-btn" type="button">複製端點</button>
+                </div>
+                <pre class="code-view" id="remote-mcp-view"></pre>
+              </div>
+              <div class="pane">
+                <div class="pane-bar">
+                  <span class="pane-label">網頁版 Gemini / Claude 零安裝網址降靈（免外掛）</span>
+                  <button class="btn btn-outline btn-sm" id="copy-url-bootstrap-btn" type="button">複製降靈咒語</button>
+                </div>
+                <pre class="code-view" id="url-bootstrap-view"></pre>
+              </div>
+            </div>
+
             <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:12px;">
               <div class="tabs" role="tablist" aria-label="切換 MCP 語系">
                 <button class="tab active" role="tab" aria-selected="true" data-mcp-lang="both">雙語</button>
@@ -260,27 +278,31 @@
                 <button class="tab" role="tab" aria-selected="false" data-mcp-lang="en">English</button>
               </div>
               <div class="tabs" role="tablist" aria-label="切換 MCP 工具回應">
-                <button class="tab active" role="tab" aria-selected="true" data-mcp-tool="interpret">證據推導</button>
+                <button class="tab active" role="tab" aria-selected="true" data-mcp-tool="incarnate">聊天降靈</button>
+                <button class="tab" role="tab" aria-selected="false" data-mcp-tool="judge">安全審判</button>
+                <button class="tab" role="tab" aria-selected="false" data-mcp-tool="interpret">證據推導</button>
                 <button class="tab" role="tab" aria-selected="false" data-mcp-tool="create">建立靈魂</button>
-                <button class="tab" role="tab" aria-selected="false" data-mcp-tool="discover">探索</button>
                 <button class="tab" role="tab" aria-selected="false" data-mcp-tool="verify">安全校驗</button>
               </div>
             </div>
             <div class="split">
               <div class="pane">
                 <div class="pane-bar">
-                  <span class="pane-label">mcpServers 設定（stdio）</span>
+                  <span class="pane-label">本機 mcpServers 設定（stdio / --share）</span>
                   <button class="btn btn-outline btn-sm" id="copy-mcp-config-btn" type="button">複製設定</button>
                 </div>
                 <pre class="code-view" id="mcp-config-view"></pre>
               </div>
               <div class="pane">
                 <div class="pane-bar">
-                  <span class="pane-label">MCP 回應預覽（8 Resources · 12 Tools）</span>
+                  <span class="pane-label">MCP 回應預覽（9 Resources · 15 Tools）</span>
                 </div>
                 <pre class="code-view" id="mcp-response-view"></pre>
               </div>
             </div>
+            <p style="margin: 12px 0 0; font-size: 0.82rem; color: #475569; font-family: var(--font-mono);">
+              ▸ 公開協議清單：<a href="./llms.txt" target="_blank" rel="noopener">llms.txt</a> · <a href="./soul-protocol.md" target="_blank" rel="noopener">soul-protocol.md</a> · 本機直連通道：<code>soul authority --transport streamable-http --share</code>
+            </p>
           </div>
         </details>
 

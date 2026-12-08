@@ -128,8 +128,10 @@ def register_system_commands(app: typer.Typer) -> None:
         workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="授權存取的工作區安全結界根目錄（預設當前目錄）"),
         lang: str = typer.Option("both", "--lang", "-l", help="雙語回應語系：both（中英雙語）| zh | en"),
         transport: str = typer.Option("stdio", "--transport", "-t", help="MCP 傳輸協定：stdio | streamable-http"),
+        share: bool = typer.Option(False, "--share", help="透過 Cloudflare Tunnel 公開 HTTPS Remote MCP 網址（供 Claude 網頁版直連本機資料夾）"),
+        port: int = typer.Option(8000, "--port", "-p", help="streamable-http 監聽埠號（預設 8000）"),
     ) -> None:
-        """⛓ [權能 · ⛓ᛘ] 展開 Soul Loop Soul 官方雙語 MCP 權能伺服器（相容 `mcp`）。"""
+        """⛓ [權能 · ⛓ᛘ] 展開 Soul Loop Soul 官方雙語 MCP 權能伺服器（支援 `--share` 遠端直連；相容 `mcp`）。"""
         from soul_lang.mcp_server.server import run_mcp_server
 
-        run_mcp_server(workspace=workspace, lang=lang, transport=transport)
+        run_mcp_server(workspace=workspace, lang=lang, transport=transport, share=share, port=port)

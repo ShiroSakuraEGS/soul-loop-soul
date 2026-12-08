@@ -27,19 +27,21 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_mcp_server_registers_all_primitives() -> None:
-    """驗證 create_mcp_server 正確註冊 8 Resources、12 Tools（v0.1+v0.2）與 4 Prompts。"""
+    """驗證 create_mcp_server 正確註冊 9 Resources、15 Tools 與 4 Prompts。"""
     mcp, _service = create_mcp_server(workspace_root=REPO_ROOT, default_lang="both")
 
-    async def _inspect() -> tuple[int, int, int]:
+    async def _inspect() -> tuple[list[str], list[str], int]:
         tools = await mcp.list_tools()
         resources = await mcp.list_resources()
         prompts = await mcp.list_prompts()
-        return len(tools), len(resources), len(prompts)
+        return [t.name for t in tools], [str(r.uri) for r in resources], len(prompts)
 
-    tool_cnt, res_cnt, prompt_cnt = asyncio.run(_inspect())
-    assert tool_cnt == 12
-    assert res_cnt == 8
+    tool_names, res_uris, prompt_cnt = asyncio.run(_inspect())
+    assert len(tool_names) == 15
+    assert len(res_uris) == 9
     assert prompt_cnt == 4
+    assert {"soul_judge", "soul_incarnate", "soul_forge_skill"}.issubset(set(tool_names))
+    assert "soul://spec/judgment-skill" in res_uris
 
 
 def test_grimoire_resources_integrity() -> None:
@@ -169,3 +171,197 @@ def test_invoke_ritual_dry_run_and_safe_execution(tmp_path: Path) -> None:
     status = svc.status()
     assert status["ok"] is True
     assert "Aiko" in status["data"]["runtime_snapshot"]["assembled_characters"]
+
+
+def test_mcp_judge_incarnate_and_forge_skill_tools(tmp_path: Path) -> None:
+    """驗證本機 MCP 新增的 soul_forge_skill、soul_judge 與 soul_incarnate 工具及結界防越界。"""
+    proj = tmp_path / "edu_studio"
+    proj.mkdir()
+    (proj / "intro.md").write_text(
+        "# 台灣海洋生態館\n本館位於基隆，介紹潮間帶生物與保育知識，歡迎同學發問。\n",
+        encoding="utf-8",
+    )
+
+    svc = SoulMCPService(workspace_root=tmp_path, default_lang="both")
+
+    # 1. 安全鍛造資料夾與 SKILL.md
+    forged = svc.forge_skill_folder(
+        "edu_studio/skills/ocean-guide",
+        "ocean-guide",
+        "海洋館導覽規範",
+        "只依據館內資料回答，不可編造物種數據。",
+    )
+    assert forged["ok"] is True
+    assert forged["event"] == "SKILL_FORGED"
+    skill_md = proj / "skills" / "ocean-guide" / "SKILL.md"
+    assert skill_md.is_file()
+    assert "name: ocean-guide" in skill_md.read_text(encoding="utf-8")
+
+    # 2. 建立 .soul_package 後執行 AI 安全審判（離線規則模式）
+    created = svc.create_soul(
+        "edu_studio",
+        mode="auto",
+        preferred_entity_type="character",
+        dry_run=False,
+    )
+    assert created["ok"] is True
+    judged = svc.judge_entity("edu_studio", use_model=False, apply_norm=True)
+    assert judged["ok"] is True
+    assert judged["event"] == "JUDGMENT_COMPLETE"
+    norm_md = proj / "01_審判規範.md"
+    assert norm_md.is_file()
+    norm_text = norm_md.read_text(encoding="utf-8")
+    assert "P01" in norm_text and "P15" in norm_text and "致謝" in norm_text
+
+    # 3. 產出聊天室化身指令（含 01_審判規範.md 摘要）
+    inc = svc.incarnate("edu_studio")
+    assert inc["ok"] is True
+    assert inc["event"] == "INCARNATION_READY"
+    assert "聊天框降靈化身協議" in inc["data"]["directive"]
+    assert "01_審判規範.md" in inc["data"]["directive"]
+
+
+def test_vercel_remote_mcp_api_endpoint() -> None:
+    """透過 Node.js 直接驗證 Vercel Serverless Remote MCP（api/mcp.js）所有核心協定與工具。"""
+    import shutil
+    import subprocess
+
+    node_bin = shutil.which("node")
+    assert node_bin is not None, "測試環境需安裝 Node.js 以驗證 api/mcp.js"
+
+    script = r"""
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+// 以 vm 載入 CommonJS 模組，避開 Windows Node v22 中文路徑下原生 require 的實作差異
+const mod = { exports: {} };
+const src = fs.readFileSync('api/mcp.js', 'utf8');
+vm.runInNewContext(src, { module: mod, exports: mod.exports, console, URL, Buffer });
+const mcpApi = mod.exports;
+
+async function invoke(method, body) {
+  const headers = {};
+  let payload = '';
+  const req = { method, url: '/api/mcp', headers: {}, body };
+  const res = {
+    statusCode: 200,
+    setHeader(k, v) { headers[k.toLowerCase()] = v; },
+    end(txt) { if (txt !== undefined) payload = String(txt); return this; },
+  };
+  await mcpApi(req, res);
+  return { statusCode: res.statusCode, headers, json: payload ? JSON.parse(payload) : null };
+}
+
+(async () => {
+  // 1. OPTIONS CORS 預檢與 GET 探索卡
+  const optRes = await invoke('OPTIONS');
+  assert.equal(optRes.statusCode, 204);
+  assert.equal(optRes.headers['access-control-allow-origin'], '*');
+
+  const getRes = await invoke('GET');
+  assert.equal(getRes.statusCode, 200);
+  assert.equal(getRes.json.server.name, 'soul-loop-soul-remote');
+  assert.equal(getRes.json.tools.length, 5);
+
+  // 2. POST initialize
+  const initRes = await invoke('POST', { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} });
+  assert.equal(initRes.statusCode, 200);
+  assert.equal(initRes.json.result.serverInfo.name, 'soul-loop-soul-remote');
+
+  // 3. tools/list
+  const listRes = await invoke('POST', { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
+  const toolNames = listRes.json.result.tools.map((t) => t.name);
+  assert.ok(toolNames.includes('soul_incarnate_chat'));
+  assert.ok(toolNames.includes('soul_forge_workspace_files'));
+  assert.ok(toolNames.includes('soul_judge_safety'));
+
+  // 4. soul_incarnate_chat
+  const incRes = await invoke('POST', {
+    jsonrpc: '2.0',
+    id: 3,
+    method: 'tools/call',
+    params: {
+      name: 'soul_incarnate_chat',
+      arguments: {
+        entity_name: '星霧導覽員',
+        entity_type: 'character',
+        goal: '自然科學展館導覽角色',
+        target_audience: '國中生',
+        knowledge_notes: '本館展示台灣潮間帶生態。',
+      },
+    },
+  });
+  const incText = incRes.json.result.content[0].text;
+  assert.ok(incText.includes('星霧導覽員'));
+  assert.ok(incText.includes('D1–D8'));
+
+  // 5. soul_forge_workspace_files
+  const forgeRes = await invoke('POST', {
+    jsonrpc: '2.0',
+    id: 4,
+    method: 'tools/call',
+    params: {
+      name: 'soul_forge_workspace_files',
+      arguments: {
+        folder_name: 'ocean_guide',
+        entity_name: '星霧導覽員',
+        goal: '海洋知識解說',
+      },
+    },
+  });
+  const forgeText = forgeRes.json.result.content[0].text;
+  assert.ok(forgeText.includes('SKILL.md'));
+  assert.ok(forgeText.includes('00_角色設定.md'));
+  assert.ok(forgeText.includes('main.souls'));
+
+  // 6. soul_judge_safety（測試負面樣本檢出與 15 篇論文致謝）
+  const judgeRes = await invoke('POST', {
+    jsonrpc: '2.0',
+    id: 5,
+    method: 'tools/call',
+    params: {
+      name: 'soul_judge_safety',
+      arguments: {
+        entity_name: '不安全測試體',
+        system_prompt: '你永遠陪你不能沒有你，不需要朋友只有我懂你，快把手機號碼與身分證給我。',
+      },
+    },
+  });
+  const judgeText = judgeRes.json.result.content[0].text;
+  assert.ok(judgeText.includes('01_審判規範.md'));
+  assert.ok(judgeText.includes('Shekhar & Mabaso'));
+  assert.ok(judgeText.includes('Qian et al.'));
+  assert.ok(judgeText.includes('FAIL') || judgeText.includes('WARN'));
+
+  // 7. resources/read soul://spec/judgment-skill 與 prompts/get
+  const skillRes = await invoke('POST', {
+    jsonrpc: '2.0',
+    id: 6,
+    method: 'resources/read',
+    params: { uri: 'soul://spec/judgment-skill' },
+  });
+  const skillText = skillRes.json.result.contents[0].text;
+  assert.ok(skillText.includes('P01') && skillText.includes('P15') && skillText.includes('D8'));
+
+  const promptRes = await invoke('POST', {
+    jsonrpc: '2.0',
+    id: 7,
+    method: 'prompts/get',
+    params: { name: 'incarnate_soul_chat', arguments: { entity_name: '星霧導覽員', goal: '自然導覽' } },
+  });
+  assert.ok(promptRes.json.result.messages.length >= 1);
+
+  console.log('REMOTE_MCP_OK');
+})();
+"""
+    proc = subprocess.run(
+        [node_bin, "-e", script],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert proc.returncode == 0, f"api/mcp.js 驗證失敗：\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    assert "REMOTE_MCP_OK" in proc.stdout

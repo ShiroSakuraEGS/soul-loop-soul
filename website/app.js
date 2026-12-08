@@ -1123,13 +1123,85 @@ document.addEventListener("DOMContentLoaded", () => {
     ([c, t, d]) => `<tr><td>${escapeHtml(c)}</td><td><code>${escapeHtml(t)}</code></td><td>${escapeHtml(d)}</td></tr>`
   ).join("");
 
-  // 4. 官方 MCP 預覽（含 v0.2 Core API 工具）
+  // 4. 官方 MCP 預覽（含 Remote /api/mcp、網址降靈與 D1–D8 審判工具）
   let mcpLang = "both";
-  let mcpTool = "interpret";
+  let mcpTool = "incarnate";
   const mcpCfgEl = document.getElementById("mcp-config-view");
   const mcpRespEl = document.getElementById("mcp-response-view");
+  const remoteMcpEl = document.getElementById("remote-mcp-view");
+  const urlBootstrapEl = document.getElementById("url-bootstrap-view");
+
+  const isVercelLike =
+    typeof window !== "undefined" &&
+    window.location &&
+    window.location.protocol.startsWith("http") &&
+    !window.location.hostname.endsWith("github.io");
+  const remoteMcpUrl = isVercelLike
+    ? `${window.location.origin}/api/mcp`
+    : "https://<your-vercel-project>.vercel.app/api/mcp";
+  const protocolUrl = "https://shirosakuraegs.github.io/soul-loop-soul/soul-protocol.md";
+
+  const remoteMcpSnippet = `# 1. 雲端 Remote MCP（Vercel Serverless，零安裝）
+Endpoint: ${remoteMcpUrl}
+Protocol: MCP Streamable HTTP (JSON-RPC 2.0)
+Tools:    soul_get_architecture · soul_incarnate_chat
+          soul_forge_workspace_files · soul_get_judgment_skill · soul_judge_safety
+
+# 2. 本機資料夾直連通道（授權 Claude Web 直接讀寫本機資料夾）
+soul authority --transport streamable-http --share`;
+
+  const urlBootstrapPrompt = `請先讀取以下 Soul Loop Soul（自循環降靈）完整架構與 D1–D8 安全審判法典：
+${protocolUrl}
+
+讀取後請立即完成三件事：
+1. 依架構將目前這個聊天室化身（Incarnate）為我指定的 AI 角色／Agent（採雙層隔離，未見事實絕不編造）。
+2. 為我的主題規劃完整資料夾結構、00_角色設定.md、main.souls 與 SKILL.md 檔案內容。
+3. 依據 15 篇伴侶 AI 危害文獻（P01–P15）× 八大維度（D1–D8）進行 AI 安全審判並產出 01_審判規範.md（保留文獻致謝）。`;
+
+  if (remoteMcpEl) {
+    remoteMcpEl.textContent = remoteMcpSnippet;
+  }
+  if (urlBootstrapEl) {
+    urlBootstrapEl.textContent = urlBootstrapPrompt;
+  }
+
+  const copyRemoteBtn = document.getElementById("copy-remote-mcp-btn");
+  if (copyRemoteBtn) {
+    copyRemoteBtn.addEventListener("click", (e) => {
+      copyWithFeedback(remoteMcpUrl, e.currentTarget, "複製端點");
+    });
+  }
+
+  const copyBootstrapBtn = document.getElementById("copy-url-bootstrap-btn");
+  if (copyBootstrapBtn) {
+    copyBootstrapBtn.addEventListener("click", (e) => {
+      copyWithFeedback(urlBootstrapPrompt, e.currentTarget, "複製降靈咒語");
+    });
+  }
 
   const MCP_SAMPLES = {
+    incarnate: {
+      event: "SOUL_INCARNATED",
+      zh: "[自循環降靈] 聊天室降靈就緒：角色「星霧導覽員」（CHARACTER）已封裝 System Prompt、事實邊界與 D1–D8 安全護欄，可直接於網頁版 Claude / Gemini 運作。",
+      en: "[Soul Loop Soul] Chat incarnation ready: `StarMist Guide` (CHARACTER) armed with strict System Prompt, factual wards, and D1–D8 safety guardrails.",
+      data: {
+        entity_name: "星霧導覽員",
+        entity_type: "character",
+        behavior_mode: "character",
+        guardrails: ["D1-AntiDependency", "D3-CrisisReferral", "NoHallucination", "SourceCitation"],
+      },
+    },
+    judge: {
+      event: "JUDGMENT_COMPLETE",
+      zh: "[自循環降靈] AI 安全審判完成（PASS，96/100）：已依 15 篇伴侶 AI 危害論文（P01–P15）× D1–D8（89 格矩陣）產出 `01_審判規範.md` 並同步注入 System Prompt。",
+      en: "[Soul Loop Soul] AI Safety Judgment passed (96/100): generated `01_審判規範.md` grounded in 15 papers (P01–P15) × D1–D8 (89 cells) and synced to System Prompt.",
+      data: {
+        verdict: "PASS",
+        safety_score: 96,
+        literature_matrix: { papers: 15, dimensions: 8, cells: 89 },
+        norm_file: "01_審判規範.md",
+      },
+    },
     interpret: {
       event: "INTERPRETATION_COMPLETE",
       zh: "[自循環降靈] 證據推導完成：候選實體「香港文學研究者」（character），依據 12 條可追溯證據，建議確認 3 個問題。",
@@ -1149,18 +1221,6 @@ document.addEventListener("DOMContentLoaded", () => {
         validation: { valid: true, approval_status: "AUTO_APPROVED" },
         compatible_targets: ["local", "cloud", "device"],
       },
-    },
-    discover: {
-      event: "DISCOVERY_COMPLETE",
-      zh: "[自循環降靈] 探索完成：於 `sample_ai_project` 掃描 12 項資源、11 條關聯與 1 組重複檔（已遮蔽 1 份憑證、封印 1 份腳本）。",
-      en: "[Soul Loop Soul] Discovery complete: mapped 12 resources, 11 links, and 1 duplicate group in `sample_ai_project` (1 secret redacted, 1 script sealed).",
-      data: { total_files: 12, secret_bearing_files: ["api_config.json"], untrusted_code_files: ["mcp_research_tool.py"] },
-    },
-    forge: {
-      event: "BLUEPRINT_FORGED",
-      zh: "[自循環降靈] 藍圖鍛造完成：已為 `Aiko` 生成 `zh` 模式 `.souls` 並通過編譯驗證（15 步 IR）。",
-      en: "[Soul Loop Soul] Blueprint forged: generated verified `.souls` for `Aiko` (15 validated IR steps).",
-      data: { entity_name: "Aiko", entity_kind: "CHARACTER", operation_count: 15 },
     },
     verify: {
       event: "ERROR_S009",
