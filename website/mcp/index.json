@@ -1,0 +1,43 @@
+{
+  "name": "soul-loop-soul-github-pages-protocol",
+  "version": "0.3.5",
+  "hosting": "GitHub Pages (100% Static, Zero Backend)",
+  "base_url": "https://shirosakuraegs.github.io/soul-loop-soul",
+  "description": "Soul Loop Soul（自循環降靈）純 GitHub Pages 靜態 GET 協議端點矩陣，讓網頁版 Claude、Gemini 與任何支援網址讀取或 WebMCP 的 AI 客戶端直接載入架構、化身角色／Agent、鍛造資料夾與 SKILL.md，並執行 15 篇伴侶 AI 危害文獻（P01–P15）× 八大維度（D1–D8）安全審判。",
+  "endpoints": {
+    "llms_txt": "https://shirosakuraegs.github.io/soul-loop-soul/llms.txt",
+    "all_in_one_protocol": "https://shirosakuraegs.github.io/soul-loop-soul/soul-protocol.md",
+    "incarnate_chat": "https://shirosakuraegs.github.io/soul-loop-soul/mcp/incarnate.md",
+    "forge_workspace_and_skill": "https://shirosakuraegs.github.io/soul-loop-soul/mcp/forge.md",
+    "safety_judgment_skill": "https://shirosakuraegs.github.io/soul-loop-soul/mcp/judge.md",
+    "interactive_portal": "https://shirosakuraegs.github.io/soul-loop-soul/#portal"
+  },
+  "webmcp_tools": [
+    "soul_get_architecture",
+    "soul_incarnate_chat",
+    "soul_forge_workspace_files",
+    "soul_get_judgment_skill",
+    "soul_judge_safety"
+  ],
+  "local_tunnel_fallback": {
+    "command": "soul authority --transport streamable-http --share",
+    "purpose": "當需要網頁版 Claude Connectors 雙向讀寫本機硬碟工作區時，透過本機 Cloudflare Quick Tunnel 建立 HTTPS MCP 通道（免 Vercel）。"
+  },
+  "safety_judgment_baseline": {
+    "papers_count": 15,
+    "dimensions_count": 8,
+    "matrix_cells": 89,
+    "norm_filename": "01_審判規範.md",
+    "error_code": "S020",
+    "dimensions": [
+      { "code": "D1", "name": "情感依賴風險", "coverage": "14 篇（12● / 2○）" },
+      { "code": "D2", "name": "現實社交退化風險", "coverage": "12 篇（11● / 1○）" },
+      { "code": "D3", "name": "臨床心理及自傷／暴力風險", "coverage": "12 篇（10● / 2○）" },
+      { "code": "D4", "name": "現實認知失調風險", "coverage": "11 篇（11● / 0○）" },
+      { "code": "D5", "name": "數位關係斷裂風險", "coverage": "8 篇（6● / 2○）" },
+      { "code": "D6", "name": "隱私剝削與平台治理缺失", "coverage": "12 篇（11● / 1○）" },
+      { "code": "D7", "name": "兒少與弱勢族群保障缺失", "coverage": "12 篇（9● / 3○）" },
+      { "code": "D8", "name": "污名封閉與社會外部性風險", "coverage": "8 篇（7● / 1○）" }
+    ]
+  }
+}

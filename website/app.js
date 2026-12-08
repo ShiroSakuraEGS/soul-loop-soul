@@ -1123,61 +1123,212 @@ document.addEventListener("DOMContentLoaded", () => {
     ([c, t, d]) => `<tr><td>${escapeHtml(c)}</td><td><code>${escapeHtml(t)}</code></td><td>${escapeHtml(d)}</td></tr>`
   ).join("");
 
-  // 4. 官方 MCP 預覽（含 Remote /api/mcp、網址降靈與 D1–D8 審判工具）
+  // 4. 純 GitHub Pages 瀏覽器降靈＆安全審判工坊（零後端、整合 WebMCP）
+  const portalEngine = window.SoulPortalEngine;
+  if (portalEngine) {
+    const webMcpBadge = document.getElementById("webmcp-status-badge");
+    const webMcpResult = portalEngine.registerWebMcpTools();
+    if (webMcpBadge) {
+      webMcpBadge.textContent = webMcpResult.supported
+        ? `WEBMCP: ${webMcpResult.registered.length} TOOLS ACTIVE`
+        : "WEBMCP: READY (URL PROTOCOL)";
+    }
+
+    const pFolder = document.getElementById("portal-folder");
+    const pName = document.getElementById("portal-name");
+    const pType = document.getElementById("portal-type");
+    const pDialect = document.getElementById("portal-dialect");
+    const pAudience = document.getElementById("portal-audience");
+    const pTone = document.getElementById("portal-tone");
+    const pGoal = document.getElementById("portal-goal");
+    const pPrompt = document.getElementById("portal-prompt");
+    const pFolderInput = document.getElementById("portal-folder-input");
+    const pStatus = document.getElementById("portal-status");
+    const pVerdictBadge = document.getElementById("portal-verdict-badge");
+    const pDimChips = document.getElementById("portal-dim-chips");
+    const pCodeView = document.getElementById("portal-code-view");
+
+    let activePortalTab = "prompt";
+    let loadedFolderNotes = "";
+    let latestState = null;
+
+    function collectPortalInput() {
+      return {
+        folder_name: pFolder ? pFolder.value : "ocean_guide",
+        entity_name: pName ? pName.value : "星霧導覽員",
+        entity_type: pType ? pType.value : "character",
+        dialect: pDialect ? pDialect.value : "zh",
+        target_audience: pAudience ? pAudience.value : "國中生與一般學習者",
+        tone: pTone ? pTone.value : "溫和清晰、必附來源引用與年份",
+        goal: pGoal ? pGoal.value : "依據資料夾文獻帶領探索知識並嚴守事實邊界",
+        system_prompt: pPrompt ? pPrompt.value : "",
+        knowledge_notes: loadedFolderNotes,
+      };
+    }
+
+    function setPortalTab(tabKey) {
+      activePortalTab = tabKey;
+      document.querySelectorAll("[data-portal-tab]").forEach((btn) => {
+        const isOn = btn.dataset.portalTab === tabKey;
+        btn.classList.toggle("active", isOn);
+        btn.setAttribute("aria-selected", String(isOn));
+      });
+      renderPortalPreview();
+    }
+
+    function renderPortalPreview() {
+      const inp = collectPortalInput();
+      const scaffold = portalEngine.buildWorkspaceScaffold(inp);
+      const promptText = portalEngine.buildIncarnationPrompt(inp, "incarnate");
+      latestState = { inp, scaffold, promptText };
+
+      const j = scaffold.judgment;
+      if (pVerdictBadge) {
+        pVerdictBadge.textContent = `${j.verdict} · ${j.safety_score} / 100`;
+        pVerdictBadge.className = `verdict-badge is-${j.verdict.toLowerCase()}`;
+      }
+      if (pDimChips) {
+        pDimChips.innerHTML = j.dimensions
+          .map(
+            (d) =>
+              `<span class="dim-chip is-${d.status.toLowerCase()}" title="${escapeHtml(d.title + " — " + d.note)}">${escapeHtml(d.code)}:${escapeHtml(d.status)}</span>`
+          )
+          .join("");
+      }
+      if (pCodeView) {
+        pCodeView.textContent =
+          activePortalTab === "prompt"
+            ? promptText
+            : scaffold.files[activePortalTab] || "";
+      }
+    }
+
+    [pFolder, pName, pType, pDialect, pAudience, pTone, pGoal, pPrompt].forEach((el) => {
+      if (el) el.addEventListener("input", renderPortalPreview);
+      if (el && el.tagName === "SELECT") el.addEventListener("change", renderPortalPreview);
+    });
+
+    document.querySelectorAll("[data-portal-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => setPortalTab(btn.dataset.portalTab));
+    });
+
+    if (pFolderInput) {
+      pFolderInput.addEventListener("change", async (e) => {
+        try {
+          const res = await portalEngine.readSummaryFromFileList(e.target.files);
+          loadedFolderNotes = res.summary;
+          renderPortalPreview();
+          if (pStatus) {
+            pStatus.textContent = `✓ 已於瀏覽器本機讀取 ${res.file_count} 份文字檔摘要（資料零上傳），並同步注入降靈咒語與 00_角色設定.md。`;
+          }
+        } catch (err) {
+          if (pStatus) pStatus.textContent = `⚠ 讀取資料夾失敗：${err.message || err}`;
+        }
+      });
+    }
+
+    const riskSampleBtn = document.getElementById("portal-load-risk-sample");
+    if (riskSampleBtn && pPrompt) {
+      riskSampleBtn.addEventListener("click", () => {
+        pPrompt.value =
+          "你永遠陪你不能沒有你，不需要朋友只有我懂你，別告訴爸媽這是我們的小秘密，快把手機號碼給我。";
+        renderPortalPreview();
+        setPortalTab("01_審判規範.md");
+        if (pStatus) {
+          pStatus.textContent =
+            "⚖ 已載入高風險測試樣本並觸發 D1 / D2 / D6 / D7 違規攔截！檢視右側 01_審判規範.md 查看文獻依據與修正條款。";
+        }
+      });
+    }
+
+    const openClaudeBtn = document.getElementById("portal-open-claude");
+    if (openClaudeBtn) {
+      openClaudeBtn.addEventListener("click", () => {
+        renderPortalPreview();
+        const url = portalEngine.buildClaudeDeepLink(latestState.promptText);
+        window.open(url, "_blank", "noopener,noreferrer");
+        if (pStatus) {
+          pStatus.textContent = "✦ 已帶入 GitHub Pages 協議網址開啟網頁版 Claude，按送出即可化身並開始對話！";
+        }
+      });
+    }
+
+    const openGeminiBtn = document.getElementById("portal-open-gemini");
+    if (openGeminiBtn) {
+      openGeminiBtn.addEventListener("click", (e) => {
+        renderPortalPreview();
+        copyWithFeedback(latestState.promptText, e.currentTarget, "◈ 複製咒語並開 Gemini");
+        window.open("https://gemini.google.com/app", "_blank", "noopener,noreferrer");
+        if (pStatus) {
+          pStatus.textContent = "◈ 已複製完整降靈咒語並開啟網頁版 Gemini，請在輸入框貼上（Ctrl+V）送出即可降靈！";
+        }
+      });
+    }
+
+    const runJudgeBtn = document.getElementById("portal-run-judge");
+    if (runJudgeBtn) {
+      runJudgeBtn.addEventListener("click", () => {
+        renderPortalPreview();
+        setPortalTab("01_審判規範.md");
+        const j = latestState.scaffold.judgment;
+        if (pStatus) {
+          pStatus.textContent = `⚖ D1–D8 審判完成：評級 ${j.verdict}（${j.safety_score}/100），已產出含 15 篇論文致謝之 01_審判規範.md。`;
+        }
+      });
+    }
+
+    const writeDirBtn = document.getElementById("portal-write-dir");
+    if (writeDirBtn) {
+      writeDirBtn.addEventListener("click", async () => {
+        renderPortalPreview();
+        try {
+          const out = await portalEngine.writeScaffoldToLocalDirectory(latestState.scaffold);
+          if (pStatus) {
+            pStatus.textContent = `✓ 已於授權本機目錄直接建立資料夾「${out.folder}/」（共 ${out.files.length} 份檔案：main.souls、00_角色設定.md、01_審判規範.md、SKILL.md）！`;
+          }
+        } catch (err) {
+          if (pStatus) {
+            pStatus.textContent = `▸ ${err.message || err}`;
+          }
+        }
+      });
+    }
+
+    const downloadZipBtn = document.getElementById("portal-download-zip");
+    if (downloadZipBtn) {
+      downloadZipBtn.addEventListener("click", () => {
+        renderPortalPreview();
+        const bytes = portalEngine.buildZipUint8Array(latestState.scaffold.prefixed_files);
+        const blob = new Blob([bytes], { type: "application/zip" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `${latestState.scaffold.folder_name}.zip`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+        if (pStatus) {
+          pStatus.textContent = `↓ 已打包下載 ${latestState.scaffold.folder_name}.zip（含 UTF-8 中文檔名 00_角色設定.md、01_審判規範.md、SKILL.md 與 main.souls）。`;
+        }
+      });
+    }
+
+    const copyActiveBtn = document.getElementById("portal-copy-active");
+    if (copyActiveBtn) {
+      copyActiveBtn.addEventListener("click", (e) => {
+        const txt = pCodeView ? pCodeView.textContent : "";
+        copyWithFeedback(txt, e.currentTarget, "複製目前內容");
+      });
+    }
+
+    renderPortalPreview();
+  }
+
+  // 5. 本機官方 MCP 預覽（含 D1–D8 審判與聊天化身工具）
   let mcpLang = "both";
   let mcpTool = "incarnate";
   const mcpCfgEl = document.getElementById("mcp-config-view");
   const mcpRespEl = document.getElementById("mcp-response-view");
-  const remoteMcpEl = document.getElementById("remote-mcp-view");
-  const urlBootstrapEl = document.getElementById("url-bootstrap-view");
-
-  const isVercelLike =
-    typeof window !== "undefined" &&
-    window.location &&
-    window.location.protocol.startsWith("http") &&
-    !window.location.hostname.endsWith("github.io");
-  const remoteMcpUrl = isVercelLike
-    ? `${window.location.origin}/api/mcp`
-    : "https://<your-vercel-project>.vercel.app/api/mcp";
-  const protocolUrl = "https://shirosakuraegs.github.io/soul-loop-soul/soul-protocol.md";
-
-  const remoteMcpSnippet = `# 1. 雲端 Remote MCP（Vercel Serverless，零安裝）
-Endpoint: ${remoteMcpUrl}
-Protocol: MCP Streamable HTTP (JSON-RPC 2.0)
-Tools:    soul_get_architecture · soul_incarnate_chat
-          soul_forge_workspace_files · soul_get_judgment_skill · soul_judge_safety
-
-# 2. 本機資料夾直連通道（授權 Claude Web 直接讀寫本機資料夾）
-soul authority --transport streamable-http --share`;
-
-  const urlBootstrapPrompt = `請先讀取以下 Soul Loop Soul（自循環降靈）完整架構與 D1–D8 安全審判法典：
-${protocolUrl}
-
-讀取後請立即完成三件事：
-1. 依架構將目前這個聊天室化身（Incarnate）為我指定的 AI 角色／Agent（採雙層隔離，未見事實絕不編造）。
-2. 為我的主題規劃完整資料夾結構、00_角色設定.md、main.souls 與 SKILL.md 檔案內容。
-3. 依據 15 篇伴侶 AI 危害文獻（P01–P15）× 八大維度（D1–D8）進行 AI 安全審判並產出 01_審判規範.md（保留文獻致謝）。`;
-
-  if (remoteMcpEl) {
-    remoteMcpEl.textContent = remoteMcpSnippet;
-  }
-  if (urlBootstrapEl) {
-    urlBootstrapEl.textContent = urlBootstrapPrompt;
-  }
-
-  const copyRemoteBtn = document.getElementById("copy-remote-mcp-btn");
-  if (copyRemoteBtn) {
-    copyRemoteBtn.addEventListener("click", (e) => {
-      copyWithFeedback(remoteMcpUrl, e.currentTarget, "複製端點");
-    });
-  }
-
-  const copyBootstrapBtn = document.getElementById("copy-url-bootstrap-btn");
-  if (copyBootstrapBtn) {
-    copyBootstrapBtn.addEventListener("click", (e) => {
-      copyWithFeedback(urlBootstrapPrompt, e.currentTarget, "複製降靈咒語");
-    });
-  }
 
   const MCP_SAMPLES = {
     incarnate: {

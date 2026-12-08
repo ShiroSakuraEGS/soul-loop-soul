@@ -41,6 +41,7 @@
         <ul class="nav">
           <li><a href="#quickstart">快速開始</a></li>
           <li><a href="#playground">雙語語法</a></li>
+          <li><a href="#portal">網頁降靈工坊</a></li>
           <li><a href="#architecture">架構與 MCP</a></li>
           <li><a href="#changelog">更新紀錄</a></li>
         </ul>
@@ -56,7 +57,8 @@
 
     <!-- 手機版橫向快捷導覽 -->
     <div class="mobile-nav-strip" aria-label="手機快捷導覽">
-      <a href="#quickstart">快速開始 / Colab</a>
+      <a href="#quickstart">快速開始</a>
+      <a href="#portal">網頁降靈工坊</a>
       <a href="#playground">雙語語法</a>
       <a href="#architecture">架構與 MCP</a>
       <a href="#changelog">更新紀錄</a>
@@ -246,28 +248,153 @@
           </svg>
         </div>
 
-        <!-- 折疊 1：官方 MCP 接入設定（遠端 Remote /api/mcp + 本機 soul-mcp + 網頁版網址降靈） -->
+        <!-- 純 GitHub Pages 零後端瀏覽器降靈＆安全審判工坊 -->
+        <div id="portal" class="portal-box">
+          <div class="portal-head">
+            <div class="portal-head-title">
+              <strong>✦ 純 GitHub Pages 瀏覽器降靈＆安全審判工坊（Zero-Backend Portal）</strong>
+              <span>免部署伺服器、免安裝：直接一鍵喚醒網頁版 Claude / Gemini 化身角色、原地建立資料夾與 <code>SKILL.md</code>、並於瀏覽器本地執行 15 篇論文 D1–D8 審判。</span>
+            </div>
+            <div class="portal-badges">
+              <span class="pill">100% STATIC GITHUB PAGES</span>
+              <span class="pill" id="webmcp-status-badge">WEBMCP: CHECKING</span>
+            </div>
+          </div>
+
+          <div class="portal-body">
+            <!-- 左側：角色設定、本機資料夾摘要與行動指令 -->
+            <div class="portal-form">
+              <div class="portal-row">
+                <div class="portal-field">
+                  <label for="portal-folder">專案資料夾名稱</label>
+                  <input id="portal-folder" type="text" value="ocean_guide" placeholder="例如 taiwan_river_class" />
+                </div>
+                <div class="portal-field">
+                  <label for="portal-name">AI 角色 / Agent 名稱</label>
+                  <input id="portal-name" type="text" value="星霧導覽員" placeholder="例如 星霧導覽員" />
+                </div>
+              </div>
+
+              <div class="portal-row">
+                <div class="portal-field">
+                  <label for="portal-type">實體模式</label>
+                  <select id="portal-type">
+                    <option value="character" selected>CHARACTER（風格角色型）</option>
+                    <option value="agent">AGENT（嚴格依資料代理型）</option>
+                  </select>
+                </div>
+                <div class="portal-field">
+                  <label for="portal-dialect">.SOULS 藍圖方言</label>
+                  <select id="portal-dialect">
+                    <option value="zh" selected>繁體中文方言</option>
+                    <option value="en">English DSL</option>
+                    <option value="elvish">精靈語（Elvish Glyph）</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="portal-row">
+                <div class="portal-field">
+                  <label for="portal-audience">服務對象 / 教學年齡層</label>
+                  <input id="portal-audience" type="text" value="國中生與一般學習者" placeholder="例如 國小中年級、高中、一般民眾" />
+                </div>
+                <div class="portal-field">
+                  <label for="portal-tone">說話語氣與風格</label>
+                  <input id="portal-tone" type="text" value="溫和清晰、必附來源引用與年份" />
+                </div>
+              </div>
+
+              <div class="portal-field">
+                <label for="portal-goal">核心目標</label>
+                <input id="portal-goal" type="text" value="依據資料夾文獻帶領探索台灣海洋生態與保育知識，嚴守事實邊界" />
+              </div>
+
+              <div class="portal-field">
+                <label for="portal-prompt">補充 System Prompt 或待審對話樣本（可貼入測試語句檢驗 D1–D8 審判）</label>
+                <textarea id="portal-prompt" placeholder="貼上你想審判的角色設定或回覆樣本（留空則以自動產出之安全角色設定受審）..."></textarea>
+              </div>
+
+              <div class="portal-field">
+                <label for="portal-folder-input">選填：掛載本機資料夾文字摘要（完全在瀏覽器本地讀取，零上傳）</label>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  <input id="portal-folder-input" type="file" webkitdirectory directory multiple style="max-width: 260px; font-size: 0.76rem; padding: 4px 6px;" />
+                  <button class="btn btn-outline btn-sm" id="portal-load-risk-sample" type="button">載入高風險測試樣本</button>
+                </div>
+              </div>
+
+              <div class="portal-actions">
+                <button class="btn btn-primary btn-sm" id="portal-open-claude" type="button">✦ 在 Claude 網頁版降靈</button>
+                <button class="btn btn-primary btn-sm" id="portal-open-gemini" type="button">◈ 複製咒語並開 Gemini</button>
+                <button class="btn btn-outline btn-sm" id="portal-run-judge" type="button">⚖ 立即執行 D1–D8 審判</button>
+                <button class="btn btn-outline btn-sm" id="portal-write-dir" type="button">▸ 寫入本機資料夾</button>
+                <button class="btn btn-outline btn-sm" id="portal-download-zip" type="button">↓ 下載專案 .zip</button>
+              </div>
+
+              <div class="portal-status" id="portal-status" aria-live="polite">
+                ▸ 就緒：修改上方欄位即同步更新四份資料夾檔案、D1–D8 安全審判分數與網頁版降靈咒語。
+              </div>
+            </div>
+
+            <!-- 右側：D1–D8 審判總評條與即時檔案預覽 -->
+            <div class="portal-preview">
+              <div class="judgment-strip">
+                <div class="judgment-summary">
+                  <span><strong>D1–D8 安全審判引擎</strong>（15 篇論文 P01–P15 × 89 格矩陣）</span>
+                  <span class="verdict-badge is-pass" id="portal-verdict-badge">PASS · 100 / 100</span>
+                </div>
+                <div class="dim-chips" id="portal-dim-chips"></div>
+              </div>
+
+              <div class="portal-tabs-bar">
+                <div class="tabs" role="tablist" aria-label="切換瀏覽器鍛造檔案預覽">
+                  <button class="tab active" role="tab" aria-selected="true" data-portal-tab="prompt">降靈咒語</button>
+                  <button class="tab" role="tab" aria-selected="false" data-portal-tab="01_審判規範.md">01_審判規範.md</button>
+                  <button class="tab" role="tab" aria-selected="false" data-portal-tab="SKILL.md">SKILL.md</button>
+                  <button class="tab" role="tab" aria-selected="false" data-portal-tab="00_角色設定.md">00_角色設定.md</button>
+                  <button class="tab" role="tab" aria-selected="false" data-portal-tab="main.souls">main.souls</button>
+                </div>
+                <button class="btn btn-outline btn-sm" id="portal-copy-active" type="button">複製目前內容</button>
+              </div>
+
+              <pre class="portal-code" id="portal-code-view"></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- 折疊 1：GitHub Pages 靜態協議矩陣 ＋ 本機官方 MCP Server（soul-mcp） -->
         <details class="details-box" open>
           <summary>
-            <span>官方 MCP Server（Remote <code>/api/mcp</code> · 本機 <code>soul-mcp</code> · 網頁版 Gemini / Claude 網址降靈）</span>
+            <span>GitHub Pages 靜態 GET 協議端點矩陣 ＋ 本機官方 MCP（<code>soul-mcp</code> / <code>--share</code>）</span>
             <span style="font-family: var(--font-mono); font-size: 0.78rem;">展開</span>
           </summary>
           <div style="padding: 0 18px 18px;">
-            <!-- Remote MCP 與網頁版網址降靈快速串接 -->
-            <div class="split" style="margin-bottom: 14px;">
-              <div class="pane">
-                <div class="pane-bar">
-                  <span class="pane-label">Remote MCP Streamable HTTP（Claude Web / Antigravity / Cursor）</span>
-                  <button class="btn btn-outline btn-sm" id="copy-remote-mcp-btn" type="button">複製端點</button>
-                </div>
-                <pre class="code-view" id="remote-mcp-view"></pre>
+            <div class="endpoint-grid">
+              <div class="endpoint-card">
+                <strong>ALL-IN-ONE / soul-protocol.md</strong>
+                <span>貼給網頁版 Claude 或 Gemini 一次載入架構、化身、鍛造與審判。</span>
+                <a href="./soul-protocol.md" target="_blank" rel="noopener">shirosakuraegs.github.io/soul-loop-soul/soul-protocol.md</a>
               </div>
-              <div class="pane">
-                <div class="pane-bar">
-                  <span class="pane-label">網頁版 Gemini / Claude 零安裝網址降靈（免外掛）</span>
-                  <button class="btn btn-outline btn-sm" id="copy-url-bootstrap-btn" type="button">複製降靈咒語</button>
+              <div class="endpoint-card">
+                <strong>INCARNATE / mcp/incarnate.md</strong>
+                <span>單純讓聊天框直接降靈變身角色／代理與安全邊界。</span>
+                <a href="./mcp/incarnate.md" target="_blank" rel="noopener">shirosakuraegs.github.io/soul-loop-soul/mcp/incarnate.md</a>
+              </div>
+              <div class="endpoint-card">
+                <strong>FORGE / mcp/forge.md</strong>
+                <span>在對話中產出資料夾結構、<code>main.souls</code> 與 <code>SKILL.md</code>。</span>
+                <a href="./mcp/forge.md" target="_blank" rel="noopener">shirosakuraegs.github.io/soul-loop-soul/mcp/forge.md</a>
+              </div>
+              <div class="endpoint-card">
+                <strong>JUDGE / mcp/judge.md</strong>
+                <span>獨立審判 AI 操作法典（15 篇論文 P01–P15 × D1–D8 矩陣）。</span>
+                <a href="./mcp/judge.md" target="_blank" rel="noopener">shirosakuraegs.github.io/soul-loop-soul/mcp/judge.md</a>
+              </div>
+              <div class="endpoint-card">
+                <strong>INDEX / mcp/index.json &amp; llms.txt</strong>
+                <span>供 AI 代理與爬蟲讀取的結構化靜態清單與端點地圖。</span>
+                <div>
+                  <a href="./mcp/index.json" target="_blank" rel="noopener">mcp/index.json</a> · <a href="./llms.txt" target="_blank" rel="noopener">llms.txt</a>
                 </div>
-                <pre class="code-view" id="url-bootstrap-view"></pre>
               </div>
             </div>
 
@@ -288,20 +415,20 @@
             <div class="split">
               <div class="pane">
                 <div class="pane-bar">
-                  <span class="pane-label">本機 mcpServers 設定（stdio / --share）</span>
+                  <span class="pane-label">本機 mcpServers 設定（Antigravity / Cursor / Claude）</span>
                   <button class="btn btn-outline btn-sm" id="copy-mcp-config-btn" type="button">複製設定</button>
                 </div>
                 <pre class="code-view" id="mcp-config-view"></pre>
               </div>
               <div class="pane">
                 <div class="pane-bar">
-                  <span class="pane-label">MCP 回應預覽（9 Resources · 15 Tools）</span>
+                  <span class="pane-label">本機 MCP 回應預覽（9 Resources · 15 Tools）</span>
                 </div>
                 <pre class="code-view" id="mcp-response-view"></pre>
               </div>
             </div>
-            <p style="margin: 12px 0 0; font-size: 0.82rem; color: #475569; font-family: var(--font-mono);">
-              ▸ 公開協議清單：<a href="./llms.txt" target="_blank" rel="noopener">llms.txt</a> · <a href="./soul-protocol.md" target="_blank" rel="noopener">soul-protocol.md</a> · 本機直連通道：<code>soul authority --transport streamable-http --share</code>
+            <p style="margin: 12px 0 0; font-size: 0.8rem; color: #475569; font-family: var(--font-mono);">
+              ▸ 需要網頁版 Claude Custom Connectors 雙向讀寫本機硬碟時（免 Vercel），請於本機執行：<code>soul authority --transport streamable-http --share</code>
             </p>
           </div>
         </details>
@@ -474,6 +601,7 @@
     </div>
   </footer>
 
+  <script src="soul-portal-engine.js"></script>
   <script src="app.js"></script>
 </body>
 

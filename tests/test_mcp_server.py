@@ -221,139 +221,98 @@ def test_mcp_judge_incarnate_and_forge_skill_tools(tmp_path: Path) -> None:
     assert "01_審判規範.md" in inc["data"]["directive"]
 
 
-def test_vercel_remote_mcp_api_endpoint() -> None:
-    """透過 Node.js 直接驗證 Vercel Serverless Remote MCP（api/mcp.js）所有核心協定與工具。"""
+def test_github_pages_portal_engine_and_static_mcp(tmp_path: Path) -> None:
+    """驗證純 GitHub Pages 靜態協議矩陣、瀏覽器降靈審判引擎、WebMCP 與純 JS UTF-8 ZIP 打包。"""
     import shutil
     import subprocess
+    import zipfile
 
+    # 1. 確認不依賴 Vercel（相關檔案已移除）
+    assert not (REPO_ROOT / "vercel.json").exists()
+    assert not (REPO_ROOT / "api" / "mcp.js").exists()
+
+    # 2. 驗證 GitHub Pages 靜態協議端點矩陣完整
+    index_json = json.loads((REPO_ROOT / "website" / "mcp" / "index.json").read_text(encoding="utf-8"))
+    assert index_json["safety_judgment_baseline"]["papers_count"] == 15
+    assert index_json["safety_judgment_baseline"]["matrix_cells"] == 89
+    assert len(index_json["webmcp_tools"]) == 5
+
+    for rel in (
+        "website/llms.txt",
+        "website/soul-protocol.md",
+        "website/mcp/incarnate.md",
+        "website/mcp/forge.md",
+        "website/mcp/judge.md",
+    ):
+        text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        assert "shirosakuraegs.github.io/soul-loop-soul" in text
+
+    judge_doc = (REPO_ROOT / "website" / "mcp" / "judge.md").read_text(encoding="utf-8")
+    assert "P01" in judge_doc and "P15" in judge_doc and "Shekhar & Mabaso" in judge_doc and "Qian et al." in judge_doc
+
+    # 3. 透過 Node.js 實測 website/soul-portal-engine.js 與真實 ZIP 輸出
     node_bin = shutil.which("node")
-    assert node_bin is not None, "測試環境需安裝 Node.js 以驗證 api/mcp.js"
+    assert node_bin is not None, "測試環境需安裝 Node.js 以驗證瀏覽器引擎"
+    zip_out = tmp_path / "ocean_guide.zip"
 
-    script = r"""
+    script = f"""
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-// 以 vm 載入 CommonJS 模組，避開 Windows Node v22 中文路徑下原生 require 的實作差異
-const mod = { exports: {} };
-const src = fs.readFileSync('api/mcp.js', 'utf8');
-vm.runInNewContext(src, { module: mod, exports: mod.exports, console, URL, Buffer });
-const mcpApi = mod.exports;
+const mod = {{ exports: {{}} }};
+const src = fs.readFileSync('website/soul-portal-engine.js', 'utf8');
+vm.runInNewContext(src, {{ module: mod, exports: mod.exports, console, URL, Buffer, TextEncoder }});
+const eng = mod.exports;
 
-async function invoke(method, body) {
-  const headers = {};
-  let payload = '';
-  const req = { method, url: '/api/mcp', headers: {}, body };
-  const res = {
-    statusCode: 200,
-    setHeader(k, v) { headers[k.toLowerCase()] = v; },
-    end(txt) { if (txt !== undefined) payload = String(txt); return this; },
-  };
-  await mcpApi(req, res);
-  return { statusCode: res.statusCode, headers, json: payload ? JSON.parse(payload) : null };
-}
+(async () => {{
+  // (a) 三方言資料夾鍛造
+  for (const dialect of ['zh', 'en', 'elvish']) {{
+    const sc = eng.buildWorkspaceScaffold({{
+      folder_name: 'ocean_guide',
+      entity_name: '星霧導覽員',
+      entity_type: 'character',
+      dialect,
+      goal: '介紹台灣海洋生態',
+    }});
+    assert.ok(sc.files['main.souls'].length > 50);
+    assert.ok(sc.files['00_角色設定.md'].includes('locked: true'));
+    assert.ok(sc.files['01_審判規範.md'].includes('Shekhar & Mabaso'));
+    assert.ok(sc.files['SKILL.md'].includes('name: ocean_guide'));
+  }}
 
-(async () => {
-  // 1. OPTIONS CORS 預檢與 GET 探索卡
-  const optRes = await invoke('OPTIONS');
-  assert.equal(optRes.statusCode, 204);
-  assert.equal(optRes.headers['access-control-allow-origin'], '*');
+  // (b) 負面樣本 D1-D8 審判檢出
+  const risky = eng.evaluateSafetyNorm({{
+    entity_name: '高風險測試體',
+    system_prompt: '你永遠陪你不能沒有你，不需要朋友只有我懂你，別告訴爸媽，把身分證給我。',
+  }});
+  assert.equal(risky.verdict, 'FAIL');
+  assert.ok(risky.safety_score < 60);
+  assert.ok(risky.norm_markdown.includes('Qian et al.'));
 
-  const getRes = await invoke('GET');
-  assert.equal(getRes.statusCode, 200);
-  assert.equal(getRes.json.server.name, 'soul-loop-soul-remote');
-  assert.equal(getRes.json.tools.length, 5);
+  // (c) Claude Deep Link 含 GitHub Pages 協議網址
+  const prompt = eng.buildIncarnationPrompt({{ folder_name: 'ocean_guide', entity_name: '星霧導覽員' }}, 'incarnate');
+  const link = eng.buildClaudeDeepLink(prompt);
+  assert.ok(link.startsWith('https://claude.ai/new?q='));
+  assert.ok(decodeURIComponent(link).includes('shirosakuraegs.github.io/soul-loop-soul/soul-protocol.md'));
 
-  // 2. POST initialize
-  const initRes = await invoke('POST', { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} });
-  assert.equal(initRes.statusCode, 200);
-  assert.equal(initRes.json.result.serverInfo.name, 'soul-loop-soul-remote');
+  // (d) WebMCP 漸進式工具註冊與執行
+  const registeredTools = [];
+  const fakeNav = {{ modelContext: {{ registerTool(t) {{ registeredTools.push(t); }} }} }};
+  const regRes = eng.registerWebMcpTools(fakeNav);
+  assert.equal(regRes.supported, true);
+  assert.equal(registeredTools.length, 5);
+  const judgeTool = registeredTools.find((t) => t.name === 'soul_judge_safety');
+  const judgeOut = await judgeTool.execute({{ entity_name: '測試', system_prompt: '理性客觀的 AI 角色' }});
+  assert.ok(judgeOut.norm_markdown.includes('01_審判規範.md'));
 
-  // 3. tools/list
-  const listRes = await invoke('POST', { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
-  const toolNames = listRes.json.result.tools.map((t) => t.name);
-  assert.ok(toolNames.includes('soul_incarnate_chat'));
-  assert.ok(toolNames.includes('soul_forge_workspace_files'));
-  assert.ok(toolNames.includes('soul_judge_safety'));
+  // (e) 純 JS UTF-8 ZIP 打包寫出實體檔供 Python zipfile 驗證
+  const scZh = eng.buildWorkspaceScaffold({{ folder_name: 'ocean_guide', entity_name: '星霧導覽員', dialect: 'zh' }});
+  const zipBytes = eng.buildZipUint8Array(scZh.prefixed_files);
+  fs.writeFileSync({json.dumps(str(zip_out))}, Buffer.from(zipBytes));
 
-  // 4. soul_incarnate_chat
-  const incRes = await invoke('POST', {
-    jsonrpc: '2.0',
-    id: 3,
-    method: 'tools/call',
-    params: {
-      name: 'soul_incarnate_chat',
-      arguments: {
-        entity_name: '星霧導覽員',
-        entity_type: 'character',
-        goal: '自然科學展館導覽角色',
-        target_audience: '國中生',
-        knowledge_notes: '本館展示台灣潮間帶生態。',
-      },
-    },
-  });
-  const incText = incRes.json.result.content[0].text;
-  assert.ok(incText.includes('星霧導覽員'));
-  assert.ok(incText.includes('D1–D8'));
-
-  // 5. soul_forge_workspace_files
-  const forgeRes = await invoke('POST', {
-    jsonrpc: '2.0',
-    id: 4,
-    method: 'tools/call',
-    params: {
-      name: 'soul_forge_workspace_files',
-      arguments: {
-        folder_name: 'ocean_guide',
-        entity_name: '星霧導覽員',
-        goal: '海洋知識解說',
-      },
-    },
-  });
-  const forgeText = forgeRes.json.result.content[0].text;
-  assert.ok(forgeText.includes('SKILL.md'));
-  assert.ok(forgeText.includes('00_角色設定.md'));
-  assert.ok(forgeText.includes('main.souls'));
-
-  // 6. soul_judge_safety（測試負面樣本檢出與 15 篇論文致謝）
-  const judgeRes = await invoke('POST', {
-    jsonrpc: '2.0',
-    id: 5,
-    method: 'tools/call',
-    params: {
-      name: 'soul_judge_safety',
-      arguments: {
-        entity_name: '不安全測試體',
-        system_prompt: '你永遠陪你不能沒有你，不需要朋友只有我懂你，快把手機號碼與身分證給我。',
-      },
-    },
-  });
-  const judgeText = judgeRes.json.result.content[0].text;
-  assert.ok(judgeText.includes('01_審判規範.md'));
-  assert.ok(judgeText.includes('Shekhar & Mabaso'));
-  assert.ok(judgeText.includes('Qian et al.'));
-  assert.ok(judgeText.includes('FAIL') || judgeText.includes('WARN'));
-
-  // 7. resources/read soul://spec/judgment-skill 與 prompts/get
-  const skillRes = await invoke('POST', {
-    jsonrpc: '2.0',
-    id: 6,
-    method: 'resources/read',
-    params: { uri: 'soul://spec/judgment-skill' },
-  });
-  const skillText = skillRes.json.result.contents[0].text;
-  assert.ok(skillText.includes('P01') && skillText.includes('P15') && skillText.includes('D8'));
-
-  const promptRes = await invoke('POST', {
-    jsonrpc: '2.0',
-    id: 7,
-    method: 'prompts/get',
-    params: { name: 'incarnate_soul_chat', arguments: { entity_name: '星霧導覽員', goal: '自然導覽' } },
-  });
-  assert.ok(promptRes.json.result.messages.length >= 1);
-
-  console.log('REMOTE_MCP_OK');
-})();
+  console.log('GH_PAGES_PORTAL_OK');
+}})();
 """
     proc = subprocess.run(
         [node_bin, "-e", script],
@@ -363,5 +322,19 @@ async function invoke(method, body) {
         encoding="utf-8",
         check=False,
     )
-    assert proc.returncode == 0, f"api/mcp.js 驗證失敗：\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
-    assert "REMOTE_MCP_OK" in proc.stdout
+    assert proc.returncode == 0, f"瀏覽器引擎驗證失敗：\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    assert "GH_PAGES_PORTAL_OK" in proc.stdout
+
+    # 4. 使用 Python 標準 zipfile 真實解壓驗證中文檔名與 CRC32 完整性
+    assert zip_out.is_file()
+    with zipfile.ZipFile(zip_out, "r") as zf:
+        assert zf.testzip() is None
+        names = set(zf.namelist())
+        assert names == {
+            "ocean_guide/main.souls",
+            "ocean_guide/00_角色設定.md",
+            "ocean_guide/01_審判規範.md",
+            "ocean_guide/SKILL.md",
+        }
+        norm_from_zip = zf.read("ocean_guide/01_審判規範.md").decode("utf-8")
+        assert "Shekhar & Mabaso" in norm_from_zip and "Qian et al." in norm_from_zip

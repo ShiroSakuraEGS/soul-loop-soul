@@ -1,18 +1,23 @@
-# Soul Loop Soul（自循環降靈）v0.3.5
+# Soul Loop Soul（自循環降靈）— llms.txt
 
-> 讓創造力擁有靈魂，讓智能擁有可能。 / Giving Creativity a Soul. Giving Intelligence Possibilities.
+> 專案首頁：https://shirosakuraegs.github.io/soul-loop-soul/
+> GitHub 儲存庫：https://github.com/ShiroSakuraEGS/soul-loop-soul
+> PyPI 套件：https://pypi.org/project/soul-loop-soul/
+> 託管方式：100% GitHub Pages 靜態協議端點 + 瀏覽器前端降靈工坊（零後端、免 Vercel）
 
-## Remote MCP Endpoint (Streamable HTTP / JSON-RPC 2.0)
-- Vercel Remote MCP: `/api/mcp`（部署至 Vercel 後即為 `https://<your-vercel-app>.vercel.app/api/mcp`）
-- Local Tunnel Remote MCP: `soul authority --transport streamable-http --share`
+## 簡介
+Soul Loop Soul（`.SOULS` DSL v0.3.5）是一套讓任何人只要準備一個資料夾，就能鍛造並分享可移植 AI 角色（CHARACTER）或 AI 代理（AGENT）的開源語言與框架。內建繁體中文／English／精靈語（Elvish Glyph）三方言等價編譯、AES-256-GCM 秘鑰封印庫、教育特化角色重塑、Cloudflare 臨時分享結界（`--share`），以及依據 15 篇伴侶 AI 危害文獻（P01–P15）× 八大維度（D1–D8，89 格實證矩陣）設計的 AI 安全審判引擎。
 
-## LLM Bootstrap Protocol (For Web Claude / Web Gemini)
-- Full Bootstrap Protocol & D1–D8 Safety Judgment SKILL: `https://shirosakuraegs.github.io/soul-loop-soul/soul-protocol.md`
-- Source Repository: `https://github.com/ShiroSakuraEGS/soul-loop-soul`
-- PyPI Package: `https://pypi.org/project/soul-loop-soul/`
-- Safety Judgment SKILL.md (15 Papers P01–P15 × 8 Harm Dimensions D1–D8): `https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SOUL_JUDGMENT_SKILL.md`
+## GitHub Pages 靜態 GET 協議端點（供網頁版 Claude / Gemini / ChatGPT 直接讀取）
+- 完整一鍵降靈與審判合集協議：https://shirosakuraegs.github.io/soul-loop-soul/soul-protocol.md
+- 結構化協議索引（JSON）：https://shirosakuraegs.github.io/soul-loop-soul/mcp/index.json
+- 聊天框降靈化身法典：https://shirosakuraegs.github.io/soul-loop-soul/mcp/incarnate.md
+- 資料夾與 `SKILL.md` 鍛造法典：https://shirosakuraegs.github.io/soul-loop-soul/mcp/forge.md
+- AI 安全審判法典（15 篇論文 × D1–D8）：https://shirosakuraegs.github.io/soul-loop-soul/mcp/judge.md
+- 瀏覽器互動降靈＆審判工坊（含 WebMCP、本機資料夾寫入與 `.zip` 下載）：https://shirosakuraegs.github.io/soul-loop-soul/#portal
 
-## Capabilities Available via Remote MCP & Protocol
-1. Incarnate a web chat window directly into a Soul Loop Soul AI Character or AI Agent (`soul_incarnate_chat`).
-2. Scaffold project folders, `main.souls` (zh / en / elvish), `00_角色設定.md`, and `SKILL.md` (`soul_forge_workspace_files`).
-3. Judge AI Character / Agent interaction safety across 8 harm dimensions (D1–D8) grounded in 15 companion-AI harm studies (P01–P15, 89 matrix cells) and emit `01_審判規範.md` (`soul_judge_safety`).
+## 本機 MCP Server（需直接讀寫本機硬碟工作區時）
+- 安裝：`pip install -U "soul-loop-soul[all]"`
+- 本機 stdio：`soul authority --workspace ./`（`soul-mcp`）
+- 本機 HTTPS 遠端通道（供 Claude Web Connectors 授權直連本機資料夾，免 Vercel）：`soul authority --transport streamable-http --share`
+- 內建 15 Tools（含 `soul_incarnate`、`soul_forge_skill`、`soul_judge`）與 9 Resources（含 `soul://spec/judgment-skill`）。
