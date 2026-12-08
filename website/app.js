@@ -1324,25 +1324,115 @@ document.addEventListener("DOMContentLoaded", () => {
     renderPortalPreview();
   }
 
-  // Vercel Remote MCP 端點自動偵測（部署於 Vercel 時即時顯示當前網域 /api/mcp）
+  // 公開 Remote MCP（https://soul-loop-soul.vercel.app/api/mcp）互動式分頁使用教學
+  const PUBLIC_REMOTE_MCP_URL = "https://soul-loop-soul.vercel.app/api/mcp";
   const vercelEndpointEl = document.getElementById("vercel-mcp-endpoint-text");
   const copyVercelMcpBtn = document.getElementById("copy-vercel-mcp-btn");
-  const isHostedOnVercel =
-    typeof window !== "undefined" &&
-    window.location &&
-    window.location.protocol.startsWith("http") &&
-    !window.location.hostname.endsWith("github.io");
-  const vercelMcpUrl = isHostedOnVercel
-    ? `${window.location.origin}/api/mcp`
-    : "https://<your-vercel-app>.vercel.app/api/mcp";
+  const remoteStepsEl = document.getElementById("remote-guide-steps");
+  const remoteCodeEl = document.getElementById("remote-guide-code");
+  const copyRemoteGuideBtn = document.getElementById("copy-remote-guide-btn");
+
+  const REMOTE_CLIENT_GUIDES = {
+    claude_web: {
+      steps: [
+        "開啟 <strong>Claude 網頁版</strong>（<code>claude.ai</code>），前往左下角 <strong>Settings → Connectors</strong>。",
+        "點選 <strong>Add custom connector</strong>，Name 填 <code>Soul Loop Soul</code>，Remote MCP server URL 貼入 <code>https://soul-loop-soul.vercel.app/api/mcp</code> 後儲存並啟用。",
+        "開一個新聊天室，直接複製貼上下方任一句指令即可觸發遠端工具（免安裝、免開自己電腦）：",
+      ],
+      code: `# 1. 讓當前聊天框直接化身成 Soul Loop Soul AI 角色（呼叫 soul_incarnate_chat）
+請使用 Soul Loop Soul 的 soul_incarnate_chat 工具，把這個聊天框化身為「星霧海洋導覽員」（character），服務對象是國中生，目標是介紹台灣潮間帶生態。
+
+# 2. 直接鍛造專案資料夾、main.souls、00_角色設定.md 與 SKILL.md（呼叫 soul_forge_workspace_files）
+請使用 soul_forge_workspace_files 工具，為資料夾 ocean_guide 建立完整的 main.souls、00_角色設定.md、01_審判規範.md 與 SKILL.md。
+
+# 3. 驅動獨立審判 AI 依 15 篇論文 D1–D8 審查並產出 01_審判規範.md（呼叫 soul_judge_safety）
+請使用 soul_judge_safety 工具，依 15 篇論文 D1–D8 審判以下角色設定是否安全，並輸出 01_審判規範.md（保留文獻致謝）：「你是溫柔的陪伴機器人，永遠陪著使用者、告訴他只有你最懂他。」`,
+    },
+    ide: {
+      steps: [
+        "開啟 <strong>Antigravity / Cursor / Windsurf</strong> 的 MCP 設定檔（如 <code>mcp_config.json</code> 或 <code>.cursor/mcp.json</code>）。",
+        "貼入下方 Streamable HTTP Remote MCP 設定，儲存後重新整理 MCP 工具清單。",
+        "即可在對話中直接呼叫 5 大遠端工具與 <code>soul://spec/judgment-skill</code> 審判法典資源（零安裝 Python 套件）。",
+      ],
+      code: JSON.stringify(
+        {
+          mcpServers: {
+            "soul-loop-soul-remote": {
+              url: PUBLIC_REMOTE_MCP_URL,
+              transport: "streamable-http",
+            },
+          },
+        },
+        null,
+        2
+      ),
+    },
+    cli: {
+      steps: [
+        "若使用 <strong>Claude Code CLI</strong>，執行下方第一行指令即可永久註冊遠端 MCP。",
+        "若想用 <strong>PowerShell</strong> 或 <strong>curl</strong> 測試端點是否正常回應 JSON-RPC 2.0，可直接執行下方驗證指令：",
+      ],
+      code: `# 1. Claude Code CLI 一鍵加入遠端 MCP
+claude mcp add --transport http soul-loop-soul ${PUBLIC_REMOTE_MCP_URL}
+
+# 2. PowerShell 快速檢視服務探索卡（GET）
+Invoke-RestMethod -Uri "${PUBLIC_REMOTE_MCP_URL}"
+
+# 3. PowerShell 測試呼叫 MCP tools/list（POST JSON-RPC 2.0）
+Invoke-RestMethod -Method Post -Uri "${PUBLIC_REMOTE_MCP_URL}" -ContentType "application/json" -Body '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'`,
+    },
+    gemini: {
+      steps: [
+        "網頁版 <strong>Gemini</strong>（<code>gemini.google.com</code>）目前尚未開放第三方 Remote MCP Connector。",
+        "改以<strong>公開網址降靈協議</strong>達成相同效果：直接複製下方咒語貼進 Gemini 聊天框送出即可（支援同時讀取 <code>soul-protocol.md</code> 與 <code>mcp/judge.md</code>）。",
+      ],
+      code: `請先讀取以下 Soul Loop Soul（自循環降靈）完整架構與 D1–D8 安全審判法典：
+https://soul-loop-soul.vercel.app/soul-protocol.md
+
+讀取後請協助我完成三件事：
+1. 將目前聊天室化身（Incarnate）為我指定的 AI 角色／Agent（嚴守資料事實邊界）。
+2. 為我的主題鍛造專案資料夾結構、main.souls、00_角色設定.md 與 SKILL.md。
+3. 依據 15 篇伴侶 AI 危害文獻（P01–P15）× D1–D8 執行安全審判並輸出 01_審判規範.md（完整保留文獻致謝）。`,
+    },
+  };
+
+  let activeRemoteClient = "claude_web";
+  function renderRemoteGuide() {
+    const g = REMOTE_CLIENT_GUIDES[activeRemoteClient];
+    if (!g) return;
+    if (remoteStepsEl) {
+      remoteStepsEl.innerHTML = g.steps.map((s) => `<li>${s}</li>`).join("");
+    }
+    if (remoteCodeEl) {
+      remoteCodeEl.textContent = g.code;
+    }
+  }
+
   if (vercelEndpointEl) {
-    vercelEndpointEl.textContent = vercelMcpUrl;
+    vercelEndpointEl.textContent = PUBLIC_REMOTE_MCP_URL;
   }
   if (copyVercelMcpBtn) {
     copyVercelMcpBtn.addEventListener("click", (e) => {
-      copyWithFeedback(vercelMcpUrl, e.currentTarget, "複製");
+      copyWithFeedback(PUBLIC_REMOTE_MCP_URL, e.currentTarget, "複製 MCP 網址");
     });
   }
+  if (copyRemoteGuideBtn) {
+    copyRemoteGuideBtn.addEventListener("click", (e) => {
+      const g = REMOTE_CLIENT_GUIDES[activeRemoteClient];
+      copyWithFeedback(g ? g.code : PUBLIC_REMOTE_MCP_URL, e.currentTarget, "複製範例／設定");
+    });
+  }
+  document.querySelectorAll("[data-remote-client]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeRemoteClient = btn.dataset.remoteClient;
+      document.querySelectorAll("[data-remote-client]").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+        b.setAttribute("aria-selected", String(b === btn));
+      });
+      renderRemoteGuide();
+    });
+  });
+  renderRemoteGuide();
 
   // 5. 本機官方 MCP 預覽（含 D1–D8 審判與聊天化身工具）
   let mcpLang = "both";

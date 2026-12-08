@@ -1,7 +1,8 @@
 # ✦ Soul Loop Soul（自循環降靈）網頁聊天框降靈協議 v0.3.5
 
-> 公開靜態端點：`https://shirosakuraegs.github.io/soul-loop-soul/soul-protocol.md`（100% GitHub Pages，零後端、免安裝）
-> 適用平台：**網頁版 Claude（claude.ai）、網頁版 Gemini（gemini.google.com）、ChatGPT** 與任何支援讀取公開網址的 AI 聊天視窗。
+> 公開 Remote MCP 端點（Claude 網頁版 Connectors / Antigravity / Cursor）：`https://soul-loop-soul.vercel.app/api/mcp`
+> 公開靜態協議網址（網頁版 Gemini / 免外掛貼網址降靈）：`https://shirosakuraegs.github.io/soul-loop-soul/soul-protocol.md`（Vercel 鏡像：`https://soul-loop-soul.vercel.app/soul-protocol.md`）
+> 適用平台：**網頁版 Claude（claude.ai）、網頁版 Gemini（gemini.google.com）、ChatGPT** 與任何支援 MCP 或網址讀取的 AI 客戶端。
 > 分模組端點：[incarnate.md](https://shirosakuraegs.github.io/soul-loop-soul/mcp/incarnate.md) ｜ [forge.md](https://shirosakuraegs.github.io/soul-loop-soul/mcp/forge.md) ｜ [judge.md](https://shirosakuraegs.github.io/soul-loop-soul/mcp/judge.md) ｜ [index.json](https://shirosakuraegs.github.io/soul-loop-soul/mcp/index.json)
 
 ---

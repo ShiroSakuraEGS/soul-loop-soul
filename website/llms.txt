@@ -6,8 +6,10 @@
 > 託管方式：Vercel Serverless Remote MCP（/api/mcp 與 /mcp）＋ GitHub Pages 靜態協議與瀏覽器降靈工坊
 
 ## Vercel Remote MCP Server（Streamable HTTP / JSON-RPC 2.0）
-- 端點路徑：`/api/mcp`（亦相容 `/mcp`，零外部相依 `api/mcp.js` + `vercel.json`）
-- 適用客戶端：Claude 網頁版（Settings → Connectors）、Antigravity、Cursor
+- 公開正式端點：https://soul-loop-soul.vercel.app/api/mcp （亦相容 https://soul-loop-soul.vercel.app/mcp）
+- Claude 網頁版接法：Settings → Connectors → Add custom connector → 貼上 https://soul-loop-soul.vercel.app/api/mcp
+- Claude Code CLI：`claude mcp add --transport http soul-loop-soul https://soul-loop-soul.vercel.app/api/mcp`
+- Antigravity / Cursor：`{"mcpServers":{"soul-loop-soul-remote":{"url":"https://soul-loop-soul.vercel.app/api/mcp","transport":"streamable-http"}}}`
 - 遠端工具：`soul_get_architecture`、`soul_incarnate_chat`、`soul_forge_workspace_files`、`soul_get_judgment_skill`、`soul_judge_safety`
 - 遠端資源：`soul://spec/overview`、`soul://spec/judgment-skill`
 

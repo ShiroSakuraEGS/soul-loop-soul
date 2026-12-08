@@ -110,9 +110,41 @@ pip install "soul-loop-soul[all]"
 .\soul.exe run examples\main_zh.souls --offline
 ```
 
-### 方式 C：接入任何 AI 客戶端（官方 MCP Server）
+### 方式 C：免安裝雲端 Remote MCP（推薦給網頁版 Claude / Antigravity / Cursor）
 
-在您的 MCP 設定檔（Antigravity / Claude Desktop / Cursor）中加入：
+官方已提供 24 小時在線的公開 Remote MCP 端點（Streamable HTTP / JSON-RPC 2.0，零安裝、免開自己電腦）：
+
+```text
+https://soul-loop-soul.vercel.app/api/mcp
+```
+
+- **Claude 網頁版（`claude.ai`）**：
+  1. 前往左下角 **Settings → Connectors → Add custom connector**。
+  2. Name 填 `Soul Loop Soul`，Remote MCP server URL 貼入 `https://soul-loop-soul.vercel.app/api/mcp` 並啟用。
+  3. 在聊天框直接下達指令即可呼叫 5 大遠端工具：
+     - **聊天室直接化身**：`請用 soul_incarnate_chat 把這個聊天框化身為「星霧導覽員」（character），服務對象國中生，介紹台灣海洋生態。`
+     - **鍛造資料夾與 `SKILL.md`**：`請用 soul_forge_workspace_files 為資料夾 ocean_guide 產出 main.souls、00_角色設定.md、01_審判規範.md 與 SKILL.md。`
+     - **AI 安全審判（15 篇論文 D1–D8）**：`請用 soul_judge_safety 審查我的角色設定並輸出 01_審判規範.md（保留文獻致謝）。`
+- **Antigravity / Cursor / Windsurf（Remote HTTP JSON）**：
+  ```json
+  {
+    "mcpServers": {
+      "soul-loop-soul-remote": {
+        "url": "https://soul-loop-soul.vercel.app/api/mcp",
+        "transport": "streamable-http"
+      }
+    }
+  }
+  ```
+- **Claude Code CLI**：
+  ```bash
+  claude mcp add --transport http soul-loop-soul https://soul-loop-soul.vercel.app/api/mcp
+  ```
+- **網頁版 Gemini（免外掛網址降靈）**：直接把 `https://soul-loop-soul.vercel.app/soul-protocol.md`（或 GitHub Pages 鏡像 `https://shirosakuraegs.github.io/soul-loop-soul/soul-protocol.md`）貼進聊天框即可。
+
+### 方式 D：本機官方 MCP Server（可授權直接讀寫本機資料夾）
+
+若需要 AI 直接操作你電腦硬碟上的工作區（共 9 Resources、15 Tools、4 Prompts），在 MCP 設定檔（Antigravity / Claude Desktop / Cursor）中加入：
 
 ```json
 {
@@ -125,7 +157,7 @@ pip install "soul-loop-soul[all]"
 }
 ```
 
-完整原語清單（8 Resources、12 Tools、4 Prompts）請參閱 [docs/MCP_GUIDE.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/MCP_GUIDE.md)。
+完整原語清單與雲端／本機接入說明請參閱 [docs/MCP_GUIDE.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/MCP_GUIDE.md)。
 
 ---
 

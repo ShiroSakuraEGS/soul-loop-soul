@@ -17,6 +17,43 @@
 
 ## 二、快速接入設定｜Client Configuration
 
+### A. 雲端公開 Remote MCP（免安裝，推薦給網頁版 Claude / Antigravity / Cursor）
+
+官方公開端點（Streamable HTTP / JSON-RPC 2.0，24 小時在線）：
+
+```text
+https://soul-loop-soul.vercel.app/api/mcp
+```
+
+1. **Claude 網頁版（`claude.ai`）**：
+   - 前往 **Settings → Connectors → Add custom connector**。
+   - Name 填 `Soul Loop Soul`，URL 貼上 `https://soul-loop-soul.vercel.app/api/mcp` 並啟用。
+   - 支援遠端工具：`soul_get_architecture`、`soul_incarnate_chat`、`soul_forge_workspace_files`、`soul_get_judgment_skill`、`soul_judge_safety`（內建 15 篇伴侶 AI 危害文獻 P01–P15 × 八大維度 D1–D8 審判法典與致謝）。
+2. **Antigravity / Cursor / Windsurf**：
+   ```json
+   {
+     "mcpServers": {
+       "soul-loop-soul-remote": {
+         "url": "https://soul-loop-soul.vercel.app/api/mcp",
+         "transport": "streamable-http"
+       }
+     }
+   }
+   ```
+3. **Claude Code CLI**：
+   ```bash
+   claude mcp add --transport http soul-loop-soul https://soul-loop-soul.vercel.app/api/mcp
+   ```
+4. **PowerShell 快速驗證**：
+   ```powershell
+   Invoke-RestMethod -Uri "https://soul-loop-soul.vercel.app/api/mcp"
+   ```
+5. **網頁版 Gemini（URL 降靈協議）**：直接於聊天框貼上 `https://soul-loop-soul.vercel.app/soul-protocol.md` 即可啟動化身、鍛造與審判。
+
+---
+
+### B. 本機官方 MCP Server（可授權直接讀寫本機資料夾）
+
 請先安裝 `soul-loop-soul`：
 
 ```bash

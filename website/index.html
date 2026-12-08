@@ -361,22 +361,43 @@
           </div>
         </div>
 
-        <!-- 折疊 1：Vercel Remote MCP（/api/mcp）＋ GitHub Pages 靜態協議矩陣 ＋ 本機官方 MCP -->
+        <!-- 折疊 1：Vercel Remote MCP（/api/mcp）使用指引 ＋ GitHub Pages 靜態協議矩陣 ＋ 本機官方 MCP -->
         <details class="details-box" open>
           <summary>
-            <span>Vercel Remote MCP（<code>/api/mcp</code>）＋ GitHub Pages 靜態協議矩陣 ＋ 本機 <code>soul-mcp</code></span>
+            <span>公開 Remote MCP（<code>https://soul-loop-soul.vercel.app/api/mcp</code>）使用指引 ＋ 靜態協議 ＋ 本機 <code>soul-mcp</code></span>
             <span style="font-family: var(--font-mono); font-size: 0.78rem;">展開</span>
           </summary>
           <div style="padding: 0 18px 18px;">
-            <div class="endpoint-grid">
-              <div class="endpoint-card" style="border-width: 1.5px; box-shadow: 2px 2px 0 #0a0d14;">
-                <strong>REMOTE MCP /api/mcp（Vercel）</strong>
-                <span>貼進 Claude 網頁版 Settings → Connectors，24 小時免開電腦直連 5 大工具與 D1–D8 審判。</span>
-                <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:2px;">
-                  <code id="vercel-mcp-endpoint-text" style="font-size:0.71rem; word-break:break-all;">https://&lt;your-app&gt;.vercel.app/api/mcp</code>
-                  <button class="btn btn-outline btn-sm" id="copy-vercel-mcp-btn" type="button" style="padding:2px 8px; font-size:0.7rem;">複製</button>
+            <!-- 公開 Remote MCP 端點快速使用教學 -->
+            <div class="remote-guide-box" id="remote-mcp-guide">
+              <div class="remote-guide-top">
+                <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                  <span class="pill">LIVE REMOTE MCP</span>
+                  <code class="remote-url-pill" id="vercel-mcp-endpoint-text">https://soul-loop-soul.vercel.app/api/mcp</code>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                  <button class="btn btn-primary btn-sm" id="copy-vercel-mcp-btn" type="button">複製 MCP 網址</button>
+                  <a class="btn btn-outline btn-sm" href="https://soul-loop-soul.vercel.app/api/mcp" target="_blank" rel="noopener noreferrer">測試 GET 探索卡</a>
                 </div>
               </div>
+
+              <div class="remote-guide-body">
+                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+                  <div class="tabs" role="tablist" aria-label="選擇 Remote MCP 客戶端教學">
+                    <button class="tab active" role="tab" aria-selected="true" data-remote-client="claude_web">Claude 網頁版</button>
+                    <button class="tab" role="tab" aria-selected="false" data-remote-client="ide">Antigravity / Cursor</button>
+                    <button class="tab" role="tab" aria-selected="false" data-remote-client="cli">Claude Code / 終端測試</button>
+                    <button class="tab" role="tab" aria-selected="false" data-remote-client="gemini">Gemini 網頁版</button>
+                  </div>
+                  <button class="btn btn-outline btn-sm" id="copy-remote-guide-btn" type="button">複製範例／設定</button>
+                </div>
+
+                <ol class="remote-guide-steps" id="remote-guide-steps"></ol>
+                <pre class="code-view" id="remote-guide-code" style="max-height: 250px; border: 1px solid var(--line-soft); border-radius: 4px;"></pre>
+              </div>
+            </div>
+
+            <div class="endpoint-grid">
               <div class="endpoint-card">
                 <strong>ALL-IN-ONE / soul-protocol.md</strong>
                 <span>貼給網頁版 Claude 或 Gemini 一次載入架構、化身、鍛造與審判。</span>

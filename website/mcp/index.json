@@ -1,10 +1,12 @@
 {
   "name": "soul-loop-soul-github-pages-protocol",
   "version": "0.3.5",
-  "hosting": "GitHub Pages (100% Static, Zero Backend)",
+  "hosting": "Vercel Remote MCP (/api/mcp) + GitHub Pages Static Protocol",
   "base_url": "https://shirosakuraegs.github.io/soul-loop-soul",
-  "description": "Soul Loop Soul（自循環降靈）純 GitHub Pages 靜態 GET 協議端點矩陣，讓網頁版 Claude、Gemini 與任何支援網址讀取或 WebMCP 的 AI 客戶端直接載入架構、化身角色／Agent、鍛造資料夾與 SKILL.md，並執行 15 篇伴侶 AI 危害文獻（P01–P15）× 八大維度（D1–D8）安全審判。",
+  "remote_mcp_url": "https://soul-loop-soul.vercel.app/api/mcp",
+  "description": "Soul Loop Soul（自循環降靈）公開 Remote MCP 與靜態 GET 協議端點矩陣，支援網頁版 Claude（Custom Connectors）、Antigravity、Cursor、Claude Code 與網頁版 Gemini 直接載入架構、化身角色／Agent、鍛造資料夾與 SKILL.md，並執行 15 篇伴侶 AI 危害文獻（P01–P15）× 八大維度（D1–D8）安全審判。",
   "endpoints": {
+    "remote_mcp_http": "https://soul-loop-soul.vercel.app/api/mcp",
     "llms_txt": "https://shirosakuraegs.github.io/soul-loop-soul/llms.txt",
     "all_in_one_protocol": "https://shirosakuraegs.github.io/soul-loop-soul/soul-protocol.md",
     "incarnate_chat": "https://shirosakuraegs.github.io/soul-loop-soul/mcp/incarnate.md",
