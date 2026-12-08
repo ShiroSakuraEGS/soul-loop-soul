@@ -60,6 +60,8 @@ _STATEMENT_RULES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^(?:部署|部署目標)\s*:$"), "DEPLOY:"),
     (re.compile(r"^(?:安全|安全設定|權限設定)\s*:$"), "SECURITY:"),
     (re.compile(r"^(?:能力擴展|能力套件|擴展能力|工具套件|HARNESS)\s*:$", re.IGNORECASE), "HARNESS:"),
+    (re.compile(r"^(?:教育設定|教學設定|教育特化|EDUCATION)\s*:$", re.IGNORECASE), "EDUCATION:"),
+    (re.compile(r"^(?:分享結界|分享設定|臨時分享|SHARE)\s*:$", re.IGNORECASE), "SHARE:"),
     (re.compile(r"^(?:組裝靈魂|建立靈魂個體)$"), "ASSEMBLE SOUL"),
     (re.compile(r"^ASSEMBLE\s+SOUL$", re.IGNORECASE), "ASSEMBLE SOUL"),
     (re.compile(r"^(?:驗證靈魂|校驗靈魂)$"), "VERIFY SOUL"),
@@ -270,6 +272,22 @@ _PROPERTY_KEY_SYNONYMS: dict[str, str] = {
     "允許編輯": "allow_edit",
     "策略": "strategy",
     "上限": "max",
+    # v0.3.2 教育特化與臨時分享結界屬性鍵
+    "配置": "profile",
+    "設定檔": "profile",
+    "教學對象": "grade_level",
+    "年級": "grade_level",
+    "年齡層": "grade_level",
+    "鎖定角色": "locked",
+    "鎖定": "locked",
+    "角色檔": "persona_file",
+    "角色設定檔": "persona_file",
+    "時效": "expire",
+    "有效時間": "expire",
+    "需要代碼": "require_code",
+    "課堂代碼": "require_code",
+    "每人上限": "max_per_guest",
+    "全站限流": "global_rpm",
 }
 
 # 僅針對標準枚舉／布林屬性鍵執行中文右側值正規化（避免誤改自由文字欄位）
@@ -294,6 +312,10 @@ _ENUM_VALUE_KEYS: set[str] = {
     "image_gen",
     "image_provider",
     "behavior_mode",
+    "profile",
+    "grade_level",
+    "locked",
+    "require_code",
 }
 
 _ENUM_VALUE_SYNONYMS: dict[str, str] = {
@@ -323,6 +345,15 @@ _ENUM_VALUE_SYNONYMS: dict[str, str] = {
     "flux": "FLUX",
     "pollinations": "POLLINATIONS",
     "pollinations.ai": "POLLINATIONS",
+    "教育模式": "EDU",
+    "教學模式": "EDU",
+    "edu": "EDU",
+    "國小中年級": "ELEMENTARY_MID",
+    "國小高年級": "ELEMENTARY_HIGH",
+    "國中": "JUNIOR_HIGH",
+    "高中": "SENIOR_HIGH",
+    "大學": "UNIVERSITY",
+    "一般民眾": "PUBLIC",
 }
 
 _BOOL_VALUE_KEYS: set[str] = {
@@ -335,6 +366,8 @@ _BOOL_VALUE_KEYS: set[str] = {
     "vibe_html",
     "html_preview",
     "image_gen",
+    "locked",
+    "require_code",
 }
 
 _BOOL_VALUE_SYNONYMS: dict[str, str] = {
@@ -389,6 +422,8 @@ _RESERVED_HEAD_KEYWORDS: set[str] = {
     "DEPLOY",
     "SECURITY",
     "HARNESS",
+    "EDUCATION",
+    "SHARE",
     "END",
 }
 

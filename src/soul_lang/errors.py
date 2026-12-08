@@ -26,6 +26,9 @@ class SoulErrorCode(str, Enum):
     S014 = "S014"  # 達到循環上限（Loop Limit Reached）
     S015 = "S015"  # 聊天介面啟動失敗（Chat Interface Failed）
     S016 = "S016"  # 不可信程式碼遭封鎖（Untrusted Code Blocked）
+    S017 = "S017"  # API 金鑰秘鑰庫加／解密或解鎖失敗（Key Vault Error）
+    S018 = "S018"  # 臨時分享結界（Cloudflare Tunnel）啟動或驗證失敗（Share Tunnel Error）
+    S019 = "S019"  # 角色尚未通過試煉驗收，禁止對外分享（Soul Trial Gate Blocked）
 
 
 # 錯誤代碼對應的標準英文類型名稱與預設建議處理方式
@@ -93,6 +96,18 @@ ERROR_CATALOG: dict[SoulErrorCode, tuple[str, str]] = {
     SoulErrorCode.S016: (
         "Untrusted Code Blocked",
         "基於安全原則，系統預設禁止自動執行探索到的程式碼；請在沙箱審查後再明確授權。",
+    ),
+    SoulErrorCode.S017: (
+        "Key Vault Error",
+        "請確認解鎖密碼是否正確，或透過 `soul key set <供應商>` 重新封印 API 金鑰。",
+    ),
+    SoulErrorCode.S018: (
+        "Share Tunnel Error",
+        "請確認網路連線與 Cloudflare Tunnel 狀態；本機 `http://127.0.0.1:8000` 仍可正常運作。",
+    ),
+    SoulErrorCode.S019: (
+        "Soul Trial Gate Blocked",
+        "請先執行 `soul design <資料夾> --profile edu`（或 `--test-only`）完成自動試煉測試並修正未通過項目後，再開啟 `--share` 結界分享。",
     ),
 }
 

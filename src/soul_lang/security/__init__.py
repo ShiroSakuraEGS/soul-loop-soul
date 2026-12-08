@@ -11,6 +11,14 @@ from soul_lang.security.governance import (
 from soul_lang.security.permissions import PermissionPolicy, ToolPermissionLevel
 from soul_lang.security.sanitizer import PromptInjectionReport, inspect_untrusted_text, wrap_untrusted_content
 from soul_lang.security.secrets import SecretFinding, SecretManager, contains_secrets, redact_secrets
+from soul_lang.security.vault import (
+    PBKDF2_ITERATIONS,
+    SoulKeyVault,
+    VaultKeySummary,
+    default_vault_path,
+    mask_key_last4,
+    resolve_provider_env,
+)
 
 __all__ = [
     "ApprovalStatus",
@@ -28,4 +36,10 @@ __all__ = [
     "SecretManager",
     "contains_secrets",
     "redact_secrets",
+    "PBKDF2_ITERATIONS",
+    "SoulKeyVault",
+    "VaultKeySummary",
+    "default_vault_path",
+    "mask_key_last4",
+    "resolve_provider_env",
 ]

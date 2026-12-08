@@ -287,16 +287,16 @@ def get_grimoire_ir_schema() -> str:
 
 
 def get_grimoire_errors() -> str:
-    """輸出完整雙語 S001–S016 標準錯誤碼與安全結界手冊。"""
+    """輸出完整雙語 S001–S019 標準錯誤碼與安全結界手冊。"""
     from soul_lang.mcp_server.lore import ERROR_TAGS
 
     lines = [
-        "# Soul Loop Soul — Standard Error & Ward Reference (S001–S016)\n",
+        "# Soul Loop Soul — Standard Error & Ward Reference (S001–S019)\n",
         "| Code | Standard Type | 雙語說明 / Bilingual Tag | 建議處理 / Remediation |",
         "|---|---|---|---|",
     ]
     for code, (etype, suggestion) in ERROR_CATALOG.items():
-        zh_t, en_t = ERROR_TAGS[code]
+        zh_t, en_t = ERROR_TAGS.get(code, (etype, etype))
         lines.append(f"| `{code.value}` | `{etype}` | {zh_t} / {en_t} | {suggestion} |")
     return "\n".join(lines) + "\n"
 

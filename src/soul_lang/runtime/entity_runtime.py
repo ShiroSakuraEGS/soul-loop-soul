@@ -121,15 +121,23 @@ class SoulEntityRuntime:
                     if is_sealed_elvish(raw_souls):
                         souls_sealed = True
                     else:
+                        from soul_lang.design.edu_designer import load_locked_persona
+
+                        locked_edu = load_locked_persona(pkg.parent, pkg)
                         ir = compile_file(candidate_souls)
                         for op in ir.operations:
                             if isinstance(op, HarnessConfigOp):
+                                eff_mode = (
+                                    "character"
+                                    if (locked_edu and locked_edu.get("locked") is True)
+                                    else op.behavior_mode.lower()
+                                )
                                 entity.harness = HarnessSpec(
                                     vibe_html=op.vibe_html,
                                     html_preview=op.html_preview,
                                     image_gen=op.image_gen,
                                     image_provider=op.image_provider.lower(),
-                                    behavior_mode=op.behavior_mode.lower(),
+                                    behavior_mode=eff_mode,
                                 )
                 except Exception:
                     pass

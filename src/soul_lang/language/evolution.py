@@ -305,12 +305,21 @@ def _sync_entity_json_schema(package_dir: Path, upgraded_ir: SoulIR) -> bool:
 
     harness_op = next((op for op in upgraded_ir.operations if isinstance(op, HarnessConfigOp)), None)
     if harness_op is not None:
+        # 若資料夾存在鎖定版 `00_角色設定.md`，升級時維持老師鎖定的 `behavior_mode = "character"`
+        from soul_lang.design.edu_designer import load_locked_persona
+
+        locked = load_locked_persona(package_dir.parent, package_dir=package_dir)
+        effective_behavior = (
+            "character"
+            if (locked and locked.get("locked") is True)
+            else harness_op.behavior_mode.lower()
+        )
         new_harness = HarnessSpec(
             vibe_html=harness_op.vibe_html,
             html_preview=harness_op.html_preview,
             image_gen=harness_op.image_gen,
             image_provider=harness_op.image_provider.lower(),
-            behavior_mode=harness_op.behavior_mode.lower(),
+            behavior_mode=effective_behavior,
         )
         if entity.harness != new_harness:
             entity.harness = new_harness

@@ -850,24 +850,39 @@ const ERROR_CODES = [
   ["S014", "Loop Limit Reached", "觸發最大次數／秒數／Token／成本／錯誤上限，安全終止循環。"],
   ["S015", "Chat Interface Failed", "缺少角色或模型連線，誠實回報缺件而不假裝啟動。"],
   ["S016", "Untrusted Code Blocked", "探索到的外部腳本預設由沙箱封印，禁止未授權自動執行。"],
+  ["S017", "Key Vault Error", "API 秘鑰封印庫加解密失敗、密碼錯誤或金鑰遭竄改（AES-256-GCM 驗證攔截）。"],
+  ["S018", "Share Tunnel Error", "臨時分享結界（Cloudflare Quick Tunnel）建立失敗或時效格式錯誤，本機模式不受影響。"],
+  ["S019", "Soul Trial Gate Blocked", "角色尚未通過最新版 4 類自動試煉驗收，依安全規範禁止開啟 `--share` 公開分享。"],
 ];
 
 const INSTALL_GUIDES = {
-  colab: {
-    desc: "在 Google Colab 貼上以下三行程式碼即可自動下載示範資料夾、用免費算力跑輕量 LLM，並支援 bot.launch_web() 一鍵開 8000 埠網頁工作台。",
-    cmd: `!pip install -q "soul-loop-soul[all] @ git+https://github.com/ShiroSakuraEGS/soul-loop-soul.git" transformers accelerate
+  v032: {
+    desc: "0.3.2 三大新能力：AES-256-GCM 秘鑰封印、教育特化資料健檢與角色重塑、以及一行指令開啟 Cloudflare 臨時分享結界＋QR Code。",
+    cmd: `# 1. 一次封印 API 金鑰（AES-256-GCM，永不進專案資料夾）
+soul key set gemini
+soul key list                                        # 僅顯示供應商與末 4 碼
 
+# 2. 教育特化重塑：資料健檢 → 教學問卷 → 鎖定 00_角色設定.md → 4 類試煉
+soul design ./我的教學資料夾 --profile edu
+
+# 3. 開啟課堂臨時分享結界（公開網址 + 終端與大螢幕投影 QR Code）
+soul web ./我的教學資料夾 --unlock --share --expire 2h --code abc123`,
+  },
+  colab: {
+    desc: "在 Google Colab 貼上以下程式碼即可降靈角色，並透過 bot.launch_web(share=True) 透過 Cloudflare Tunnel 讓學生跨網段掃 QR Code 對話。",
+    cmd: `!pip install -q "soul-loop-soul[all]"
 from soul_lang import summon
 
-bot = summon(entity_type="character", model="colab_llm")  # 自動下載示範資料夾
+bot = summon(entity_type="character")                 # 自動載入示範資料夾與 Colab Secrets
 bot.chat("星霧咖啡館試點預算上限是多少？", print_reply=True)
-bot.launch_web(port=8000, mode="window")                  # 在 Colab 開啟 8000 埠網頁工作台`,
+bot.launch_web(port=8000, share=True, expire="2h", code="class01", run_trial=True)`,
   },
   pypi: {
-    desc: "正式上架 PyPI（v0.3.1），支援 Python 3.11+；加裝 [all] 一次啟用多格式轉檔、Web Studio、Vibe HTML 與 Pollinations Flux 生圖。",
+    desc: "正式上架 PyPI（v0.3.2），支援 Python 3.11+；加裝 [all] 一次啟用多格式轉檔、秘鑰庫、教育重塑、臨時分享與 Web Studio。",
     cmd: `pip install -U "soul-loop-soul[all]"
 soul open ./my_folder --type character
-soul web ./my_folder                     # 三選一：對話 / Vibe Coding / 生圖`,
+soul design ./my_folder --profile edu
+soul web ./my_folder --share --expire 2h`,
   },
   v30: {
     desc: "0.3 核心新指令：舊專案函數式架構自更新、中文 ⇄ 英文 ⇄ 精靈語無損互轉、PBKDF2 加密封印與終端三選一模式。",
@@ -1173,8 +1188,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   renderMcp();
 
-  // 5. 快速開始與安裝區塊（預設顯示 Google Colab）
-  let instKey = "colab";
+  // 5. 快速開始與安裝區塊（預設顯示 0.3.2 分享 / 教育 / 秘鑰）
+  let instKey = "v032";
   const instDescEl = document.getElementById("install-desc");
   const instCmdEl = document.getElementById("install-cmd-text");
 

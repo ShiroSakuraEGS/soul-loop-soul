@@ -38,6 +38,8 @@ python -m PyInstaller `
     --collect-submodules lark `
     --collect-data lark `
     --collect-submodules mcp `
+    --collect-submodules keyring `
+    --hidden-import cryptography.hazmat.primitives.ciphers.aead `
     --hidden-import soul_lang.cli `
     --hidden-import soul_lang.language.parser `
     --hidden-import soul_lang.discovery.engine `
@@ -47,6 +49,13 @@ python -m PyInstaller `
     --hidden-import soul_lang.models_engine.openai_adapter `
     --hidden-import soul_lang.models_engine.ollama_adapter `
     --hidden-import soul_lang.mcp_server.server `
+    --hidden-import soul_lang.security.vault `
+    --hidden-import soul_lang.share.manager `
+    --hidden-import soul_lang.share.tunnel `
+    --hidden-import soul_lang.share.qr `
+    --hidden-import soul_lang.design.auditor `
+    --hidden-import soul_lang.design.edu_designer `
+    --hidden-import soul_lang.design.trial_runner `
     @IconArgs `
     @ExcludeArgs `
     scripts/soul_entrypoint.py

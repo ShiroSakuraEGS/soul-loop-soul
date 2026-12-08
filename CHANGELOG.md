@@ -4,6 +4,23 @@
 
 ---
 
+## 0.3.2（2026-12-08）
+
+### 新增功能
+- **API 金鑰加密秘鑰庫（`soul key set / unlock / list / remove / rotate`）**：採用 `PBKDF2-HMAC-SHA256`（600,000 次迭代）+ `AES-256-GCM`（每筆隨機 Salt 與 Nonce），加密存放於 `~/.soul/keys.enc` 並同步嘗試作業系統金鑰庫（Windows 認證管理員 / macOS 鑰匙圈）與 Google Colab Secrets；解密後僅駐留行程記憶體，所有日誌、錯誤與列表皆遮蔽至末 4 碼，於 `soul create` / `soul deploy` 偵測到明文金鑰檔時主動警示。
+- **課堂臨時分享結界（`soul web --share` / `bot.launch_web(share=True)`）**：自動尋找或下載 `cloudflared` 建立 Cloudflare Quick Tunnel 公開網址，於終端機輸出 Unicode QR Code 並於 Web Studio 顯示大螢幕投影 SVG QR 面板；嚴格隔離訪客模式（純對話、封鎖 `/vibe`、`/image`、檔案瀏覽、原始檔下載與設定），支援 `--code` 課堂代碼、`--expire` 自動關閉（預設 2 小時）、每人配額與全站 RPM 限流、以及 7 天自動清除之匿名訪客對話紀錄（支援 Markdown 匯出）。
+- **教育特化角色重塑與 4 類自動試煉（`soul design --profile edu` 與 Web `/design`）**：AI 先進行資料健檢（涵蓋／缺少主題、超過 3 年之西元／民國過舊數據、原住民族與地方信仰文化尊重標註、來源／授權不明檔案），依老師教學問卷（年級別、教學目標、角色形象）產出 2–3 個語氣明顯分化的候選角色，寫入鎖定版 `00_角色設定.md`（防 `soul upgrade` 與重組覆寫），並以 4 類自動試煉（數據一致、越界拒答、未知誠實、適齡表達）作為全專案 `--share` 前的強制品質門檻（`S019`）。
+- **三方言 DSL 擴充（`EDUCATION:` / `SHARE:`）與錯誤碼 `S017`–`S019`**：全面支援中文（`教育設定：` / `分享結界：`）、英文（`EDUCATION:` / `SHARE:`）與精靈語（`⚘ ᛖ:` / `⟐ ᛊ:`）100% 無損互轉。
+
+---
+
+## 0.3.1 / 0.3.0（2026-12-08）
+
+- 新增函數式 `.souls` 架構自更新（`soul upgrade`）、三方言無損互轉（`zh ⇄ en ⇄ elvish`）與精靈語加密封印（`soul transpile` / `soul unseal`）。
+- 新增 Harness 能力擴展（Vibe Coding HTML 沙盒預覽、Pollinations.ai / Flux 免費生圖）與 Web Studio / `soul chat` 嚴格三選一互斥模式及手機 RWD。
+
+---
+
 ## 0.2.1（2026-12-07）
 
 ### 新增功能

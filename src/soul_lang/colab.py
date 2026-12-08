@@ -210,12 +210,22 @@ class ColabSoulSession:
         mode: str = "window",
         height: int = 760,
         use_model: bool = True,
+        share: bool = False,
+        expire: str = "2h",
+        code: str | None = None,
+        max_per_user: int = 30,
+        rate_limit: int = 30,
+        run_trial: bool = False,
     ) -> Any:
-        """在背景啟動 Soul Web Studio（8000 埠），並於 Google Colab 自動開啟官方 HTTPS Proxy 網址或內嵌視窗。
+        """在背景啟動 Soul Web Studio（8000 埠），支援 Colab 專屬 Proxy 或 `--share` Cloudflare 臨時分享結界。
 
         參數：
         - `port`: 監聽埠號（預設 8000）。
-        - `mode`: `"window"`（Colab 顯示可點擊的專屬網頁連結，點擊開新分頁）或 `"iframe"`（直接內嵌在儲存格中）。
+        - `mode`: `"window"`（Colab 顯示可點擊的專屬網頁連結）或 `"iframe"`（直接內嵌在儲存格中）。
+        - `share`: 設為 `True` 時透過 Cloudflare Quick Tunnel 產生公開分享網址與 QR code（學生跨網段可直接掃碼對話）。
+        - `expire`: 分享連結時效（預設 `"2h"`）。
+        - `code`: 選填課堂代碼（訪客需輸入正確代碼才能進入）。
+        - `run_trial`: 設為 `True` 時於開啟分享前自動執行 4 類靈魂試煉。
         """
         import threading
         import time
@@ -224,12 +234,40 @@ class ColabSoulSession:
 
         from soul_lang.web_server import create_soul_web_app
 
+        share_mgr = None
+        tunnel = None
+        if share:
+            from soul_lang.design.trial_runner import run_soul_trial, verify_share_trial_gate
+            from soul_lang.share.manager import ShareConfig, ShareSessionManager
+            from soul_lang.share.tunnel import CloudflaredTunnelManager, parse_duration_seconds
+
+            if run_trial:
+                run_soul_trial(self.runtime, use_model=use_model)
+            # 所有專案開啟臨時分享結界前皆須通過 4 類自動試煉
+            verify_share_trial_gate(self.runtime)
+
+            expire_sec = parse_duration_seconds(expire)
+            tunnel = CloudflaredTunnelManager()
+            share_mgr = ShareSessionManager(
+                self.runtime.package_dir,
+                ShareConfig(
+                    enabled=True,
+                    expire_seconds=expire_sec,
+                    code=code,
+                    max_per_guest=max_per_user,
+                    global_rpm=rate_limit,
+                    guest_log_retention_days=7,
+                ),
+                tunnel=tunnel,
+            )
+
         web_app, _rt, _keys = create_soul_web_app(
             self.workspace,
             probe_local_models=False,
             default_use_model=use_model,
             auto_discover_api=False,
             runtime=self.runtime,
+            share_manager=share_mgr,
         )
 
         config = uvicorn.Config(web_app, host="127.0.0.1", port=port, log_level="warning")
@@ -238,7 +276,43 @@ class ColabSoulSession:
         thread.start()
         time.sleep(0.8)
 
-        # 若位於 Google Colab，呼叫官方內建 Port Proxy（免裝 ngrok、免 Token）
+        # 若啟用 share，啟動 Cloudflare Quick Tunnel（Colab 自身 Proxy 僅筆記本擁有者可用，故改走 cloudflared）
+        if share and share_mgr is not None and tunnel is not None:
+            from soul_lang.share.qr import render_qr_svg, render_qr_terminal
+
+            try:
+                public_url = tunnel.start(f"http://127.0.0.1:{port}", timeout_seconds=30.0)
+                share_mgr.activate(public_url)
+                setattr(server, "share_url", public_url)
+                setattr(server, "tunnel", tunnel)
+                setattr(server, "share_manager", share_mgr)
+
+                print(f"✦ 臨時分享結界已開啟（有效時間 {expire}）：{public_url}")
+                if code:
+                    print(f"  課堂代碼：{code}")
+                try:
+                    from IPython.display import HTML, display  # type: ignore[import-not-found]
+
+                    svg = render_qr_svg(public_url, module_px=6)
+                    code_badge = f"<p><b>課堂代碼：</b><code>{code}</code></p>" if code else ""
+                    display(
+                        HTML(
+                            f'<div style="background:#fff;color:#0A0D14;border:2px solid #0A0D14;padding:16px;'
+                            f'display:inline-block;font-family:sans-serif;box-shadow:4px 4px 0 #0A0D14;">'
+                            f'<div style="font-weight:900;margin-bottom:8px;">✦ Soul Loop Soul · 課堂臨時分享結界</div>'
+                            f'<div>{svg}</div>'
+                            f'<p style="margin:8px 0 4px;"><a href="{public_url}" target="_blank">{public_url}</a></p>'
+                            f'{code_badge}'
+                            f'<p style="font-size:12px;color:#475569;margin:0;">訪客模式已鎖定為純聊天｜時效：{expire}</p>'
+                            f'</div>'
+                        )
+                    )
+                except ImportError:
+                    print(render_qr_terminal(public_url))
+            except Exception as exc:
+                print(f"⚠ 無法建立 Cloudflare 臨時分享結界（{exc}），已自動降級為本機／Colab 單人模式。")
+
+        # 若位於 Google Colab，仍同時開啟老師端管理介面（Colab 內建 Port Proxy）
         try:
             from google.colab import output as colab_output  # type: ignore[import-not-found]
 
@@ -246,10 +320,10 @@ class ColabSoulSession:
                 print(f"✦ 已在 Colab 內嵌啟動 Soul Web Studio（Port {port}）")
                 colab_output.serve_kernel_port_as_iframe(port, height=height)
             else:
-                print(f"✦ Soul Web Studio 已在背景啟動（Port {port}），請點擊下方專屬連結開啟完整網頁：")
+                print(f"✦ Soul Web Studio 主持端已啟動（Port {port}），點擊下方專屬連結開啟完整介面：")
                 colab_output.serve_kernel_port_as_window(port)
         except ImportError:
-            print(f"✦ Soul Web Studio 已啟動：http://127.0.0.1:{port}/")
+            print(f"✦ Soul Web Studio 主持端已啟動：http://127.0.0.1:{port}/")
 
         return server
 

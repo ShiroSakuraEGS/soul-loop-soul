@@ -35,6 +35,7 @@ from soul_lang.language.ir import (
     CreationModeOp,
     DeployOp,
     DiscoverOp,
+    EducationProfileOp,
     GenerateReportOp,
     HarnessConfigOp,
     IdentifyOp,
@@ -49,6 +50,7 @@ from soul_lang.language.ir import (
     ResourceConfigOp,
     ReviewPolicyOp,
     SecurityProfileOp,
+    SharePolicyOp,
     SoulIR,
     UserGoalOp,
     VerifyOp,
@@ -648,6 +650,59 @@ def _compile_statements(statements: list[ASTStatement], *, source_name: str) -> 
                         image_gen=_to_bool(props.get("image_gen"), True),
                         image_provider=str(props.get("image_provider", "FLUX")).upper(),
                         behavior_mode=str(props.get("behavior_mode", "AUTO")).upper(),
+                        extra=props,
+                        source_line=stmt.span.line,
+                    )
+                )
+                continue
+
+            if head0 == "EDUCATION":
+                props = _extract_assignments(stmt.body)
+
+                def _edu_bool(val: Any, default: bool) -> bool:
+                    if val is None:
+                        return default
+                    if isinstance(val, bool):
+                        return val
+                    return str(val).strip().lower() in {"true", "1", "yes", "on", "enabled"}
+
+                ops.append(
+                    EducationProfileOp(
+                        profile=str(props.get("profile", "EDU")).upper(),
+                        grade_level=str(props.get("grade_level", "JUNIOR_HIGH")).upper(),
+                        locked=_edu_bool(props.get("locked"), True),
+                        persona_file=str(props.get("persona_file", "00_角色設定.md")),
+                        extra=props,
+                        source_line=stmt.span.line,
+                    )
+                )
+                continue
+
+            if head0 == "SHARE":
+                props = _extract_assignments(stmt.body)
+
+                def _share_bool(val: Any, default: bool) -> bool:
+                    if val is None:
+                        return default
+                    if isinstance(val, bool):
+                        return val
+                    return str(val).strip().lower() in {"true", "1", "yes", "on", "enabled"}
+
+                def _share_int(val: Any, default: int) -> int:
+                    if val is None:
+                        return default
+                    try:
+                        return int(val)
+                    except (TypeError, ValueError):
+                        return default
+
+                ops.append(
+                    SharePolicyOp(
+                        enabled=_share_bool(props.get("enabled"), False),
+                        expire=str(props.get("expire", "2h")),
+                        require_code=_share_bool(props.get("require_code"), False),
+                        max_per_guest=_share_int(props.get("max_per_guest"), 30),
+                        global_rpm=_share_int(props.get("global_rpm"), 30),
                         extra=props,
                         source_line=stmt.span.line,
                     )

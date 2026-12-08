@@ -66,6 +66,8 @@ ELVISH_LINE_TO_CANONICAL: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^⟐\s*ᛞ\s*:$"), "DEPLOY:"),
     (re.compile(r"^⛨\s*ᛊ\s*:$"), "SECURITY:"),
     (re.compile(r"^⌘\s*ᚺ\s*:$"), "HARNESS:"),
+    (re.compile(r"^⚘\s*ᛖ\s*:$"), "EDUCATION:"),
+    (re.compile(r"^⟐\s*ᛊ\s*:$"), "SHARE:"),
     (re.compile(r"^✧\s*ᛟᛊ$"), "ASSEMBLE SOUL"),
     (re.compile(r"^✧\s*ᛊᛊ$"), "ASSEMBLE CHARACTER"),
     (re.compile(r"^✧\s*ᚾᛊ$"), "ASSEMBLE AGENT"),
@@ -166,6 +168,15 @@ ELVISH_KEY_TO_CANONICAL: dict[str, str] = {
     "ᚺ·ᛁ": "image_gen",
     "ᚺ·ᛖ": "image_provider",
     "ᚺ·ᛒ": "behavior_mode",
+    # v0.3.2 教育特化與臨時分享結界屬性鍵
+    "ᛖ·ᛈᚱ": "profile",
+    "ᛖ·ᚷ": "grade_level",
+    "ᛖ·ᛚ": "locked",
+    "ᛖ·ᛈᚠ": "persona_file",
+    "ᛊ·ᛖ": "expire",
+    "ᛊ·ᚲ": "require_code",
+    "ᛊ·ᛗ": "max_per_guest",
+    "ᛊ·ᚷᚱ": "global_rpm",
 }
 
 CANONICAL_KEY_TO_ELVISH: dict[str, str] = {v: k for k, v in ELVISH_KEY_TO_CANONICAL.items()}
@@ -189,6 +200,14 @@ ELVISH_VAL_TO_CANONICAL: dict[str, str] = {
     "ᚺ·ᚾ": "AGENT",
     "ᚺ·ᚠ": "FLUX",
     "ᚺ·ᛈᛚ": "POLLINATIONS",
+    # v0.3.2 教育配置與年級枚舉
+    "ᛖ·ᛞ": "EDU",
+    "ᚷ·ᛖᛗ": "ELEMENTARY_MID",
+    "ᚷ·ᛖᚺ": "ELEMENTARY_HIGH",
+    "ᚷ·ᛃᚺ": "JUNIOR_HIGH",
+    "ᚷ·ᛊᚺ": "SENIOR_HIGH",
+    "ᚷ·ᚢ": "UNIVERSITY",
+    "ᚷ·ᛈ": "PUBLIC",
 }
 
 CANONICAL_VAL_TO_ELVISH: dict[str, str] = {
@@ -209,6 +228,13 @@ CANONICAL_VAL_TO_ELVISH: dict[str, str] = {
     "AGENT": "ᚺ·ᚾ",
     "FLUX": "ᚺ·ᚠ",
     "POLLINATIONS": "ᚺ·ᛈᛚ",
+    "EDU": "ᛖ·ᛞ",
+    "ELEMENTARY_MID": "ᚷ·ᛖᛗ",
+    "ELEMENTARY_HIGH": "ᚷ·ᛖᚺ",
+    "JUNIOR_HIGH": "ᚷ·ᛃᚺ",
+    "SENIOR_HIGH": "ᚷ·ᛊᚺ",
+    "UNIVERSITY": "ᚷ·ᚢ",
+    "PUBLIC": "ᚷ·ᛈ",
 }
 
 
@@ -221,7 +247,7 @@ def is_elvish_dialect(source: str) -> bool:
     """判斷輸入文字是否屬於可讀靈紋精靈語（或精靈語加密封印）。"""
     if is_sealed_elvish(source):
         return True
-    markers = ("✧ ᛟ", "⟡ ᚲ", "⌘ ᚺ:", "⛨ ᛊ:", "☉ ᛊ", "❖ ᛉ")
+    markers = ("✧ ᛟ", "⟡ ᚲ", "⌘ ᚺ:", "⛨ ᛊ:", "☉ ᛊ", "❖ ᛉ", "⚘ ᛖ:", "⟐ ᛊ:")
     return any(m in source for m in markers)
 
 

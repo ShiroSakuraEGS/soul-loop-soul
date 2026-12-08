@@ -11,11 +11,13 @@ from soul_lang.language.ir import (
     ConnectOp,
     ConvertOp,
     DeployOp,
+    EducationProfileOp,
     HarnessConfigOp,
     LoopOp,
     OpenChatOp,
     OrganizeOp,
     SecurityProfileOp,
+    SharePolicyOp,
     SoulIR,
 )
 from soul_lang.security.secrets import contains_secrets
@@ -171,6 +173,50 @@ def validate_ir(ir: SoulIR) -> SemanticValidationResult:
                         reason=f"不支援的行為風格模式 `{op.behavior_mode}`，合法值為 AUTO、CHARACTER 或 AGENT。",
                         location=f"{ir.source_name}:{op.source_line}",
                         resource="HARNESS.BEHAVIOR_MODE",
+                    )
+
+            elif isinstance(op, EducationProfileOp):
+                raw_edu = " ".join([op.profile, op.grade_level, op.persona_file, str(op.extra)])
+                if contains_secrets(raw_edu):
+                    raise SoulError(
+                        SoulErrorCode.S009,
+                        reason="EDUCATION 區塊禁止嵌入明文 API 金鑰，請使用 `soul key set` 安全封印金鑰。",
+                        location=f"{ir.source_name}:{op.source_line}",
+                        resource="EDUCATION",
+                    )
+                valid_grades = {
+                    "ELEMENTARY_MID",
+                    "ELEMENTARY_HIGH",
+                    "JUNIOR_HIGH",
+                    "SENIOR_HIGH",
+                    "UNIVERSITY",
+                    "PUBLIC",
+                }
+                if op.grade_level.upper() not in valid_grades:
+                    raise SoulError(
+                        SoulErrorCode.S010,
+                        error_type="Semantic Error",
+                        reason=f"不支援的教育對象年級 `{op.grade_level}`，合法值為：{sorted(valid_grades)}。",
+                        location=f"{ir.source_name}:{op.source_line}",
+                        resource="EDUCATION.GRADE_LEVEL",
+                    )
+
+            elif isinstance(op, SharePolicyOp):
+                raw_share = " ".join([op.expire, str(op.extra)])
+                if contains_secrets(raw_share):
+                    raise SoulError(
+                        SoulErrorCode.S009,
+                        reason="SHARE 區塊禁止寫入明文 API 金鑰。",
+                        location=f"{ir.source_name}:{op.source_line}",
+                        resource="SHARE",
+                    )
+                if op.max_per_guest <= 0 or op.global_rpm <= 0:
+                    raise SoulError(
+                        SoulErrorCode.S010,
+                        error_type="Semantic Error",
+                        reason="SHARE 區塊的 `max_per_guest` 與 `global_rpm` 必須大於 0。",
+                        location=f"{ir.source_name}:{op.source_line}",
+                        resource="SHARE",
                     )
 
             elif isinstance(op, OpenChatOp):

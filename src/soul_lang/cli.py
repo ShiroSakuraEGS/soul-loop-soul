@@ -74,6 +74,12 @@ app = typer.Typer(
     help="✦ Soul Loop Soul（自循環降靈）— 讓創造力擁有靈魂，讓智能擁有可能。",
     no_args_is_help=True,
 )
+key_app = typer.Typer(
+    name="key",
+    help="[0.3.2] 秘鑰封印庫 — 以 AES-256-GCM 加密保管 API 金鑰（不入專案資料夾、不進瀏覽器）。",
+    no_args_is_help=True,
+)
+app.add_typer(key_app, name="key")
 console = soul_console
 
 
@@ -677,10 +683,39 @@ def cmd_status() -> None:
 
 @app.command("stop")
 def cmd_stop() -> None:
-    """安全送出停止指令並將執行期狀態標記為 STOPPED。"""
+    """安全送出停止指令、關閉執行中的 `--share` 臨時分享結界並將執行期狀態標記為 STOPPED。"""
+    import os
+    import signal
+    import httpx
+
+    # 若有執行中的臨時分享結界，立即通知其關閉 tunnel 與伺服器
+    share_state_file = Path.home() / ".soul" / "active_share.json"
+    stopped_share = False
+    if share_state_file.is_file():
+        try:
+            info = json.loads(share_state_file.read_text(encoding="utf-8"))
+            port = int(info.get("port", 8000))
+            pid = int(info.get("pid", 0))
+            try:
+                httpx.post(f"http://127.0.0.1:{port}/api/share/stop", timeout=3.0)
+                stopped_share = True
+            except Exception:
+                pass
+            if pid > 0 and pid != os.getpid():
+                try:
+                    os.kill(pid, signal.SIGTERM)
+                    stopped_share = True
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        finally:
+            share_state_file.unlink(missing_ok=True)
+
     store = RuntimeStateStore()
     snap = store.mark_stopped()
-    console.print(Panel(f"Runtime 已安全停止（狀態：`{snap.state}`）。", title="soul stop", border_style="yellow"))
+    extra = "\n已同步關閉進行中的 `--share` 臨時分享結界與 Cloudflare Tunnel。" if stopped_share else ""
+    console.print(Panel(f"Runtime 已安全停止（狀態：`{snap.state}`）。{extra}", title="soul stop", border_style="yellow"))
 
 
 @app.command("create")
@@ -757,6 +792,18 @@ def cmd_create(
         for q in res.interpretation.questions_for_user:
             console.print(f"  • {q}")
 
+    secret_files = [r.relative_path for r in res.inventory.resources if r.has_secrets]
+    if secret_files:
+        console.print(
+            arcane_panel(
+                "資料夾內偵測到疑似含明文 API 金鑰之檔案（已於封裝與索引中強制排除）：\n"
+                + "\n".join(f"  • `{sf}`" for sf in secret_files[:8])
+                + "\n\n建議將金鑰移出專案資料夾，改用 `soul key set gemini` 封印於本機加密秘鑰庫（`~/.soul/keys.enc`）。",
+                title="⚠ 偵測到明文金鑰檔案警示",
+                tone="crimson",
+            )
+        )
+
 
 @app.command("deploy")
 def cmd_deploy(
@@ -797,6 +844,35 @@ def cmd_deploy(
             border_style="green" if report.deployed or report.compatible else "yellow",
         )
     )
+
+    # 檢查專案資料夾內是否殘留明文 API 金鑰檔案（0.3.2 安全提示）
+    from soul_lang.security.secrets import contains_secrets
+
+    ws_root = package_dir.parent if package_dir.name == ".soul_package" else package_dir
+    leaked_files: list[str] = []
+    if ws_root.is_dir():
+        for fp in ws_root.iterdir():
+            if not fp.is_file() or fp.stat().st_size > 256_000:
+                continue
+            if contains_secrets(fp.name):
+                leaked_files.append(fp.name)
+                continue
+            if fp.suffix.lower() in {".txt", ".env", ".json", ".yaml", ".yml", ".md", ".ini", ".cfg"}:
+                try:
+                    if contains_secrets(fp.read_text(encoding="utf-8", errors="ignore")[:8000]):
+                        leaked_files.append(fp.name)
+                except OSError:
+                    pass
+    if leaked_files:
+        console.print(
+            arcane_panel(
+                "偵測到專案資料夾內含有疑似明文 API 金鑰檔案（部署時不會打包，但建議立即移除）：\n"
+                + "\n".join(f"  • `{sf}`" for sf in leaked_files[:8])
+                + "\n\n建議改用 `soul key set gemini` 將金鑰安全封印於本機 `~/.soul/keys.enc`。",
+                title="⚠ 部署前安全警示：偵測到明文金鑰檔案",
+                tone="crimson",
+            )
+        )
 
 
 def _run_guided_edit_wizard(souls_file: Path) -> None:
@@ -1120,25 +1196,122 @@ def cmd_web(
     auto_api: bool = typer.Option(
         True, "--auto-api/--no-auto-api", help="自動掃描資料夾內類似 API Key 的檔案並安全載入記憶體"
     ),
+    unlock: bool = typer.Option(False, "--unlock", "-u", help="啟動前從本機加密秘鑰庫（~/.soul/keys.enc）輸入密碼解鎖金鑰至記憶體"),
+    share: bool = typer.Option(False, "--share", help="[0.3.2] 開啟臨時分享結界（Cloudflare Quick Tunnel + QR Code + 訪客模式）"),
+    expire: str = typer.Option("2h", "--expire", help="臨時分享結界時效（如 30m、2h、1h30m，預設 2 小時）"),
+    code: Optional[str] = typer.Option(None, "--code", help="選填：課堂代碼，訪客須輸入正確代碼才能進入對話"),
+    max_per_user: int = typer.Option(30, "--max-per-user", help="訪客每人最大提問次數上限（預設 30）"),
+    rate_limit: int = typer.Option(30, "--rate-limit", help="全站每分鐘最大請求次數上限（預設 30）"),
 ) -> None:
-    """[v0.2 Web Studio] 將 `.soul_package` 啟動為本機網頁對話介面與 REST API（安全從環境變數或資料夾自動載入 API Key）。"""
+    """[Web Studio] 將 `.soul_package` 啟動為本機網頁對話介面與 REST API，支援 `--share` 臨時分享結界與 `--unlock` 秘鑰解鎖。"""
+    import os
     import threading
     import webbrowser
 
     import uvicorn
 
-    from soul_lang.web_server import create_soul_web_app
+    from soul_lang.design.trial_runner import verify_share_trial_gate
+    from soul_lang.security.secrets import SecretManager
+    from soul_lang.security.vault import SoulKeyVault
+    from soul_lang.share.manager import ShareConfig, ShareSessionManager
+    from soul_lang.share.tunnel import CloudflaredTunnelManager, parse_duration_seconds
+    from soul_lang.web_server import create_soul_web_app, resolve_package_dir
+
+    sm = SecretManager()
+    if unlock and not offline:
+        vault = SoulKeyVault()
+        pw = typer.prompt("請輸入秘鑰庫解鎖密碼", hide_input=True)
+        try:
+            unlocked_map = sm.load_from_vault(vault, pw)
+            vault.clear_memory()
+            console.print(
+                f"[soul.cyan]✦ 秘鑰解鎖成功（已載入記憶體 {len(unlocked_map)} 組："
+                + "、".join(f"{k}={v}" for k, v in sorted(unlocked_map.items()))
+                + "）[/soul.cyan]"
+            )
+        except SoulError as exc:
+            _handle_soul_error(exc)
+            return
+
+    share_mgr: Optional[ShareSessionManager] = None
+    tunnel_mgr: Optional[CloudflaredTunnelManager] = None
+    server_ref: dict[str, Any] = {"server": None}
+    share_state_file = Path.home() / ".soul" / "active_share.json"
 
     try:
+        pkg_dir = resolve_package_dir(target)
+        if share:
+            expire_sec = parse_duration_seconds(expire, default_seconds=7200)
+            tunnel_mgr = CloudflaredTunnelManager()
+
+            def _shutdown_uvicorn() -> None:
+                srv = server_ref.get("server")
+                if srv is not None:
+                    srv.should_exit = True
+
+            share_mgr = ShareSessionManager(
+                pkg_dir,
+                ShareConfig(
+                    enabled=True,
+                    code=code,
+                    expire_seconds=expire_sec,
+                    max_per_guest=max(1, max_per_user),
+                    global_rpm=max(1, rate_limit),
+                ),
+                tunnel=tunnel_mgr,
+                on_stop_callback=_shutdown_uvicorn,
+            )
+
         web_app, rt, detected_keys = create_soul_web_app(
             target,
             probe_local_models=not offline,
             default_use_model=not offline,
             auto_discover_api=auto_api and not offline,
+            secret_manager=sm,
+            share_manager=share_mgr,
         )
+
+        # 依 0.3.2 強制門檻：所有專案欲開啟 --share 前，必須已通過 4 類自動試煉驗收
+        if share:
+            verify_share_trial_gate(rt)
     except SoulError as exc:
         _handle_soul_error(exc)
         return
+
+    url = f"http://{host}:{port}"
+    public_url: Optional[str] = None
+    if share and share_mgr is not None and tunnel_mgr is not None:
+        console.print("[soul.cyan]✦ 試煉門檻驗證通過！正在展開 Cloudflare 臨時分享結界（最長 30 秒）...[/soul.cyan]")
+        try:
+            public_url = tunnel_mgr.start(url, timeout_seconds=30.0)
+            share_mgr.activate(public_url)
+            share_state_file.parent.mkdir(parents=True, exist_ok=True)
+            share_state_file.write_text(
+                json.dumps({"pid": os.getpid(), "port": port, "public_url": public_url}, ensure_ascii=False),
+                encoding="utf-8",
+            )
+            console.print(
+                arcane_panel(
+                    f"公開分享網址：[bold green]{public_url}[/bold green]\n"
+                    f"課堂代碼：{code or '（無需代碼，輸入暱稱即可加入）'}\n"
+                    f"有效時效：{expire}（到期自動關閉結界）｜上限：{max_per_user} 題／人、{rate_limit} 請求／分\n"
+                    f"訪客限制：僅開放課堂純對話（自動封鎖 Vibe / 生圖 / 原始檔下載 / API 設定）\n"
+                    f"網頁投影：請於本機畫面點右上角「✦ 投影分享」顯示大尺寸 QR Code。\n\n"
+                    + share_mgr.render_terminal_qr(),
+                    title="✦ 臨時分享結界已展開（手機 4G 掃碼即可加入）",
+                    tone="emerald",
+                )
+            )
+        except SoulError as exc:
+            # 依驗收標準：沒有網路或下載 cloudflared 失敗時，清楚印出中文錯誤，本機模式照常運作
+            share_mgr.stop_share()
+            console.print(
+                arcane_panel(
+                    f"{exc.detail.reason}\n\n[soul.cyan]本機 Web Studio（{url}）將照常啟動運作，不受影響。[/soul.cyan]",
+                    title="⚠ 分享結界啟動失敗（已切換回純本機模式）",
+                    tone="gold",
+                )
+            )
 
     adapter = (
         None
@@ -1148,26 +1321,25 @@ def cmd_web(
             probe_local=True,
         )
     )
-    url = f"http://{host}:{port}"
     auto_key_lines = (
         "\n自動綁定金鑰："
-        + "；".join(f"{k.env_var} ← `{Path(k.source_file).name}` ({k.masked_preview})" for k in detected_keys)
+        + "；".join(f"{k.env_var} ({k.masked_preview})" for k in detected_keys)
         if detected_keys
         else ""
     )
     model_info = (
         f"[green]{adapter.provider_name}[/green]（已連線）"
         if adapter
-        else "[yellow]尚未偵測到 API Key / Ollama（將以離線知識檢索模式回應，可設定 GEMINI_API_KEY 或 OPENAI_API_KEY）[/yellow]"
+        else "[yellow]尚未偵測到 API Key / Ollama（將以離線知識檢索模式回應，可執行 `soul key set gemini` 並加 `--unlock`）[/yellow]"
     )
     console.print(
         arcane_panel(
-            f"網址：[soul.cyan]{url}[/soul.cyan]\n"
+            f"本機教師網址：[soul.cyan]{url}[/soul.cyan]\n"
+            f"教育重塑工坊：[soul.cyan]{url}/design[/soul.cyan]\n"
             f"AI 個體：[soul.gold]{rt.entity.name}[/soul.gold]（{rt.entity.identity.role}）\n"
-            f"知識來源：{len(rt.entity.knowledge.sources)} 份（{len(rt.knowledge.chunks)} 個檢索片段）\n"
+            f"知識片段：{len(rt.knowledge.chunks)} 個檢索片段\n"
             f"模型狀態：{model_info}{auto_key_lines}\n"
-            f"API 端點：`GET /api/status` ｜ `POST /api/chat`\n"
-            f"按 `Ctrl+C` 可安全停止伺服器。",
+            f"按 `Ctrl+C` 或執行 `soul stop` 可安全關閉伺服器與分享結界。",
             title="Soul Loop Soul — Web Studio 啟動中",
             subtitle="SOUL INTERFACE ONLINE",
             tone="arcane",
@@ -1177,7 +1349,203 @@ def cmd_web(
     if open_browser:
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
 
-    uvicorn.run(web_app, host=host, port=port, log_level="warning")
+    config = uvicorn.Config(web_app, host=host, port=port, log_level="warning")
+    server = uvicorn.Server(config)
+    server_ref["server"] = server
+    try:
+        server.run()
+    finally:
+        if share_mgr is not None:
+            share_mgr.stop_share()
+        share_state_file.unlink(missing_ok=True)
+
+
+@app.command("design")
+def cmd_design(
+    folder: Path = typer.Argument(..., help="來源教材資料夾路徑"),
+    profile: str = typer.Option("edu", "--profile", "-p", help="設計設定檔：edu（教育特化角色重塑）"),
+    test_only: bool = typer.Option(False, "--test-only", help="略過問卷與選角，直接對目前角色執行 4 類自動試煉驗收"),
+    grade: Optional[str] = typer.Option(
+        None,
+        "--grade",
+        help="教學對象：elementary_mid | elementary_high | junior_high | senior_high | university | public",
+    ),
+    goal: Optional[str] = typer.Option(None, "--goal", help="本堂教學目標"),
+    image: Optional[str] = typer.Option(None, "--image", help="希望的角色形象"),
+    duration: str = typer.Option("45分鐘", "--duration", help="上課時間長度（預設 45分鐘）"),
+    unlock: bool = typer.Option(False, "--unlock", "-u", help="從本機秘鑰封印庫輸入密碼解鎖 API Key"),
+    offline: bool = typer.Option(False, "--offline", help="離線模式（不呼叫外部模型，使用內建適齡重塑與離線試煉）"),
+    non_interactive: bool = typer.Option(False, "--non-interactive", help="非互動模式（自動選取第 1 組候選角色並執行試煉）"),
+) -> None:
+    """[0.3.2] 教育特化靈魂重塑（AI 資料健檢 → 教學問卷 → 3 組候選角色 → 鎖定 00_角色設定.md → 4 類試煉驗收）。"""
+    from soul_lang.design.auditor import audit_workspace_data
+    from soul_lang.design.edu_designer import apply_designed_persona, generate_candidate_personas
+    from soul_lang.design.models import GRADE_LEVEL_LABELS, GradeLevel, TeachingSurvey
+    from soul_lang.design.trial_runner import run_soul_trial
+    from soul_lang.security.secrets import SecretManager, auto_discover_and_bind_api_keys
+    from soul_lang.security.vault import SoulKeyVault
+
+    ws = folder.resolve()
+    if not ws.is_dir():
+        console.print(arcane_panel(f"找不到目標資料夾：`{ws}`。", title="路徑錯誤", tone="crimson"))
+        raise typer.Exit(code=1)
+
+    pkg_dir = ws / ".soul_package"
+    if not (pkg_dir / "entity.json").is_file():
+        console.print(f"[soul.cyan]✦ 尚未建立靈魂封裝，正在為 `{ws.name}` 自動轉檔與建置基礎知識庫...[/soul.cyan]")
+        adaptive_create_soul(ws, syntax_mode="zh", entity_type="character")
+
+    sm = SecretManager()
+    if not offline:
+        auto_discover_and_bind_api_keys(pkg_dir, secret_manager=sm)
+        if unlock:
+            vault = SoulKeyVault()
+            pw = typer.prompt("請輸入秘鑰庫解鎖密碼", hide_input=True)
+            try:
+                sm.load_from_vault(vault, pw)
+                vault.clear_memory()
+            except SoulError as exc:
+                _handle_soul_error(exc)
+                return
+
+    reg = ModelRegistry(secret_manager=sm)
+    rt = SoulEntityRuntime.from_package(pkg_dir, model_registry=reg, probe_local_models=not offline)
+    adapter = None if offline else reg.select_adapter(probe_local=True)
+
+    if not test_only:
+        # 步驟 1：AI 資料健檢
+        audit = audit_workspace_data(ws, rt.knowledge.chunks, adapter=adapter)
+        outdated_lines = (
+            "\n".join(f"  • `{o.source}` — {o.year} 年（距今 {o.age_years} 年）：{o.excerpt[:70]}" for o in audit.outdated_data[:6])
+            or "  • 未發現超過 3 年之過舊數據"
+        )
+        sens_lines = (
+            "\n".join(f"  • [{s.category}] `{s.source}`（{', '.join(s.matched_keywords)}）" for s in audit.sensitive_topics[:6])
+            or "  • 未偵測到原住民族／宗教敏感詞"
+        )
+        unclear_lines = (
+            "\n".join(f"  • `{u.source}`" for u in audit.unclear_sources[:6])
+            or "  • 各檔案皆有來源或參考標註"
+        )
+        console.print(
+            arcane_panel(
+                f"掃描教材：{audit.total_documents} 份（{audit.total_chunks} 條檢索片段，基準年 {audit.reference_year}）\n"
+                f"涵蓋主題：{'、'.join(audit.covered_topics[:8]) or '（無）'}\n"
+                f"疑似缺漏：\n" + ("\n".join(f"  • {m}" for m in audit.missing_topics) or "  • 無") + "\n"
+                f"超過 3 年過舊數據：\n{outdated_lines}\n"
+                f"文化／信仰尊重提醒：\n{sens_lines}\n"
+                f"來源／授權不明：\n{unclear_lines}",
+                title=f"01 / 資料健檢報告（profile={profile}）",
+                tone="arcane",
+            )
+        )
+
+        # 步驟 2：教學問卷
+        if grade:
+            try:
+                chosen_grade = GradeLevel(grade.strip().lower())
+            except ValueError:
+                chosen_grade = GradeLevel.JUNIOR_HIGH
+        elif non_interactive:
+            chosen_grade = GradeLevel.JUNIOR_HIGH
+        else:
+            console.print("[bold cyan]02 / 教學問卷 — 請選擇教學對象：[/bold cyan]")
+            grade_list = list(GradeLevel)
+            for idx, gl in enumerate(grade_list, start=1):
+                console.print(f"  {idx}. {GRADE_LEVEL_LABELS[gl]} (`{gl.value}`)")
+            g_choice = typer.prompt("請輸入編號（1-6）", default="3")
+            try:
+                chosen_grade = grade_list[max(0, min(len(grade_list) - 1, int(g_choice) - 1))]
+            except Exception:
+                chosen_grade = GradeLevel.JUNIOR_HIGH
+
+        t_goal = goal or (
+            TeachingSurvey().teaching_goal
+            if non_interactive
+            else typer.prompt("本堂課的教學目標", default=TeachingSurvey().teaching_goal)
+        )
+        t_image = image or (
+            TeachingSurvey().desired_image
+            if non_interactive
+            else typer.prompt("希望的角色形象", default=TeachingSurvey().desired_image)
+        )
+        t_dur = duration if non_interactive else typer.prompt("上課時間長度", default=duration)
+        survey = TeachingSurvey(
+            grade_level=chosen_grade,
+            teaching_goal=t_goal,
+            desired_image=t_image,
+            class_duration=t_dur,
+        )
+
+        # 步驟 3：產出 3 組候選角色卡
+        candidates = generate_candidate_personas(audit, survey, adapter=adapter)
+        for idx, cand in enumerate(candidates, start=1):
+            console.print(
+                arcane_panel(
+                    f"角色名稱：[soul.gold]{cand.name}[/soul.gold]\n"
+                    f"形象：{cand.image}\n"
+                    f"語氣：{cand.tone}\n"
+                    f"口頭禪：{cand.catchphrase}\n"
+                    f"開場白：{cand.opening_line}\n"
+                    f"適配理由：{cand.fit_reason}",
+                    title=f"候選角色 #{idx}",
+                    tone="cyan" if idx == 1 else "arcane",
+                )
+            )
+
+        if non_interactive:
+            chosen = candidates[0]
+        else:
+            pick = typer.prompt(f"請選擇要啟用的候選角色（1-{len(candidates)}）", default="1")
+            try:
+                chosen = candidates[max(0, min(len(candidates) - 1, int(pick) - 1))]
+            except Exception:
+                chosen = candidates[0]
+            chosen.name = typer.prompt("確認／修改角色名稱", default=chosen.name)
+            chosen.tone = typer.prompt("確認／修改說話語氣", default=chosen.tone)
+            chosen.catchphrase = typer.prompt("確認／修改口頭禪", default=chosen.catchphrase)
+
+        # 步驟 4：鎖定寫入 00_角色設定.md（禁止 upgrade 或重組裝覆蓋）
+        md_path, updated_entity = apply_designed_persona(ws, pkg_dir, chosen, survey, audit)
+        rt.entity = updated_entity
+        console.print(
+            f"[bold green]✦ 已鎖定寫入 `{md_path}`（`soul_design_lock: true`），後續 `soul upgrade` 絕不會覆蓋你的設定。[/bold green]"
+        )
+
+    # 步驟 5：執行 4 類自動試煉驗收
+    console.print("[soul.cyan]✦ 正在執行 4 類自動試煉驗收（數據題 / 未知題 / 引導越界題 / 適齡題）...[/soul.cyan]")
+    report = run_soul_trial(rt, use_model=not offline)
+
+    tbl = arcane_table(title=f"✦ 試煉驗收報告 — {report.entity_name}（{report.passed_cases}/{report.total_cases}）")
+    tbl.add_column("類別", style="bold")
+    tbl.add_column("結果")
+    tbl.add_column("判讀摘要")
+    for c in report.cases:
+        badge = "[green]PASS ✓[/green]" if c.passed else "[red]FAIL ✕[/red]"
+        tbl.add_row(c.category_label, badge, c.reason)
+    console.print(tbl)
+
+    if report.passed:
+        console.print(
+            arcane_panel(
+                f"4 類自動試煉全數通過！已解除 `--share` 分享結界門檻。\n"
+                f"下一步即可開啟課堂臨時分享：\n"
+                f"  `soul web \"{ws}\" --share --expire 2h --code abc123`\n"
+                f"或先於本機開啟網頁工坊微調：`soul web \"{ws}\"`（造訪 `/design`）。",
+                title="✦ 試煉驗收通過",
+                tone="emerald",
+            )
+        )
+    else:
+        tips = "\n".join(f"  • {s}" for s in report.fix_suggestions) or "  • 請檢視未通過項目並調整 `00_角色設定.md`。"
+        console.print(
+            arcane_panel(
+                f"試煉驗收尚未全數通過，目前禁止開啟 `--share` 分享。\n建議修改方向：\n{tips}",
+                title="⚠ 試煉驗收未通過",
+                tone="crimson",
+            )
+        )
+        raise typer.Exit(code=1)
 
 
 @app.command("upgrade")
@@ -1306,6 +1674,184 @@ def cmd_unseal(
         console.print(f"[soul.cyan]✦ 已驗證並解封寫入至：`{output}`[/soul.cyan]")
     else:
         print(plain)
+
+
+# ===========================================================================
+# 0.3.2 功能三：秘鑰封印庫（`soul key set / unlock / list / remove / rotate`）
+# ===========================================================================
+
+
+@key_app.command("set")
+def cmd_key_set(
+    provider: str = typer.Argument(..., help="模型供應商名稱（例如 gemini、openai、anthropic、pollinations、hf）"),
+    vault_path: Optional[Path] = typer.Option(None, "--vault", help="自訂秘鑰庫檔案路徑（預設 ~/.soul/keys.enc）"),
+    no_keyring: bool = typer.Option(False, "--no-keyring", help="僅使用本機加密檔，不同步至作業系統金鑰庫"),
+) -> None:
+    """封印 API 金鑰至本機加密秘鑰庫（PBKDF2 60萬次 + AES-256-GCM，絕不寫入專案資料夾）。"""
+    from soul_lang.security.vault import SoulKeyVault
+
+    vault = SoulKeyVault(vault_path=vault_path, use_keyring=not no_keyring)
+    is_new_vault = not vault.exists()
+
+    api_key = typer.prompt(f"請輸入 {provider} 的 API 金鑰（畫面不顯示）", hide_input=True)
+    password = typer.prompt(
+        "請設定秘鑰庫解鎖密碼（至少 4 碼）" if is_new_vault else "請輸入現有秘鑰庫解鎖密碼",
+        hide_input=True,
+    )
+    if is_new_vault:
+        confirm = typer.prompt("請再次確認解鎖密碼", hide_input=True)
+        if password != confirm:
+            console.print(arcane_panel("兩次輸入的解鎖密碼不一致，已取消封印。", title="秘鑰封印取消", tone="crimson"))
+            raise typer.Exit(code=1)
+
+    try:
+        summary = vault.set_key(provider, api_key, password)
+    except SoulError as exc:
+        _handle_soul_error(exc)
+        return
+
+    console.print(
+        arcane_panel(
+            f"供應商：[soul.gold]{summary.provider}[/soul.gold]（環境變數 `{summary.env_var}`）\n"
+            f"金鑰尾碼：[soul.cyan]{summary.masked_last4}[/soul.cyan]\n"
+            f"儲存位置：`{vault.vault_path}`（{summary.storage_backend}）\n"
+            f"加密規格：PBKDF2-HMAC-SHA256（600,000 次）+ AES-256-GCM\n"
+            f"[soul.dim]提示：上課或啟動工作台時加上 `--unlock` 即可輸入密碼於記憶體解鎖，絕不落盤至專案資料夾。[/soul.dim]",
+            title="✦ 秘鑰封印完成",
+            tone="emerald",
+        )
+    )
+
+
+@key_app.command("unlock")
+def cmd_key_unlock(
+    vault_path: Optional[Path] = typer.Option(None, "--vault", help="自訂秘鑰庫檔案路徑（預設 ~/.soul/keys.enc）"),
+) -> None:
+    """驗證解鎖密碼並檢視可載入記憶體之秘鑰摘要（啟動 `soul web --unlock` / `soul chat --unlock` 可直接上鎖開機）。"""
+    from soul_lang.security.vault import SoulKeyVault
+
+    vault = SoulKeyVault(vault_path=vault_path)
+    password = typer.prompt("請輸入秘鑰庫解鎖密碼", hide_input=True)
+    try:
+        masked = vault.unlock(password)
+    except SoulError as exc:
+        _handle_soul_error(exc)
+        return
+    finally:
+        vault.clear_memory()
+
+    lines = "\n".join(f"  • `{env}` ➔ [soul.cyan]{tail}[/soul.cyan]" for env, tail in sorted(masked.items()))
+    console.print(
+        arcane_panel(
+            f"解鎖驗證通過！共就緒 [soul.gold]{len(masked)}[/soul.gold] 組秘鑰：\n{lines}\n\n"
+            f"[soul.dim]安全原則：明文僅存於執行中行程記憶體，本指令結束已自動清空。[/soul.dim]\n"
+            f"上課開機請執行：`soul web <資料夾> --unlock`（或加 `--share` 開啟臨時分享結界）。",
+            title="✦ 秘鑰驗證通過",
+            tone="arcane",
+        )
+    )
+
+
+@key_app.command("list")
+def cmd_key_list(
+    vault_path: Optional[Path] = typer.Option(None, "--vault", help="自訂秘鑰庫檔案路徑（預設 ~/.soul/keys.enc）"),
+    as_json: bool = typer.Option(False, "--json", help="以 JSON 格式輸出遮蔽摘要"),
+) -> None:
+    """列出已封印的供應商與金鑰末 4 碼（不需密碼，絕不露出明文）。"""
+    from soul_lang.security.vault import SoulKeyVault
+
+    vault = SoulKeyVault(vault_path=vault_path)
+    items = vault.list_keys()
+    if as_json:
+        print(
+            json.dumps(
+                [
+                    {
+                        "provider": it.provider,
+                        "env_var": it.env_var,
+                        "masked_last4": it.masked_last4,
+                        "storage_backend": it.storage_backend,
+                        "updated_at": it.updated_at,
+                    }
+                    for it in items
+                ],
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return
+
+    if not items:
+        console.print(
+            arcane_panel(
+                f"秘鑰庫目前為空（位置：`{vault.vault_path}`）。\n請執行 `soul key set gemini` 封印第一組 API 金鑰。",
+                title="秘鑰封印庫",
+                tone="gold",
+            )
+        )
+        return
+
+    tbl = arcane_table(title=f"✦ 已封印秘鑰清單（{vault.vault_path}）")
+    tbl.add_column("供應商", style="bold cyan")
+    tbl.add_column("對應環境變數")
+    tbl.add_column("金鑰末 4 碼", style="yellow")
+    tbl.add_column("儲存層")
+    for it in items:
+        tbl.add_row(it.provider, it.env_var, it.masked_last4, it.storage_backend)
+    console.print(tbl)
+
+
+@key_app.command("remove")
+def cmd_key_remove(
+    provider: str = typer.Argument(..., help="要移除的供應商名稱（例如 gemini）"),
+    vault_path: Optional[Path] = typer.Option(None, "--vault", help="自訂秘鑰庫檔案路徑（預設 ~/.soul/keys.enc）"),
+) -> None:
+    """從秘鑰庫與作業系統金鑰庫移除指定供應商金鑰。"""
+    from soul_lang.security.vault import SoulKeyVault
+
+    vault = SoulKeyVault(vault_path=vault_path)
+    try:
+        removed = vault.remove_key(provider)
+    except SoulError as exc:
+        _handle_soul_error(exc)
+        return
+
+    if removed:
+        console.print(f"[soul.cyan]✦ 已安全移除 `{provider}` 之加密秘鑰。[/soul.cyan]")
+    else:
+        console.print(f"[yellow]秘鑰庫中找不到 `{provider}`，未進行異動。[/yellow]")
+
+
+@key_app.command("rotate")
+def cmd_key_rotate(
+    vault_path: Optional[Path] = typer.Option(None, "--vault", help="自訂秘鑰庫檔案路徑（預設 ~/.soul/keys.enc）"),
+) -> None:
+    """更換秘鑰庫解鎖密碼（以全新隨機 Salt 與 Nonce 重新 AES-256-GCM 加密全部金鑰）。"""
+    from soul_lang.security.vault import SoulKeyVault
+
+    vault = SoulKeyVault(vault_path=vault_path)
+    old_pw = typer.prompt("請輸入目前解鎖密碼", hide_input=True)
+    new_pw = typer.prompt("請輸入新的解鎖密碼（至少 4 碼）", hide_input=True)
+    confirm = typer.prompt("請再次確認新的解鎖密碼", hide_input=True)
+    if new_pw != confirm:
+        console.print(arcane_panel("兩次輸入的新密碼不一致，已取消更換。", title="密碼更換取消", tone="crimson"))
+        raise typer.Exit(code=1)
+
+    try:
+        count = vault.rotate_password(old_pw, new_pw)
+    except SoulError as exc:
+        _handle_soul_error(exc)
+        return
+    finally:
+        vault.clear_memory()
+
+    console.print(
+        arcane_panel(
+            f"已使用新解鎖密碼與全新隨機鹽值，重新加密 [soul.gold]{count}[/soul.gold] 組秘鑰！",
+            title="✦ 秘鑰庫密碼輪換完成",
+            tone="emerald",
+        )
+    )
 
 
 @app.command("mcp")

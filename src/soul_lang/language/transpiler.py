@@ -38,6 +38,7 @@ from soul_lang.language.ir import (
     CreationModeOp,
     DeployOp,
     DiscoverOp,
+    EducationProfileOp,
     GenerateReportOp,
     HarnessConfigOp,
     IdentifyOp,
@@ -52,6 +53,7 @@ from soul_lang.language.ir import (
     ResourceConfigOp,
     ReviewPolicyOp,
     SecurityProfileOp,
+    SharePolicyOp,
     SoulIR,
     UserGoalOp,
     VerifyOp,
@@ -110,6 +112,13 @@ _ENUM_TO_ZH: dict[str, str] = {
     "AGENT": "代理型",
     "FLUX": "FLUX",
     "POLLINATIONS": "POLLINATIONS",
+    "EDU": "教育模式",
+    "ELEMENTARY_MID": "國小中年級",
+    "ELEMENTARY_HIGH": "國小高年級",
+    "JUNIOR_HIGH": "國中",
+    "SENIOR_HIGH": "高中",
+    "UNIVERSITY": "大學",
+    "PUBLIC": "一般民眾",
 }
 
 
@@ -502,6 +511,49 @@ def _emit_op(op: IROperation, dialect: Dialect, indent: str) -> list[str]:
             lines.append(f"{sub}image_gen = {_bool_token(op.image_gen, 'en')}")
             lines.append(f"{sub}image_provider = {_enum_token(op.image_provider, 'en')}")
             lines.append(f"{sub}behavior_mode = {_enum_token(op.behavior_mode, 'en')}")
+        return lines
+
+    if isinstance(op, EducationProfileOp):
+        hdr = {"zh": "教育設定：", "en": "EDUCATION:", "elvish": "⚘ ᛖ:"}[dialect]
+        lines.append(f"{indent}{hdr}")
+        if dialect == "zh":
+            lines.append(f"{sub}配置 = {_enum_token(op.profile, 'zh')}")
+            lines.append(f"{sub}教學對象 = {_enum_token(op.grade_level, 'zh')}")
+            lines.append(f"{sub}鎖定角色 = {_bool_token(op.locked, 'zh')}")
+            lines.append(f"{sub}角色檔 = {_q(op.persona_file)}")
+        elif dialect == "elvish":
+            lines.append(f"{sub}{CANONICAL_KEY_TO_ELVISH['profile']} = {_enum_token(op.profile, 'elvish')}")
+            lines.append(f"{sub}{CANONICAL_KEY_TO_ELVISH['grade_level']} = {_enum_token(op.grade_level, 'elvish')}")
+            lines.append(f"{sub}{CANONICAL_KEY_TO_ELVISH['locked']} = {_bool_token(op.locked, 'elvish')}")
+            lines.append(f"{sub}{CANONICAL_KEY_TO_ELVISH['persona_file']} = {_q(op.persona_file)}")
+        else:
+            lines.append(f"{sub}profile = {_enum_token(op.profile, 'en')}")
+            lines.append(f"{sub}grade_level = {_enum_token(op.grade_level, 'en')}")
+            lines.append(f"{sub}locked = {_bool_token(op.locked, 'en')}")
+            lines.append(f"{sub}persona_file = {_q(op.persona_file)}")
+        return lines
+
+    if isinstance(op, SharePolicyOp):
+        hdr = {"zh": "分享結界：", "en": "SHARE:", "elvish": "⟐ ᛊ:"}[dialect]
+        lines.append(f"{indent}{hdr}")
+        if dialect == "zh":
+            lines.append(f"{sub}啟用 = {_bool_token(op.enabled, 'zh')}")
+            lines.append(f"{sub}時效 = {_q(op.expire)}")
+            lines.append(f"{sub}需要代碼 = {_bool_token(op.require_code, 'zh')}")
+            lines.append(f"{sub}每人上限 = {op.max_per_guest}")
+            lines.append(f"{sub}全站限流 = {op.global_rpm}")
+        elif dialect == "elvish":
+            lines.append(f"{sub}{CANONICAL_KEY_TO_ELVISH['enabled']} = {_bool_token(op.enabled, 'elvish')}")
+            lines.append(f"{sub}{CANONICAL_KEY_TO_ELVISH['expire']} = {_q(op.expire)}")
+            lines.append(f"{sub}{CANONICAL_KEY_TO_ELVISH['require_code']} = {_bool_token(op.require_code, 'elvish')}")
+            lines.append(f"{sub}{CANONICAL_KEY_TO_ELVISH['max_per_guest']} = {op.max_per_guest}")
+            lines.append(f"{sub}{CANONICAL_KEY_TO_ELVISH['global_rpm']} = {op.global_rpm}")
+        else:
+            lines.append(f"{sub}enabled = {_bool_token(op.enabled, 'en')}")
+            lines.append(f"{sub}expire = {_q(op.expire)}")
+            lines.append(f"{sub}require_code = {_bool_token(op.require_code, 'en')}")
+            lines.append(f"{sub}max_per_guest = {op.max_per_guest}")
+            lines.append(f"{sub}global_rpm = {op.global_rpm}")
         return lines
 
     if isinstance(op, AssembleOp):

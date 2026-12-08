@@ -32,6 +32,9 @@ ERROR_TAGS: dict[SoulErrorCode, tuple[str, str]] = {
     SoulErrorCode.S014: ("自循環已達安全終止上限", "Loop Safety Limit Reached"),
     SoulErrorCode.S015: ("降靈對話介面尚未就緒", "Chat Interface Unready"),
     SoulErrorCode.S016: ("未授權腳本已由沙箱封印", "Untrusted Script Sealed"),
+    SoulErrorCode.S017: ("秘鑰封印庫加解密異常", "Key Vault Error"),
+    SoulErrorCode.S018: ("臨時分享結界通道異常", "Share Tunnel Error"),
+    SoulErrorCode.S019: ("尚未通過靈魂試煉門檻", "Soul Trial Gate Blocked"),
 }
 
 # 伺服器啟動雙語指引（簡潔、冷靜、具自循環降靈核心感）

@@ -121,6 +121,59 @@ class SoulGenerator:
         )
         # 預先渲染並保存角色／代理 System Prompt，供檢視與直接套用
         entity.identity.generated_system_prompt = render_system_prompt(entity)
+
+        # v0.3.2 保護機制：若資料夾已存在老師鎖定的 `00_角色設定.md` / `edu_persona_lock.json`，
+        # 重新組裝時不得覆蓋老師確認過的角色名稱、形象、語氣、教育護欄與角色模式。
+        from soul_lang.design.edu_designer import build_edu_system_prompt, load_locked_persona
+        from soul_lang.design.models import CandidatePersona, EDU_DEFAULT_GUARDRAILS, GRADE_LEVEL_LABELS, GradeLevel, TeachingSurvey
+
+        locked = load_locked_persona(inventory.root_path)
+        if locked and locked.get("locked") is True:
+            persona_raw = locked.get("persona")
+            survey_raw = locked.get("survey")
+            if isinstance(persona_raw, dict):
+                try:
+                    locked_persona = CandidatePersona.model_validate(persona_raw)
+                    locked_survey = (
+                        TeachingSurvey.model_validate(survey_raw)
+                        if isinstance(survey_raw, dict)
+                        else TeachingSurvey(grade_level=locked_persona.grade_level)
+                    )
+                    entity.name = locked_persona.name
+                    entity.entity_type = EntityType.CHARACTER
+                    entity.identity.role = f"教育特化 AI 角色（{GRADE_LEVEL_LABELS[locked_persona.grade_level]}）"
+                    entity.identity.style_archetype = f"教育特化・{GRADE_LEVEL_LABELS[locked_persona.grade_level]}"
+                    entity.identity.appearance = locked_persona.image
+                    entity.identity.personality.traits = [
+                        f"適齡：{GRADE_LEVEL_LABELS[locked_persona.grade_level]}",
+                        "嚴守資料依據",
+                        "溫和引導回題",
+                        "尊重多元文化",
+                    ]
+                    entity.identity.personality.speaking_style = [
+                        locked_persona.tone,
+                        f"口頭禪：{locked_persona.catchphrase}",
+                    ]
+                    entity.identity.values = list(locked_persona.guardrails or EDU_DEFAULT_GUARDRAILS)
+                    entity.harness.behavior_mode = "character"
+                    entity.identity.generated_system_prompt = build_edu_system_prompt(
+                        locked_persona, locked_survey, entity
+                    )
+                except Exception:
+                    if locked.get("name"):
+                        entity.name = str(locked["name"])
+                    entity.harness.behavior_mode = "character"
+            else:
+                if locked.get("name"):
+                    entity.name = str(locked["name"])
+                try:
+                    gl = GradeLevel(str(locked.get("grade_level") or "junior_high"))
+                    entity.identity.role = f"教育特化 AI 角色（{GRADE_LEVEL_LABELS[gl]}）"
+                except ValueError:
+                    pass
+                entity.entity_type = EntityType.CHARACTER
+                entity.harness.behavior_mode = "character"
+
         return entity
 
     def generate_souls_code(

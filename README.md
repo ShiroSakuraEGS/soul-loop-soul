@@ -36,25 +36,24 @@
 
 ---
 
-## Folder-to-Soul 自適應降靈體系
+## Folder-to-Soul 自適應降靈體系（v0.3.2）
 
-**「任何資料夾，都可以成為一個 AI 個體的起點。」**
+**「任何資料夾，都可以成為一個可安全分享的 AI 角色起點。」**
 
-Soul Loop Soul 打通了從資料夾到可運行實體與網頁介面的完整端到端管線，並落實「**Soul Entity 與部署環境分離**」：
+Soul Loop Soul 打通了從資料夾到可運行實體、教育角色重塑與課堂即時分享的完整端到端管線，並落實「**Soul Entity 與部署環境分離**」：
 
-1. **一鍵自適應資料夾入口（`soul open <資料夾>`）**：
-   - 沒有 `.souls` 時：自動探索、轉檔為 Markdown + 索引、Safe-by-Default 安全分類並組裝 `.soul_package`。
-   - 已有 `.souls` 時：提供「**運行 / 引導式修改 / 安全刪除（僅清 Soul 產物、絕不刪原始檔）**」。
-2. **AI 角色自動風格性格與外貌 vs AI Agent 分流**：
-   - 建立時可選擇 **AI 角色（`--type character`）**，依資料夾檔名與文本氛圍自動隨機合成契合風格的性格特質、說話風格、外貌視覺印象與角色 System Prompt；或選擇 **AI Agent（`--type agent`）**，聚焦任務與工具執行。
-3. **內建自循環降靈 Web Studio（`soul web <資料夾或封裝>`）**：
-   - 零額外依賴啟動本機網頁對話介面與 REST API（`GET /api/status`、`POST /api/chat`），支援即時引用來源、記憶分組與點擊檔案快速提問。
-4. **12+ 家主流 AI API 金鑰前綴自動安全綁定**：
-   - 啟動 `soul web` / `soul chat` 時自動掃描資料夾內 Google AI（`AIza` / `AQ.`）、OpenAI、Anthropic、OpenRouter、xAI、Groq、Perplexity 等金鑰並**僅於後端記憶體中綁定**，絕不寫入專案檔或暴露給前端。
-5. **證據導向推導、四層驗證與跨環境部署**：
-   - 整合五大分析器（Identity / Personality / Knowledge / Capability / Relationship）、`user_override.json` 覆寫保留、四層驗證審批、SQLite 持久記憶，以及本機／雲端／實體裝置模擬器部署。
-6. **統一核心 API（`SoulCoreAPI`）× CLI × 官方 MCP（12 Tools）**：
-   - `soul open`、`soul web`、`soul create`、`soul deploy`、`soul-mcp` 與 Python SDK 共用同一套核心管線。
+1. **API 金鑰加密秘鑰庫（`soul key set / unlock / list / remove / rotate`）**：
+   - 使用 `PBKDF2-HMAC-SHA256`（600,000 次迭代）+ `AES-256-GCM` 加密保存於 `~/.soul/keys.enc`（並自動整合 Windows 認證管理員 / macOS 鑰匙圈 / Colab Secrets），金鑰絕不進入專案資料夾或瀏覽器，解鎖後僅存於行程記憶體。
+2. **教育特化角色重塑與 4 類自動試煉（`soul design <資料夾> --profile edu`）**：
+   - 先由 AI 產出**資料健檢報告**（過舊年份數據、原住民族／地方信仰文化標註、缺少主題與未標授權檔），再依教學問卷產出適齡分化之候選角色，寫入鎖定版 `00_角色設定.md`（不受 `soul upgrade` 或重組覆寫），並通過 4 類自動試聊試煉後方可對外分享。
+3. **課堂臨時分享結界（`soul web <資料夾> --share --expire 2h --code abc123`）**：
+   - 一行指令自動啟動 Cloudflare Quick Tunnel 產生公開網址與終端／大螢幕投影 QR Code，學生免帳號掃碼即可用手機對話；訪客嚴格鎖定為純聊天模式（關閉 Vibe Coding、生圖、原始檔下載與設定），並內建限流與 7 天匿名紀錄匯出。
+4. **一鍵自適應資料夾入口（`soul open <資料夾>`）與三方言加密（`soul transpile` / `soul upgrade`）**：
+   - 自動探索、轉檔為 Markdown + 索引、Safe-by-Default 安全分類並組裝 `.soul_package`；支援中文 ⇄ 英文 ⇄ 精靈語無損互轉與函數式架構自更新。
+5. **內建自循環降靈 Web Studio（`soul web <資料夾或封裝>`）**：
+   - 支援手機 RWD 與「**對話 / Vibe Coding HTML / Flux 生圖**」嚴格三選一互斥切換、老師端 `/design` 重塑工坊與一鍵結束分享。
+6. **統一核心 API（`SoulCoreAPI`）× CLI × 官方 MCP（12 Tools）× Google Colab**：
+   - `soul open`、`soul web --share`、`soul design`、`soul key`、`soul-mcp` 與 Colab `bot.launch_web(share=True)` 共用同一套核心管線。
 
 ### 官方技術規格書（`docs/`）
 - [SPEC_0.2.md](https://github.com/ShiroSakuraEGS/soul-loop-soul/blob/main/docs/SPEC_0.2.md) — 完整雙語語言與七層系統架構規格

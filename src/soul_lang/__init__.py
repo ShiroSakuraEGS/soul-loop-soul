@@ -7,6 +7,19 @@ from soul_lang.colab import (
     summon,
 )
 from soul_lang.core_api import FolderToSoulResult, SoulCoreAPI
+from soul_lang.design import (
+    CandidatePersona,
+    DataAuditReport,
+    GradeLevel,
+    TeachingSurvey,
+    TrialReport,
+    apply_designed_persona,
+    audit_workspace_data,
+    generate_candidate_personas,
+    load_locked_persona,
+    run_soul_trial,
+    verify_share_trial_gate,
+)
 from soul_lang.entities.schemas import (
     CreationMode,
     CreationRequest,
@@ -40,8 +53,16 @@ from soul_lang.language.transpiler import (
     translate_souls_file,
     transpile_souls,
 )
+from soul_lang.security.vault import SoulKeyVault
+from soul_lang.share import (
+    CloudflaredTunnelManager,
+    ShareConfig,
+    ShareSessionManager,
+    render_qr_svg,
+    render_qr_terminal,
+)
 
-__version__ = "0.3.1"
+__version__ = "0.3.2"
 
 __all__ = [
     "__version__",
@@ -77,4 +98,22 @@ __all__ = [
     "is_sealed_elvish",
     "seal_souls_elvish",
     "unseal_souls_elvish",
+    # v0.3.2 秘鑰封印庫、臨時分享結界與教育特化重塑
+    "SoulKeyVault",
+    "CloudflaredTunnelManager",
+    "ShareConfig",
+    "ShareSessionManager",
+    "render_qr_terminal",
+    "render_qr_svg",
+    "GradeLevel",
+    "DataAuditReport",
+    "TeachingSurvey",
+    "CandidatePersona",
+    "TrialReport",
+    "audit_workspace_data",
+    "generate_candidate_personas",
+    "apply_designed_persona",
+    "load_locked_persona",
+    "run_soul_trial",
+    "verify_share_trial_gate",
 ]

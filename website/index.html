@@ -70,15 +70,15 @@
         <div>
           <div class="eyebrow">
             <span class="eyebrow-dot" aria-hidden="true"></span>
-            <span>SOUL LOOP SOUL（自循環降靈）0.3 · .SOULS DSL</span>
+            <span>SOUL LOOP SOUL（自循環降靈）0.3.2 · .SOULS DSL</span>
           </div>
 
           <h1>讓創造力擁有靈魂，<br />讓智能擁有可能。</h1>
           <p class="hero-en">Giving Creativity a Soul. Giving Intelligence Possibilities.</p>
           <p class="hero-lead">
-            指定任何資料夾，透過確定性三方言語法（<code>中文 / English / 精靈語加密</code>）自動轉檔、安全分類並降靈為
-            <strong>AI 角色（有個性）</strong> 或 <strong>AI 代理（嚴格依資料）</strong>；支援 <strong>對話 / Vibe Coding HTML 即時預覽 / Pollinations Flux 生圖</strong>
-            三選一互動，以及函數式 <code>.souls</code> 架構自更新。
+            準備一個資料夾，透過確定性三方言語法（<code>中文 / English / 精靈語加密</code>）與 <strong>教育特化角色重塑（<code>soul design</code>）</strong>，
+            搭配 <strong>AES-256-GCM 秘鑰封印庫（<code>soul key</code>）</strong> 與 <strong>臨時分享結界（<code>soul web --share</code>）</strong>，
+            一行指令產出 QR Code 讓學生跨網段直接與 AI 角色安全對話。
           </p>
 
           <div class="hero-actions">
@@ -97,10 +97,10 @@
           </div>
 
           <div class="spec-strip">
-            <span><strong>soul upgrade</strong> 架構自更新</span>
-            <span><strong>對話 / Vibe / 生圖</strong> 三選一</span>
+            <span><strong>soul web --share</strong> QR 臨時分享</span>
+            <span><strong>soul design</strong> 教育重塑＋試煉</span>
+            <span><strong>soul key</strong> AES-256-GCM 秘鑰庫</span>
             <span><strong>中⇄英⇄精靈語</strong> 符號加密</span>
-            <span><strong>角色 / 嚴格依資料</strong> .souls 鎖定</span>
           </div>
         </div>
 
@@ -127,7 +127,8 @@
           </div>
 
           <div class="tabs" role="tablist" aria-label="選擇開始方式">
-            <button class="tab active" role="tab" aria-selected="true" data-install="colab">Google Colab</button>
+            <button class="tab active" role="tab" aria-selected="true" data-install="v032">0.3.2 分享 / 教育 / 秘鑰</button>
+            <button class="tab" role="tab" aria-selected="false" data-install="colab">Google Colab</button>
             <button class="tab" role="tab" aria-selected="false" data-install="pypi">PyPI (pip)</button>
             <button class="tab" role="tab" aria-selected="false" data-install="v30">0.3 升級 / 精靈語</button>
             <button class="tab" role="tab" aria-selected="false" data-install="exe">Windows soul.exe</button>
@@ -347,8 +348,23 @@
 
         <details class="details-box" open>
           <summary>
-            <span><strong>0.3.1 / 0.3.0</strong> — 函數式自更新、三方言與精靈語加密、Vibe HTML、Pollinations Flux 與三選一 RWD 工作台</span>
+            <span><strong>0.3.2</strong> — 臨時分享結界（<code>--share</code>）、教育特化角色重塑與 4 類試煉、AES-256-GCM 秘鑰封印庫</span>
             <span style="font-family: var(--font-mono); font-size: 0.78rem;">最新</span>
+          </summary>
+          <div class="err-wrap" style="padding: 14px 20px 18px; line-height: 1.8; color: #1e293b; font-size: 0.9rem;">
+            <ul style="margin: 0; padding-left: 20px;">
+              <li><strong>課堂臨時分享結界（<code>soul web ./資料夾 --share --expire 2h --code abc123</code>）</strong>：自動啟用 Cloudflare Quick Tunnel 並輸出終端／大螢幕投影 QR Code，學生跨網段免註冊掃碼對話；訪客嚴格隔離為純聊天模式（封鎖 Vibe Coding、生圖、原始檔下載與設定），內建限流與 7 天自動清除匿名紀錄匯出，亦支援 Colab <code>bot.launch_web(share=True)</code>。</li>
+              <li><strong>教育特化角色重塑與 4 類自動試煉（<code>soul design ./資料夾 --profile edu</code> ＆ <code>/design</code>）</strong>：AI 先做資料健檢（過舊年份數據、原住民族／地方信仰文化標註、缺少主題與未標來源），再依教學問卷產出適齡分化候選角色，寫入鎖定版 <code>00_角色設定.md</code>（不被 <code>soul upgrade</code> 覆蓋）；全專案皆須通過 4 類自動試煉始得開啟 <code>--share</code>（<code>S019</code>）。</li>
+              <li><strong>API 金鑰加密秘鑰庫（<code>soul key set / unlock / list / remove / rotate</code>）</strong>：以 <code>PBKDF2-HMAC-SHA256</code>（600,000 次）+ <code>AES-256-GCM</code> 獨立隨機 Salt/Nonce 加密存於 <code>~/.soul/keys.enc</code>，整合 OS 金鑰庫與 Colab Secrets，解密僅存行程記憶體且全面遮罩末 4 碼（<code>S017</code>）。</li>
+              <li><strong>三方言 DSL 擴充（<code>EDUCATION:</code> / <code>SHARE:</code>）</strong>：完整支援中文（<code>教育設定：</code> / <code>分享結界：</code>）、英文與精靈語（<code>⚘ ᛖ:</code> / <code>⟐ ᛊ:</code>）無損互轉。</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="details-box">
+          <summary>
+            <span><strong>0.3.1 / 0.3.0</strong> — 函數式自更新、三方言與精靈語加密、Vibe HTML、Pollinations Flux 與三選一 RWD 工作台</span>
+            <span style="font-family: var(--font-mono); font-size: 0.78rem; color: #64748b;">展開</span>
           </summary>
           <div class="err-wrap" style="padding: 14px 20px 18px; line-height: 1.8; color: #1e293b; font-size: 0.9rem;">
             <ul style="margin: 0; padding-left: 20px;">

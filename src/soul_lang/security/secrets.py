@@ -157,6 +157,21 @@ class SecretManager:
         self._overrides[name] = cleaned
         self._audit_log.append({"secret_name": name, "requester": source, "status": "BOUND_IN_MEMORY"})
 
+    def load_from_vault(
+        self,
+        vault: Any,
+        password: str | None = None,
+    ) -> dict[str, str]:
+        """從加密秘鑰庫（SoulKeyVault）解鎖並將金鑰僅載入行程記憶體，回傳遮蔽後摘要。"""
+        masked: dict[str, str] = {}
+        if password is not None:
+            masked = vault.unlock(password)
+        for env_var, plain in vault.get_unlocked_secrets().items():
+            self.set_runtime_secret(env_var, plain, source="key_vault")
+            if env_var not in masked:
+                masked[env_var] = _mask_token(plain)
+        return masked
+
     @property
     def audit_log(self) -> list[dict[str, str]]:
         """取得僅含憑證名稱與狀態的稽核紀錄。"""

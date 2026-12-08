@@ -271,6 +271,29 @@ class HarnessConfigOp(BaseIROp):
     extra: dict[str, Any] = Field(default_factory=dict)
 
 
+class EducationProfileOp(BaseIROp):
+    """宣告 0.3.2 教育特化角色設定（年級、鎖定狀態與鎖定設定檔）。"""
+
+    operation: Literal["EDUCATION_PROFILE"] = "EDUCATION_PROFILE"
+    profile: str = "EDU"
+    grade_level: str = "JUNIOR_HIGH"
+    locked: bool = True
+    persona_file: str = "00_角色設定.md"
+    extra: dict[str, Any] = Field(default_factory=dict)
+
+
+class SharePolicyOp(BaseIROp):
+    """宣告 0.3.2 臨時分享結界策略（時效、課堂代碼、訪客限流）。"""
+
+    operation: Literal["SHARE_POLICY"] = "SHARE_POLICY"
+    enabled: bool = False
+    expire: str = "2h"
+    require_code: bool = False
+    max_per_guest: int = 30
+    global_rpm: int = 30
+    extra: dict[str, Any] = Field(default_factory=dict)
+
+
 IROperation = Annotated[
     Union[
         DiscoverOp,
@@ -299,6 +322,8 @@ IROperation = Annotated[
         DeployOp,
         SecurityProfileOp,
         HarnessConfigOp,
+        EducationProfileOp,
+        SharePolicyOp,
     ],
     Field(discriminator="operation"),
 ]

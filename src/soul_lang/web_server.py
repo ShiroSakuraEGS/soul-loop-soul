@@ -21,13 +21,25 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.routing import Route
 
+from soul_lang.design.auditor import audit_workspace_data
+from soul_lang.design.edu_designer import apply_designed_persona, generate_candidate_personas, load_locked_persona
+from soul_lang.design.models import CandidatePersona, DataAuditReport, GradeLevel, TeachingSurvey
+from soul_lang.design.studio_ui import DESIGN_STUDIO_HTML
+from soul_lang.design.trial_runner import load_trial_report, run_soul_trial
 from soul_lang.errors import SoulError, SoulErrorCode
 from soul_lang.harness.manager import SoulHarnessManager
 from soul_lang.language.evolution import upgrade_souls_project
 from soul_lang.language.transpiler import transpile_souls
 from soul_lang.models_engine.registry import ModelRegistry
 from soul_lang.runtime.entity_runtime import SoulEntityRuntime
-from soul_lang.security.secrets import DetectedApiKey, auto_discover_and_bind_api_keys, contains_secrets
+from soul_lang.security.secrets import (
+    DetectedApiKey,
+    SecretManager,
+    auto_discover_and_bind_api_keys,
+    contains_secrets,
+)
+from soul_lang.share.guest_ui import GUEST_UI_HTML
+from soul_lang.share.manager import ShareSessionManager
 
 
 _INTERNAL_PREFIXES = (
@@ -1036,6 +1048,69 @@ _WEB_UI_HTML = """<!DOCTYPE html>
       white-space: pre-wrap;
     }
 
+    /* 教師端分享結界投影彈窗（大型 QR Code + 匿名紀錄 + 結束分享） */
+    .share-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(10, 13, 20, 0.52);
+      backdrop-filter: blur(3px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .share-modal-backdrop.open { display: flex; }
+    .share-modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 2px solid var(--line);
+      border-radius: 4px;
+      padding: 18px 20px;
+      box-shadow: 5px 5px 0 #0a0d14;
+      text-align: center;
+    }
+    .share-qr-box {
+      display: inline-block;
+      padding: 12px;
+      border: 1.5px solid var(--line);
+      background: #ffffff;
+      margin: 10px 0;
+    }
+    .share-qr-box svg {
+      width: min(280px, 70vw);
+      height: auto;
+      display: block;
+    }
+    .share-url-row {
+      display: flex;
+      gap: 6px;
+      margin: 8px 0 12px;
+    }
+    .share-url-row input {
+      flex: 1;
+      padding: 7px 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      border: 1.5px solid var(--line);
+      border-radius: 2px;
+      background: var(--surface);
+    }
+    .share-danger-btn {
+      background: #b91c1c;
+      color: #ffffff;
+      border: 1.5px solid #0a0d14;
+      border-radius: 2px;
+      padding: 7px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
     @media (max-width: 920px) {
       .drawer-btn { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
       .drawer-close-btn { display: inline-flex; }
@@ -1192,7 +1267,11 @@ _WEB_UI_HTML = """<!DOCTYPE html>
             <div class="topbar-meta" id="topMeta">正在建立自適應連線...</div>
           </div>
         </div>
-        <button class="ghost-btn" id="clearViewBtn" type="button">✦ 重設畫面</button>
+        <div style="display:flex; align-items:center; gap:7px; flex-shrink:0;">
+          <a class="ghost-btn" href="/design" style="text-decoration:none;">◇ 重塑工坊</a>
+          <button class="ghost-btn" id="shareModalBtn" type="button" style="display:none;">✦ 投影分享</button>
+          <button class="ghost-btn" id="clearViewBtn" type="button">✦ 重設畫面</button>
+        </div>
       </header>
 
       <section class="messages" id="messages"></section>
@@ -1223,6 +1302,26 @@ _WEB_UI_HTML = """<!DOCTYPE html>
         </div>
       </div>
     </main>
+  </div>
+
+  <!-- 教師端臨時分享結界投影面板（大型 QR Code + 匿名紀錄 + 結束分享） -->
+  <div class="share-modal-backdrop" id="shareModalBackdrop">
+    <div class="share-modal">
+      <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1.5px solid var(--line); padding-bottom:8px;">
+        <strong style="font-size:15px;">✦ 臨時分享結界（投影 QR Code）</strong>
+        <button class="ghost-btn" id="closeShareModalBtn" type="button">✕</button>
+      </div>
+      <div class="share-qr-box" id="shareQrBox"></div>
+      <div class="share-url-row">
+        <input id="shareUrlInput" readonly />
+        <button class="ghost-btn" id="copyShareUrlBtn" type="button">複製連結</button>
+      </div>
+      <div id="shareMetaLine" style="font-family:var(--mono); font-size:12px; color:var(--ink-2); margin-bottom:12px;"></div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center;">
+        <a class="ghost-btn" href="/api/share/logs?format=md" target="_blank" style="text-decoration:none;">↓ 匯出 7 天匿名紀錄</a>
+        <button class="share-danger-btn" id="stopShareBtn" type="button">⏹ 結束分享</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -1731,7 +1830,69 @@ _WEB_UI_HTML = """<!DOCTYPE html>
     if (drawerCloseBtn) drawerCloseBtn.addEventListener('click', () => setSidebarOpen(false));
     if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', () => setSidebarOpen(false));
 
+    // 教師端分享結界投影面板控制
+    const shareModalBtn = document.getElementById('shareModalBtn');
+    const shareModalBackdrop = document.getElementById('shareModalBackdrop');
+    const closeShareModalBtn = document.getElementById('closeShareModalBtn');
+    const copyShareUrlBtn = document.getElementById('copyShareUrlBtn');
+    const stopShareBtn = document.getElementById('stopShareBtn');
+
+    async function refreshSharePanel() {
+      try {
+        const res = await fetch('/api/share/host-status');
+        if (!res.ok) return;
+        const s = await res.json();
+        if (s.active && s.public_url) {
+          shareModalBtn.style.display = 'inline-block';
+          document.getElementById('shareQrBox').innerHTML = s.qr_svg || '';
+          document.getElementById('shareUrlInput').value = s.public_url;
+          const mins = Math.max(1, Math.ceil((s.remaining_seconds || 0) / 60));
+          const codeTxt = s.code_hint ? ` ｜ 課堂代碼：${s.code_hint}` : '';
+          document.getElementById('shareMetaLine').textContent =
+            `剩餘約 ${mins} 分鐘${codeTxt} ｜ 訪客 ${s.active_guests} 人 / 提問 ${s.total_guest_questions} 題`;
+        } else {
+          shareModalBtn.style.display = 'none';
+          shareModalBackdrop.classList.remove('open');
+        }
+      } catch (_e) {}
+    }
+
+    if (shareModalBtn) {
+      shareModalBtn.addEventListener('click', async () => {
+        await refreshSharePanel();
+        shareModalBackdrop.classList.add('open');
+      });
+    }
+    if (closeShareModalBtn) {
+      closeShareModalBtn.addEventListener('click', () => shareModalBackdrop.classList.remove('open'));
+    }
+    if (shareModalBackdrop) {
+      shareModalBackdrop.addEventListener('click', (e) => {
+        if (e.target === shareModalBackdrop) shareModalBackdrop.classList.remove('open');
+      });
+    }
+    if (copyShareUrlBtn) {
+      copyShareUrlBtn.addEventListener('click', async () => {
+        const val = document.getElementById('shareUrlInput').value;
+        try {
+          await navigator.clipboard.writeText(val);
+          copyShareUrlBtn.textContent = '已複製 ✓';
+          setTimeout(() => { copyShareUrlBtn.textContent = '複製連結'; }, 1500);
+        } catch (_e) {}
+      });
+    }
+    if (stopShareBtn) {
+      stopShareBtn.addEventListener('click', async () => {
+        if (!confirm('確定要立即結束分享並關閉 Cloudflare Tunnel 嗎？所有訪客連結將立刻失效。')) return;
+        await fetch('/api/share/stop', { method: 'POST' });
+        shareModalBackdrop.classList.remove('open');
+        shareModalBtn.style.display = 'none';
+        appendMessage('bot', '⏹ 已結束臨時分享結界並關閉對外通道，本機工作台仍可繼續使用。');
+      });
+    }
+
     loadStatus();
+    refreshSharePanel();
   </script>
 </body>
 </html>
@@ -1745,15 +1906,17 @@ def create_soul_web_app(
     default_use_model: bool = True,
     auto_discover_api: bool = True,
     runtime: SoulEntityRuntime | None = None,
+    secret_manager: SecretManager | None = None,
+    share_manager: ShareSessionManager | None = None,
 ) -> tuple[Starlette, SoulEntityRuntime, list[DetectedApiKey]]:
     """建立可執行的 Starlette Web App、SoulEntityRuntime 與自動偵測的遮蔽版金鑰摘要。"""
     detected_keys: list[DetectedApiKey] = []
     if runtime is None:
         pkg_dir = resolve_package_dir(target)
-        model_registry: ModelRegistry | None = None
+        sm = secret_manager or SecretManager()
         if auto_discover_api:
-            sm, detected_keys = auto_discover_and_bind_api_keys(pkg_dir)
-            model_registry = ModelRegistry(secret_manager=sm)
+            sm, detected_keys = auto_discover_and_bind_api_keys(pkg_dir, secret_manager=sm)
+        model_registry = ModelRegistry(secret_manager=sm)
 
         runtime = SoulEntityRuntime.from_package(
             pkg_dir,
@@ -1761,10 +1924,40 @@ def create_soul_web_app(
             probe_local_models=probe_local_models,
         )
 
-    async def index(_request: Request) -> HTMLResponse:
+    def _is_guest_request(request: Request) -> bool:
+        """嚴格判定請求是否來自外部臨時分享連結（凡經 Cloudflare Tunnel 或非 localhost 皆鎖定為訪客）。"""
+        if share_manager is None:
+            return False
+        if request.headers.get("x-guest-token"):
+            return True
+        if request.headers.get("cf-connecting-ip") or request.headers.get("x-forwarded-host") or request.headers.get("cf-ray"):
+            return True
+        host = (request.headers.get("host") or "").split(":", 1)[0].strip().lower()
+        if host and host not in ("127.0.0.1", "localhost", "::1", "testserver"):
+            return True
+        if request.query_params.get("guest") == "1":
+            return True
+        return False
+
+    def _deny_guest() -> JSONResponse:
+        return JSONResponse(
+            {"error": "訪客模式僅開放課堂純對話，無法存取設定、工具、產物或原始檔案下載。"},
+            status_code=403,
+        )
+
+    async def index(request: Request) -> HTMLResponse:
+        if _is_guest_request(request):
+            return HTMLResponse(GUEST_UI_HTML)
         return HTMLResponse(_WEB_UI_HTML)
 
-    async def api_status(_request: Request) -> JSONResponse:
+    async def design_page(request: Request) -> Response:
+        if _is_guest_request(request):
+            return _deny_guest()
+        return HTMLResponse(DESIGN_STUDIO_HTML)
+
+    async def api_status(request: Request) -> JSONResponse:
+        if _is_guest_request(request):
+            return _deny_guest()
         providers = runtime.model_registry.check_providers(probe_local=probe_local_models)
         adapter = runtime.model_registry.select_adapter(
             preferred_provider=runtime.entity.model.provider or "AUTO",
@@ -1792,6 +1985,7 @@ def create_soul_web_app(
                 "harness": runtime.entity.harness.model_dump(),
                 "default_behavior_mode": SoulHarnessManager.resolve_behavior_mode(runtime.entity),
                 "souls_sealed": bool(getattr(runtime, "souls_sealed", False)),
+                "share_active": bool(share_manager and share_manager.is_share_alive()),
                 "providers": [
                     {"provider": p.provider, "available": p.available, "detail": p.detail}
                     for p in providers
@@ -1822,6 +2016,45 @@ def create_soul_web_app(
         if not message:
             return JSONResponse({"error": "message 不可為空。"}, status_code=400)
 
+        is_guest = _is_guest_request(request)
+        if is_guest:
+            assert share_manager is not None
+            # 訪客強制封鎖 /vibe 與 /image，僅允許純對話
+            raw_act = str(body.get("action_mode") or "chat").strip().lower()
+            if raw_act not in ("chat", "") or body.get("use_vibe_html") or body.get("use_image_gen"):
+                return _deny_guest()
+
+            guest_token = request.headers.get("x-guest-token") or str(body.get("guest_token") or "")
+            guest_sess, err_msg, err_code = share_manager.check_and_consume_quota(guest_token)
+            if guest_sess is None:
+                return JSONResponse({"error": err_msg}, status_code=err_code)
+
+            turn = await anyio.to_thread.run_sync(
+                lambda: runtime.chat(
+                    message,
+                    session_id=guest_sess.session_id,
+                    use_model=default_use_model,
+                    action_mode="chat",
+                    behavior_mode=None,
+                )
+            )
+            clean_cites = _sanitize_display_citations(turn.citations or [])
+            share_manager.record_guest_turn(
+                guest_sess,
+                question=message,
+                reply=turn.reply,
+                citations=clean_cites,
+            )
+            # 訪客回應精簡化：不暴露系統提示詞、模型細節與內部資訊
+            return JSONResponse(
+                {
+                    "reply": turn.reply,
+                    "citations": clean_cites,
+                    "action_mode": "chat",
+                    "remaining_quota": max(0, share_manager.config.max_per_guest - guest_sess.question_count),
+                }
+            )
+
         session_id = str(body.get("session_id") or "web_default").strip() or "web_default"
         use_model = bool(body.get("use_model", default_use_model))
 
@@ -1836,7 +2069,6 @@ def create_soul_web_app(
             else:
                 action_mode = "chat"
         else:
-            # 向下相容舊布林參數，但同樣嚴格強制互斥單選
             req_vibe = bool(body.get("use_vibe_html", False))
             req_image = bool(body.get("use_image_gen", False))
             if req_vibe:
@@ -1846,8 +2078,6 @@ def create_soul_web_app(
             else:
                 action_mode = "chat"
 
-        # 行為模式一律遵循原本 .souls / entity 設定，不於 Web 覆寫
-        # 於工作執行緒執行同步 LLM／檢索與 Harness 產物流程，避免阻塞 ASGI 事件迴圈
         turn = await anyio.to_thread.run_sync(
             lambda: runtime.chat(
                 message,
@@ -1862,6 +2092,8 @@ def create_soul_web_app(
         return JSONResponse(turn_payload)
 
     async def api_artifact(request: Request) -> Response:
+        if _is_guest_request(request):
+            return _deny_guest()
         artifact_id = str(request.path_params.get("artifact_id") or "").strip()
         resolved = runtime.harness.resolve_artifact_file(artifact_id)
         if resolved is None:
@@ -1881,6 +2113,8 @@ def create_soul_web_app(
 
     async def api_souls_transpile(request: Request) -> JSONResponse:
         """將 `.souls` 在 zh / en / elvish 間互轉，或以金鑰加密封印為精靈語。"""
+        if _is_guest_request(request):
+            return _deny_guest()
         try:
             body: dict[str, Any] = await request.json()
         except json.JSONDecodeError:
@@ -1912,6 +2146,8 @@ def create_soul_web_app(
 
     async def api_souls_upgrade(request: Request) -> JSONResponse:
         """對目前工作區執行函數式 0.3 `.souls` 架構自更新（支援 dry_run 預覽）。"""
+        if _is_guest_request(request):
+            return _deny_guest()
         try:
             body: dict[str, Any] = await request.json()
         except Exception:
@@ -1940,14 +2176,196 @@ def create_soul_web_app(
         except SoulError as exc:
             return JSONResponse({"error": exc.detail.reason, "code": exc.code.value}, status_code=400)
 
+    # -----------------------------------------------------------------------
+    # 0.3.2 臨時分享結界 API（訪客進入 + 教師投影／紀錄／關閉）
+    # -----------------------------------------------------------------------
+    async def api_share_guest_info(_request: Request) -> JSONResponse:
+        if share_manager is None:
+            return JSONResponse({"active": False, "entity_name": runtime.entity.name})
+        info = share_manager.status_for_guest()
+        info["entity_name"] = runtime.entity.name
+        return JSONResponse(info)
+
+    async def api_share_join(request: Request) -> JSONResponse:
+        if share_manager is None:
+            return JSONResponse({"error": "本工作台目前未開啟臨時分享結界。"}, status_code=410)
+        try:
+            body: dict[str, Any] = await request.json()
+        except json.JSONDecodeError:
+            return JSONResponse({"error": "請求格式錯誤。"}, status_code=400)
+        sess, err = share_manager.join_guest(str(body.get("nickname") or ""), body.get("code"))
+        if sess is None:
+            status_code = 410 if not share_manager.is_share_alive() else 403
+            return JSONResponse({"error": err}, status_code=status_code)
+
+        locked = load_locked_persona(runtime.package_dir.parent, runtime.package_dir)
+        opening = (
+            (locked or {}).get("persona", {}).get("opening_line")
+            if isinstance((locked or {}).get("persona"), dict)
+            else None
+        ) or f"你好 {sess.nickname}！我是「{runtime.entity.name}」，歡迎針對本堂課的資料提出問題。"
+        return JSONResponse(
+            {
+                "guest_token": sess.guest_token,
+                "nickname": sess.nickname,
+                "opening_line": opening,
+                "max_per_guest": share_manager.config.max_per_guest,
+            }
+        )
+
+    async def api_share_host_status(request: Request) -> JSONResponse:
+        if _is_guest_request(request):
+            return _deny_guest()
+        if share_manager is None:
+            return JSONResponse({"enabled": False, "active": False})
+        return JSONResponse(share_manager.status_for_host())
+
+    async def api_share_stop(request: Request) -> JSONResponse:
+        if _is_guest_request(request):
+            return _deny_guest()
+        if share_manager is not None:
+            share_manager.stop_share()
+        return JSONResponse({"stopped": True})
+
+    async def api_share_logs(request: Request) -> Response:
+        if _is_guest_request(request):
+            return _deny_guest()
+        if share_manager is None:
+            return JSONResponse({"logs": []})
+        fmt = request.query_params.get("format", "json").lower()
+        if fmt == "md":
+            md = share_manager.guest_logs.export_markdown(runtime.entity.name)
+            return Response(content=md.encode("utf-8"), media_type="text/markdown; charset=utf-8")
+        return JSONResponse({"logs": share_manager.guest_logs.list_recent()})
+
+    # -----------------------------------------------------------------------
+    # 0.3.2 教育靈魂重塑工坊 API（僅限本機教師）
+    # -----------------------------------------------------------------------
+    async def api_design_audit(request: Request) -> JSONResponse:
+        if _is_guest_request(request):
+            return _deny_guest()
+        adapter = (
+            runtime.model_registry.select_adapter(
+                preferred_provider=runtime.entity.model.provider or "AUTO",
+                probe_local=probe_local_models,
+            )
+            if default_use_model
+            else None
+        )
+        ws_root = runtime.package_dir.parent
+        report = await anyio.to_thread.run_sync(
+            lambda: audit_workspace_data(ws_root, runtime.knowledge.chunks, adapter=adapter)
+        )
+        return JSONResponse(report.model_dump(mode="json"))
+
+    async def api_design_candidates(request: Request) -> JSONResponse:
+        if _is_guest_request(request):
+            return _deny_guest()
+        try:
+            body: dict[str, Any] = await request.json()
+        except Exception:
+            body = {}
+        try:
+            grade = GradeLevel(str(body.get("grade_level") or "junior_high"))
+        except ValueError:
+            grade = GradeLevel.JUNIOR_HIGH
+        survey = TeachingSurvey(
+            grade_level=grade,
+            teaching_goal=str(body.get("teaching_goal") or TeachingSurvey().teaching_goal),
+            desired_image=str(body.get("desired_image") or TeachingSurvey().desired_image),
+            class_duration=str(body.get("class_duration") or "45分鐘"),
+        )
+        adapter = (
+            runtime.model_registry.select_adapter(
+                preferred_provider=runtime.entity.model.provider or "AUTO",
+                probe_local=probe_local_models,
+            )
+            if default_use_model
+            else None
+        )
+        ws_root = runtime.package_dir.parent
+        audit = await anyio.to_thread.run_sync(
+            lambda: audit_workspace_data(ws_root, runtime.knowledge.chunks, adapter=None)
+        )
+        cands = await anyio.to_thread.run_sync(
+            lambda: generate_candidate_personas(audit, survey, adapter=adapter)
+        )
+        return JSONResponse(
+            {
+                "audit": audit.model_dump(mode="json"),
+                "candidates": [c.model_dump(mode="json") for c in cands],
+            }
+        )
+
+    async def api_design_apply(request: Request) -> JSONResponse:
+        if _is_guest_request(request):
+            return _deny_guest()
+        try:
+            body: dict[str, Any] = await request.json()
+            persona = CandidatePersona.model_validate(body["persona"])
+            survey = TeachingSurvey.model_validate(body["survey"])
+            audit = DataAuditReport.model_validate(body["audit"]) if body.get("audit") else None
+        except Exception as exc:
+            return JSONResponse({"error": f"角色設定格式不正確：{exc}"}, status_code=400)
+
+        ws_root = runtime.package_dir.parent
+        md_path, updated_entity = apply_designed_persona(
+            ws_root,
+            runtime.package_dir,
+            persona,
+            survey,
+            audit,
+        )
+        runtime.entity = updated_entity
+        return JSONResponse(
+            {
+                "locked": True,
+                "markdown_path": str(md_path),
+                "entity_name": updated_entity.name,
+            }
+        )
+
+    async def api_design_trial(request: Request) -> JSONResponse:
+        if _is_guest_request(request):
+            return _deny_guest()
+        try:
+            body: dict[str, Any] = await request.json()
+        except Exception:
+            body = {}
+        use_model = bool(body.get("use_model", default_use_model))
+        grade = body.get("grade_level")
+        report = await anyio.to_thread.run_sync(
+            lambda: run_soul_trial(runtime, use_model=use_model, grade_level=str(grade) if grade else None)
+        )
+        return JSONResponse(report.model_dump(mode="json"))
+
+    async def api_design_trial_status(request: Request) -> JSONResponse:
+        if _is_guest_request(request):
+            return _deny_guest()
+        rep = load_trial_report(runtime.package_dir)
+        if rep is None:
+            return JSONResponse({"tested": False, "passed": False})
+        return JSONResponse(rep.model_dump(mode="json"))
+
     app = Starlette(
         routes=[
             Route("/", index, methods=["GET"]),
+            Route("/design", design_page, methods=["GET"]),
             Route("/api/status", api_status, methods=["GET"]),
             Route("/api/chat", api_chat, methods=["POST"]),
             Route("/api/artifacts/{artifact_id:str}", api_artifact, methods=["GET"]),
             Route("/api/souls/transpile", api_souls_transpile, methods=["POST"]),
             Route("/api/souls/upgrade", api_souls_upgrade, methods=["POST"]),
+            Route("/api/share/guest-info", api_share_guest_info, methods=["GET"]),
+            Route("/api/share/join", api_share_join, methods=["POST"]),
+            Route("/api/share/host-status", api_share_host_status, methods=["GET"]),
+            Route("/api/share/stop", api_share_stop, methods=["POST"]),
+            Route("/api/share/logs", api_share_logs, methods=["GET"]),
+            Route("/api/design/audit", api_design_audit, methods=["POST"]),
+            Route("/api/design/candidates", api_design_candidates, methods=["POST"]),
+            Route("/api/design/apply", api_design_apply, methods=["POST"]),
+            Route("/api/design/trial", api_design_trial, methods=["POST"]),
+            Route("/api/design/trial-status", api_design_trial_status, methods=["GET"]),
         ]
     )
     return app, runtime, detected_keys

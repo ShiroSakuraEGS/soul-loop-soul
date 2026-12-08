@@ -34,6 +34,7 @@ from soul_lang.language.ir import (
     CreationModeOp,
     DeployOp,
     DiscoverOp,
+    EducationProfileOp,
     GenerateReportOp,
     HarnessConfigOp,
     IdentifyOp,
@@ -48,6 +49,7 @@ from soul_lang.language.ir import (
     ResourceConfigOp,
     ReviewPolicyOp,
     SecurityProfileOp,
+    SharePolicyOp,
     SoulIR,
     UserGoalOp,
     VerifyOp,
@@ -272,6 +274,20 @@ class SoulRuntime:
                         f"套用 Harness 能力擴展設定（vibe_html={op.vibe_html}, html_preview={op.html_preview}, "
                         f"image_gen={op.image_gen}, image_provider={op.image_provider}, "
                         f"behavior_mode={op.behavior_mode}）。"
+                    )
+
+                elif isinstance(op, EducationProfileOp):
+                    ctx["education_profile"] = op.model_dump()
+                    logs.append(
+                        f"套用教育特化設定（profile={op.profile}, grade_level={op.grade_level}, "
+                        f"locked={op.locked}, persona_file={op.persona_file}）。"
+                    )
+
+                elif isinstance(op, SharePolicyOp):
+                    ctx["share_policy"] = op.model_dump()
+                    logs.append(
+                        f"套用臨時分享結界策略（enabled={op.enabled}, expire={op.expire}, "
+                        f"require_code={op.require_code}, max_per_guest={op.max_per_guest}, global_rpm={op.global_rpm}）。"
                     )
 
                 elif isinstance(op, DiscoverOp):
