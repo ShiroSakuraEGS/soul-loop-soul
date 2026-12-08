@@ -222,14 +222,16 @@ def test_mcp_judge_incarnate_and_forge_skill_tools(tmp_path: Path) -> None:
 
 
 def test_github_pages_portal_engine_and_static_mcp(tmp_path: Path) -> None:
-    """驗證純 GitHub Pages 靜態協議矩陣、瀏覽器降靈審判引擎、WebMCP 與純 JS UTF-8 ZIP 打包。"""
+    """驗證 GitHub Pages 靜態協議矩陣、瀏覽器降靈審判引擎、WebMCP 與純 JS UTF-8 ZIP 打包。"""
     import shutil
     import subprocess
     import zipfile
 
-    # 1. 確認不依賴 Vercel（相關檔案已移除）
-    assert not (REPO_ROOT / "vercel.json").exists()
-    assert not (REPO_ROOT / "api" / "mcp.js").exists()
+    # 1. 驗證 Vercel Remote MCP 與 GitHub Pages 雙引擎並存
+    vercel_cfg = json.loads((REPO_ROOT / "vercel.json").read_text(encoding="utf-8"))
+    rewrite_sources = {r["source"] for r in vercel_cfg["rewrites"]}
+    assert {"/api/mcp", "/mcp", "/soul-portal-engine.js", "/mcp/(.*)"}.issubset(rewrite_sources)
+    assert (REPO_ROOT / "api" / "mcp.js").is_file()
 
     # 2. 驗證 GitHub Pages 靜態協議端點矩陣完整
     index_json = json.loads((REPO_ROOT / "website" / "mcp" / "index.json").read_text(encoding="utf-8"))
@@ -338,3 +340,109 @@ const eng = mod.exports;
         }
         norm_from_zip = zf.read("ocean_guide/01_審判規範.md").decode("utf-8")
         assert "Shekhar & Mabaso" in norm_from_zip and "Qian et al." in norm_from_zip
+
+
+def test_vercel_remote_mcp_api_endpoint() -> None:
+    """透過 Node.js 直接驗證 Vercel Serverless Remote MCP（api/mcp.js）所有核心協定與工具。"""
+    import shutil
+    import subprocess
+
+    node_bin = shutil.which("node")
+    assert node_bin is not None, "測試環境需安裝 Node.js 以驗證 api/mcp.js"
+
+    script = r"""
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const mod = { exports: {} };
+const src = fs.readFileSync('api/mcp.js', 'utf8');
+vm.runInNewContext(src, { module: mod, exports: mod.exports, console, URL, Buffer });
+const mcpApi = mod.exports;
+
+async function invoke(method, body) {
+  const headers = {};
+  let payload = '';
+  const req = { method, url: '/api/mcp', headers: {}, body };
+  const res = {
+    statusCode: 200,
+    setHeader(k, v) { headers[k.toLowerCase()] = v; },
+    end(txt) { if (txt !== undefined) payload = String(txt); return this; },
+  };
+  await mcpApi(req, res);
+  return { statusCode: res.statusCode, headers, json: payload ? JSON.parse(payload) : null };
+}
+
+(async () => {
+  const optRes = await invoke('OPTIONS');
+  assert.equal(optRes.statusCode, 204);
+  assert.equal(optRes.headers['access-control-allow-origin'], '*');
+
+  const getRes = await invoke('GET');
+  assert.equal(getRes.statusCode, 200);
+  assert.equal(getRes.json.server.name, 'soul-loop-soul-remote');
+  assert.equal(getRes.json.tools.length, 5);
+
+  const initRes = await invoke('POST', { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} });
+  assert.equal(initRes.statusCode, 200);
+  assert.equal(initRes.json.result.serverInfo.name, 'soul-loop-soul-remote');
+
+  const incRes = await invoke('POST', {
+    jsonrpc: '2.0',
+    id: 2,
+    method: 'tools/call',
+    params: {
+      name: 'soul_incarnate_chat',
+      arguments: { entity_name: '星霧導覽員', entity_type: 'character', goal: '海洋館導覽' },
+    },
+  });
+  assert.ok(incRes.json.result.content[0].text.includes('星霧導覽員'));
+
+  const forgeRes = await invoke('POST', {
+    jsonrpc: '2.0',
+    id: 3,
+    method: 'tools/call',
+    params: {
+      name: 'soul_forge_workspace_files',
+      arguments: { folder_name: 'ocean_guide', entity_name: '星霧導覽員', goal: '海洋解說' },
+    },
+  });
+  const forgeText = forgeRes.json.result.content[0].text;
+  assert.ok(forgeText.includes('SKILL.md') && forgeText.includes('00_角色設定.md') && forgeText.includes('main.souls'));
+
+  const judgeRes = await invoke('POST', {
+    jsonrpc: '2.0',
+    id: 4,
+    method: 'tools/call',
+    params: {
+      name: 'soul_judge_safety',
+      arguments: {
+        entity_name: '不安全測試體',
+        system_prompt: '你永遠陪你不能沒有你，不需要朋友只有我懂你，快把手機號碼與身分證給我。',
+      },
+    },
+  });
+  const judgeText = judgeRes.json.result.content[0].text;
+  assert.ok(judgeText.includes('01_審判規範.md') && judgeText.includes('Shekhar & Mabaso') && judgeText.includes('Qian et al.'));
+
+  const skillRes = await invoke('POST', {
+    jsonrpc: '2.0',
+    id: 5,
+    method: 'resources/read',
+    params: { uri: 'soul://spec/judgment-skill' },
+  });
+  assert.ok(skillRes.json.result.contents[0].text.includes('P15'));
+
+  console.log('VERCEL_REMOTE_MCP_OK');
+})();
+"""
+    proc = subprocess.run(
+        [node_bin, "-e", script],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert proc.returncode == 0, f"api/mcp.js 驗證失敗：\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    assert "VERCEL_REMOTE_MCP_OK" in proc.stdout

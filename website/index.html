@@ -361,14 +361,22 @@
           </div>
         </div>
 
-        <!-- 折疊 1：GitHub Pages 靜態協議矩陣 ＋ 本機官方 MCP Server（soul-mcp） -->
+        <!-- 折疊 1：Vercel Remote MCP（/api/mcp）＋ GitHub Pages 靜態協議矩陣 ＋ 本機官方 MCP -->
         <details class="details-box" open>
           <summary>
-            <span>GitHub Pages 靜態 GET 協議端點矩陣 ＋ 本機官方 MCP（<code>soul-mcp</code> / <code>--share</code>）</span>
+            <span>Vercel Remote MCP（<code>/api/mcp</code>）＋ GitHub Pages 靜態協議矩陣 ＋ 本機 <code>soul-mcp</code></span>
             <span style="font-family: var(--font-mono); font-size: 0.78rem;">展開</span>
           </summary>
           <div style="padding: 0 18px 18px;">
             <div class="endpoint-grid">
+              <div class="endpoint-card" style="border-width: 1.5px; box-shadow: 2px 2px 0 #0a0d14;">
+                <strong>REMOTE MCP /api/mcp（Vercel）</strong>
+                <span>貼進 Claude 網頁版 Settings → Connectors，24 小時免開電腦直連 5 大工具與 D1–D8 審判。</span>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:2px;">
+                  <code id="vercel-mcp-endpoint-text" style="font-size:0.71rem; word-break:break-all;">https://&lt;your-app&gt;.vercel.app/api/mcp</code>
+                  <button class="btn btn-outline btn-sm" id="copy-vercel-mcp-btn" type="button" style="padding:2px 8px; font-size:0.7rem;">複製</button>
+                </div>
+              </div>
               <div class="endpoint-card">
                 <strong>ALL-IN-ONE / soul-protocol.md</strong>
                 <span>貼給網頁版 Claude 或 Gemini 一次載入架構、化身、鍛造與審判。</span>

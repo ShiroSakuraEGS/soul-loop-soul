@@ -1324,6 +1324,26 @@ document.addEventListener("DOMContentLoaded", () => {
     renderPortalPreview();
   }
 
+  // Vercel Remote MCP 端點自動偵測（部署於 Vercel 時即時顯示當前網域 /api/mcp）
+  const vercelEndpointEl = document.getElementById("vercel-mcp-endpoint-text");
+  const copyVercelMcpBtn = document.getElementById("copy-vercel-mcp-btn");
+  const isHostedOnVercel =
+    typeof window !== "undefined" &&
+    window.location &&
+    window.location.protocol.startsWith("http") &&
+    !window.location.hostname.endsWith("github.io");
+  const vercelMcpUrl = isHostedOnVercel
+    ? `${window.location.origin}/api/mcp`
+    : "https://<your-vercel-app>.vercel.app/api/mcp";
+  if (vercelEndpointEl) {
+    vercelEndpointEl.textContent = vercelMcpUrl;
+  }
+  if (copyVercelMcpBtn) {
+    copyVercelMcpBtn.addEventListener("click", (e) => {
+      copyWithFeedback(vercelMcpUrl, e.currentTarget, "複製");
+    });
+  }
+
   // 5. 本機官方 MCP 預覽（含 D1–D8 審判與聊天化身工具）
   let mcpLang = "both";
   let mcpTool = "incarnate";
