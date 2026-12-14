@@ -563,7 +563,7 @@ def test_embedded_web_ui_js_syntax(name: str, html_doc: str) -> None:
 
 
 def test_version_is_0_3_2() -> None:
-    assert __version__ == "0.3.5"
+    assert __version__ == "0.3.6"
 
 
 def test_tri_dialect_cli_aliases_and_removed_legacy_commands(tmp_path: Path) -> None:
@@ -579,7 +579,7 @@ def test_tri_dialect_cli_aliases_and_removed_legacy_commands(tmp_path: Path) -> 
     for cmd in ("version", "epoch", "紀元", "✧ᚹ"):
         res = runner.invoke(cli_app, [cmd])
         assert res.exit_code == 0, f"{cmd} 執行失敗：{res.stdout}"
-        assert "0.3.5" in res.stdout
+        assert "0.3.6" in res.stdout
 
     # 2. key list / 封印 清冊 / ⛨ᚲ ▤ᚲ 皆可正常執行
     for args in (

@@ -27,7 +27,7 @@ def register_language_commands(app: typer.Typer) -> None:
 
     @app.command("verify")
     def cmd_verify(
-        file: Path = typer.Argument(..., help="要校驗的 `.souls` 檔案路徑"),
+        file: Path = typer.Argument(..., help="要校驗的 `.souls` 檔案或包含 `.souls` 的資料夾路徑"),
         as_json: bool = typer.Option(False, "--json", help="以 JSON 格式輸出 Canonical IR"),
     ) -> None:
         """✓ [校驗 · ✓ᛈ] 解析 `.souls` 語法與安全邊界並輸出 Canonical IR（相容 `parse`）。"""

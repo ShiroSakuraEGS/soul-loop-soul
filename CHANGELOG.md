@@ -4,6 +4,16 @@
 
 ---
 
+## 0.3.6（2026-12-14）
+
+### 新增功能與修復
+- **公開雲端 Remote MCP 端點（`https://soul-loop-soul.vercel.app/api/mcp`）**：新增零外部相依 Vercel Serverless MCP（Streamable HTTP / JSON-RPC 2.0，相容 `/api/mcp` 與 `/mcp`），內建 `soul_get_architecture`、`soul_incarnate_chat`、`soul_forge_workspace_files`、`soul_get_judgment_skill` 與 `soul_judge_safety` 五大遠端工具，可直接貼入網頁版 Claude Custom Connectors、Antigravity、Cursor 與 Claude Code CLI。
+- **本機 MCP Server 擴充與 `--share` 遠端通道**：新增 `soul_judge`、`soul_incarnate`、`soul_forge_skill` 三項本機工具（共 15 Tools / 9 Resources / 4 Prompts）與 `soul://spec/judgment-skill` 資源；`soul authority --transport streamable-http --share` 支援 Cloudflare Quick Tunnel 公開通道。
+- **純 GitHub Pages 瀏覽器降靈＆安全審判工坊（`#portal`）**：零後端前端引擎（`soul-portal-engine.js`），支援瀏覽器本地 D1–D8 安全審判、File System Access API 本機資料夾寫入、純 JS UTF-8 中文檔名 `.zip` 打包、一鍵喚醒網頁版 Claude / Gemini、靜態協議端點矩陣（`llms.txt`、`soul-protocol.md`、`mcp/*.md`）與 WebMCP 漸進式註冊。
+- **修復 Windows `soul verify <資料夾>` 觸發 `PermissionError` 問題**：`compile_file()` 現在支援直接傳入專案資料夾，依序自動定位頂層與 `.soul_package/` 內的 `.souls` 藍圖檔；無藍圖檔時回傳清楚中文 `S001` 錯誤指引。
+
+---
+
 ## 0.3.5（2026-12-08）
 
 ### 新增功能

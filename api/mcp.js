@@ -15,7 +15,7 @@
 
 const SERVER_INFO = {
   name: "soul-loop-soul-remote",
-  version: "0.3.5",
+  version: "0.3.6",
   title: "Soul Loop Soul（自循環降靈）Remote MCP",
   websiteUrl: "https://shirosakuraegs.github.io/soul-loop-soul/",
 };

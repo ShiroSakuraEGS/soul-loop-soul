@@ -285,4 +285,24 @@ def test_styled_tridialect_cli_commands_and_revert(tmp_path: Path) -> None:
     r_restore = runner.invoke(cli_app, ["revert", str(ws), "--yes"])
     assert r_restore.exit_code == 0
     assert "Restored_Soul" in orig_main.read_text(encoding="utf-8")
-    assert __version__ == "0.3.5"
+    assert __version__ == "0.3.6"
+
+
+def test_compile_file_supports_folder_and_soul_package(tmp_path: Path) -> None:
+    """驗證 compile_file 傳入資料夾時會自動定位 `.soul_package/main.souls`，空資料夾則回報 S001。"""
+    import pytest
+    from soul_lang.errors import SoulError, SoulErrorCode
+    from soul_lang.language.parser import compile_file
+
+    empty_dir = tmp_path / "empty_proj"
+    empty_dir.mkdir()
+    with pytest.raises(SoulError) as exc_info:
+        compile_file(empty_dir)
+    assert exc_info.value.code == SoulErrorCode.S001
+
+    pkg_proj = tmp_path / "pkg_proj"
+    pkg_dir = pkg_proj / ".soul_package"
+    pkg_dir.mkdir(parents=True)
+    (pkg_dir / "main.souls").write_text('PROJECT "Nested_Soul"\n    VERIFY SOUL\nEND\n', encoding="utf-8")
+    ir = compile_file(pkg_proj)
+    assert ir.project_name == "Nested_Soul"

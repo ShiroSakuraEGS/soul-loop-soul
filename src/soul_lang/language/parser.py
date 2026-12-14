@@ -1012,7 +1012,7 @@ def compile_ir(
 
 
 def compile_file(path: str | Path, *, decryption_key: str | None = None) -> SoulIR:
-    """從磁碟讀取 `.souls` 檔案並編譯為 Canonical IR。"""
+    """從磁碟讀取 `.souls` 檔案（或自動定位資料夾內的主 `.souls`）並編譯為 Canonical IR。"""
     file_path = Path(path)
     if not file_path.exists():
         raise SoulError(
@@ -1021,5 +1021,29 @@ def compile_file(path: str | Path, *, decryption_key: str | None = None) -> Soul
             location="language.parser",
             resource=str(file_path),
         )
+    if file_path.is_dir():
+        # 傳入資料夾時自動尋找頂層或 `.soul_package/` 內的 `.souls`（與 find_souls_files 行為一致）
+        top_candidates = sorted(
+            [p for p in file_path.iterdir() if p.is_file() and p.suffix.lower() == ".souls"],
+            key=lambda p: (0 if p.name.lower() in {"main.souls", "soul.souls"} else 1, p.name.lower()),
+        )
+        pkg_dir = file_path / ".soul_package"
+        pkg_candidates = (
+            sorted(
+                [p for p in pkg_dir.iterdir() if p.is_file() and p.suffix.lower() == ".souls"],
+                key=lambda p: (0 if p.name.lower() in {"main.souls", "soul.souls"} else 1, p.name.lower()),
+            )
+            if pkg_dir.is_dir()
+            else []
+        )
+        candidates = top_candidates + pkg_candidates
+        if not candidates:
+            raise SoulError(
+                SoulErrorCode.S001,
+                reason=f"`{file_path}` 是資料夾且尚未包含 `.souls` 藍圖檔；請先執行 `soul summon \"{file_path}\"` 建立，或直接指定 `.souls` 檔案路徑。",
+                location="language.parser",
+                resource=str(file_path),
+            )
+        file_path = candidates[0]
     source = file_path.read_text(encoding="utf-8")
     return compile_ir(source, source_name=str(file_path), decryption_key=decryption_key)
